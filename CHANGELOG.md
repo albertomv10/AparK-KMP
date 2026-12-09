@@ -140,6 +140,9 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   `docs/specs/_template/` y este `CHANGELOG.md`.
 
 ### Changed
+- **`firebase-functions` 7** (antes 6.6). Ninguno de sus cambios incompatibles toca nuestro código: ya
+  usábamos Node 22, la API v2 y TypeScript 5 con ES2022, y nunca `functions.config()` ni `onRequest`.
+  `firebase-admin` sigue en la 13: la 14 cambia los errores que leen tres funciones, y va aparte.
 - **La tarjeta del mapa, una fila para cada cosa** ([spec 022](docs/specs/022-vehicle-card-layout/spec.md)):
   arriba el vehículo, con su nombre entero; en medio, cuándo y quién lo aparcó —«Hace 5 min · Edu»—
   y los iconos de lo que tiene pendiente; abajo, «Aparcar». Antes los iconos compartían fila con el
