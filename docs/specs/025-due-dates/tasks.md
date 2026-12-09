@@ -3,12 +3,12 @@
 - **Spec**: [spec.md](spec.md) · **Diseño**: [design.md](design.md), aprobado en modo plan
 
 ## Reglas Firestore, índice y función
-- [ ] `match /reminders/{reminderId}`: crear, editar y borrar para cualquier miembro, con el id igual al tipo en los fijos
-- [ ] `registrationDateOk` en `vehicleDataOk` y `changedVehicleDataOk`
-- [ ] `fieldOverride` de grupo de colección sobre `reminders.dueDate` en `firestore.indexes.json`
-- [ ] Tests en `tools/test/reminders.rules.test.ts`, y la fecha de matriculación en `vehicles.rules.test.ts`
-- [ ] `deleteVehicleReminders` en `cleanupVehicleReferences`
-- [ ] Desplegar reglas e índice a `apark-dev`
+- [x] `match /reminders/{reminderId}`: crear, editar y borrar para cualquier miembro, con el id igual al tipo en los fijos
+- [x] `registrationDateOk` en `vehicleDataOk` y `changedVehicleDataOk`
+- [x] `fieldOverride` de grupo de colección sobre `reminders.dueDate` en `firestore.indexes.json`, junto a las dos TTL que ya existían en las dos bases: así quedan versionadas y un `deploy --force` no las borra
+- [x] Tests en `tools/test/reminders.rules.test.ts`, y la fecha de matriculación en `vehicles.rules.test.ts`
+- [x] La limpieza de `reminders` en `cleanupVehicleReferences` (`deleteVehicleSubcollection`, que también hace la de `incidents`), probada en el emulador
+- [x] Desplegar reglas e índice a `apark-dev`
 
 ## Domain y Data
 - [ ] `kotlinx-datetime` declarado en el catálogo
