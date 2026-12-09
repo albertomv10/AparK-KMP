@@ -213,8 +213,30 @@ El Team ID para el formulario de registro sale del propio proyecto: `DEVELOPMENT
 > atestar, eso deja fuera a los iPhone.
 >
 > Así que **App Check queda listo pero dormido**, y se enciende como parte de preparar la
-> publicación —cuando exista la cuenta de Apple—, no antes. Las métricas, que **sí** son por app,
-> sirven mientras tanto para confirmar que la parte de Android llega verificada.
+> publicación —cuando exista la cuenta de Apple—, no antes.
+
+### Lo que dicen las métricas de producción (diciembre de 2026)
+
+Comprobado el 2026-12-09 en `apark-617fd`, en la consola (*App Check → APIs → Cloud Firestore →
+Supervisión*, últimos 30 días): de ~1,1 K peticiones, **235 verificadas**, 804 con un token **no
+válido**, 11 de clientes desactualizados y 0 sin token. En los últimos 7 días, las 322 no válidas.
+
+- **Android release llega verificado, aunque la app no esté en Google Play.** Las APK de App
+  Distribution, firmadas con la clave de release, consiguen su token de Play Integrity: la app
+  *Android AparK RELEASE* está registrada con Play Integrity, la huella SHA-256 registrada es la del
+  certificado de release, y la *Google Play Integrity API* del proyecto de Cloud responde 200 sin
+  errores. Si alguna vez se cambia de clave de firma, hay que registrar la huella nueva, o Android
+  pasa a «no válido».
+- **Los «no válidos» son los iPhone.** *IOS AparK RELEASE* no tiene proveedor registrado, y sin
+  App Attest el SDK manda un token de relleno que no es un JWT. En los logs de las callables se ve
+  como `Decoding App Check token failed`, seguido de `Allowing request with invalid AppCheck token
+  because enforcement is disabled`. No es un fallo: es el bloqueo de arriba.
+- **Los «desactualizados»** son peticiones sin token de instalaciones anteriores a App Check.
+- **El gráfico no separa por app**: suma todas. Lo que dice de qué plataforma viene cada cosa es el
+  registro de la pestaña *Apps*, no el gráfico. Los logs de las funciones tampoco dicen la
+  plataforma.
+- La consola anima a «Registrar las apps restantes» y a aplicar la exigencia: **no hasta que iOS
+  atestigüe**. Las dos apps de debug, sin registrar, no cuentan: hablan con `apark-dev`.
 
 ### El token de depuración
 
