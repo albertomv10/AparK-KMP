@@ -4,6 +4,7 @@ object FirestoreConstants {
     const val USERS_COLLECTION = "users"
     const val CARS_COLLECTION = "vehicles"
     const val INCIDENTS_COLLECTION = "incidents"
+    const val REMINDERS_COLLECTION = "reminders"
     const val MEMBER_IDS_FIELD = "memberIds"
     const val LAST_LOCATION_FIELD = "lastLocation"
     const val CARS_FIELD = "userVehicles"

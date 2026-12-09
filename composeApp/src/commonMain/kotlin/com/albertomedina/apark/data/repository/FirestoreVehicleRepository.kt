@@ -95,6 +95,7 @@ class FirestoreVehicleRepository(
                 model = details.model,
                 color = details.color,
                 emissionsLabel = details.emissionsLabel,
+                registrationDate = details.registrationDate,
                 ownerId = userId,
                 // El dueño va dentro desde el principio: la regla `create` exige exactamente esto,
                 // porque un vehículo cuyo dueño no es miembro sería ilegible para él mismo.
@@ -149,6 +150,7 @@ class FirestoreVehicleRepository(
                     "model" to details.model,
                     "color" to details.color,
                     "emissionsLabel" to details.emissionsLabel,
+                    "registrationDate" to details.registrationDate,
                     FirestoreConstants.UPDATED_AT_FIELD to Clock.System.now().toEpochMilliseconds()
                 )
             Result.success(Unit)

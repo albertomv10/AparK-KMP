@@ -11,12 +11,12 @@
 - [x] Desplegar reglas e índice a `apark-dev`
 
 ## Domain y Data
-- [ ] `kotlinx-datetime` declarado en el catálogo
-- [ ] `ItvRules.kt`: `itvFrequency`, `nextItvAfterInspection`, `firstItvEstimate`, con tests
-- [ ] `Reminder`, `ReminderKind`, `Vehicle.registrationDate` y `VehicleDetails.registrationDate`
-- [ ] `ReminderRepository` y `FirestoreReminderRepository`
-- [ ] Casos de uso: observar, uno y varios vehículos; guardar; hecho; borrar; restaurar; en Koin
-- [ ] `todayFlow`, `pendingOf` con vencimientos y `pendingCount`, con tests
+- [x] `kotlinx-datetime` declarado en el catálogo
+- [x] `ItvRules.kt`: `itvFrequency`, `nextItvAfterInspection`, `firstItvEstimate`, con tests
+- [x] `Reminder`, `ReminderKind`, `Vehicle.registrationDate` y `VehicleDetails.registrationDate`
+- [x] `ReminderRepository` y `FirestoreReminderRepository`
+- [x] Casos de uso: observar, uno y varios vehículos; guardar; hecho; borrar; restaurar; en Koin
+- [x] `todayFlow`, `pendingOf` con vencimientos y `pendingCount`, con tests; y ya conectados en `VehiclesViewModel` y en la chapita (`PendingCountViewModel.pendingCount`)
 
 ## Presentation
 - [ ] `RemindersViewModel` y `RemindersSection` en el detalle

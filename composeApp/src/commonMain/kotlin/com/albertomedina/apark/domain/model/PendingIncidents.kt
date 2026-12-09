@@ -1,5 +1,7 @@
 package com.albertomedina.apark.domain.model
 
+import kotlinx.datetime.LocalDate
+
 /**
  * Lo que se sabe de las incidencias abiertas de un vehículo (spec 020): lo que tiene, o que no se
  * han podido cargar. Mientras no hay respuesta, el vehículo simplemente no está en el mapa.
@@ -15,33 +17,91 @@ sealed interface OpenIncidents {
 data class PendingIncident(val vehicleId: String, val vehicleName: String, val incident: Incident)
 
 /**
- * Lo pendiente de todos los vehículos, para la sección de *Vehículos*.
- *
- * @property complete todos los vehículos tienen ya respuesta. Hasta entonces no se puede decir «Todo
- *   en orden»: no se sabe.
- * @property failed alguno no se ha podido cargar, así que lo que hay puede no ser todo.
+ * Lo que se sabe de los vencimientos de un vehículo (spec 025): los que tiene, o que no se han podido
+ * cargar. Como [OpenIncidents]: mientras no hay respuesta, el vehículo no está en el mapa.
  */
-data class Pending(val incidents: List<PendingIncident>, val complete: Boolean, val failed: Boolean)
+sealed interface VehicleReminders {
+    /** Todos los del vehículo, el más próximo primero. */
+    data class Loaded(val reminders: List<Reminder>) : VehicleReminders
+
+    data object Failed : VehicleReminders
+}
+
+/** Una fila de vencimiento en «Pendiente»: el vencimiento, de qué vehículo es y cuántos días faltan. */
+data class PendingReminder(
+    val vehicleId: String,
+    val vehicleName: String,
+    val reminder: Reminder,
+    /** Negativo si ya venció. */
+    val daysLeft: Int
+)
 
 /**
- * Lo pendiente de [vehicles], con lo que se sabe de cada uno en [open]. Solo cuentan los vehículos de
- * la lista: lo de uno que ya no está —porque te sacaron, o porque se borró— se ignora aunque su
- * escucha aún no se haya cerrado (spec 020, criterio 13).
+ * Lo pendiente de todos los vehículos, para la sección de *Vehículos*.
+ *
+ * @property reminders los vencimientos que avisan —vencidos o a 30 días o menos—, el más próximo
+ *   primero. Van arriba: tienen fecha límite.
+ * @property incidents las incidencias abiertas, la más reciente primero.
+ * @property complete todos los vehículos tienen ya respuesta de las dos cosas. Hasta entonces no se
+ *   puede decir «Todo en orden»: no se sabe.
+ * @property failed algo de algún vehículo no se ha podido cargar, así que lo que hay puede no ser
+ *   todo.
  */
-fun pendingOf(vehicles: List<Vehicle>, open: Map<String, OpenIncidents>): Pending {
+data class Pending(
+    val reminders: List<PendingReminder>,
+    val incidents: List<PendingIncident>,
+    val complete: Boolean,
+    val failed: Boolean
+) {
+    val isEmpty: Boolean get() = reminders.isEmpty() && incidents.isEmpty()
+}
+
+/**
+ * Lo pendiente de [vehicles], con lo que se sabe de cada uno en [open] y [reminders], el día [today].
+ * Solo cuentan los vehículos de la lista: lo de uno que ya no está —porque te sacaron, o porque se
+ * borró— se ignora aunque sus escuchas aún no se hayan cerrado (spec 020, criterio 13).
+ */
+fun pendingOf(
+    vehicles: List<Vehicle>,
+    open: Map<String, OpenIncidents>,
+    reminders: Map<String, VehicleReminders>,
+    today: LocalDate
+): Pending {
     val incidents = vehicles
         .flatMap { vehicle ->
             val loaded = open[vehicle.id] as? OpenIncidents.Loaded ?: return@flatMap emptyList()
             loaded.incidents.map { PendingIncident(vehicle.id, vehicle.name, it) }
         }
         .sortedByDescending { it.incident.createdAt }
+    val dueReminders = vehicles
+        .flatMap { vehicle ->
+            val loaded = reminders[vehicle.id] as? VehicleReminders.Loaded ?: return@flatMap emptyList()
+            loaded.reminders.mapNotNull { reminder ->
+                val daysLeft = reminder.daysLeft(today) ?: return@mapNotNull null
+                if (daysLeft > Reminder.WARNING_DAYS) null
+                else PendingReminder(vehicle.id, vehicle.name, reminder, daysLeft)
+            }
+        }
+        .sortedBy { it.daysLeft }
     return Pending(
+        reminders = dueReminders,
         incidents = incidents,
-        complete = vehicles.all { it.id in open },
-        failed = vehicles.any { open[it.id] == OpenIncidents.Failed }
+        complete = vehicles.all { it.id in open && it.id in reminders },
+        failed = vehicles.any { open[it.id] == OpenIncidents.Failed || reminders[it.id] == VehicleReminders.Failed }
     )
 }
 
-/** Cuántas incidencias abiertas tienen los vehículos de [vehicleIds]: la chapita de la pestaña. */
-fun openCount(vehicleIds: Set<String>, open: Map<String, OpenIncidents>): Int =
-    vehicleIds.sumOf { id -> (open[id] as? OpenIncidents.Loaded)?.incidents?.size ?: 0 }
+/**
+ * Lo que cuenta la chapita de *Vehículos*: las incidencias abiertas y los vencimientos que avisan de
+ * los vehículos de [vehicleIds].
+ */
+fun pendingCount(
+    vehicleIds: Set<String>,
+    open: Map<String, OpenIncidents>,
+    reminders: Map<String, VehicleReminders>,
+    today: LocalDate
+): Int = vehicleIds.sumOf { id ->
+    val incidents = (open[id] as? OpenIncidents.Loaded)?.incidents?.size ?: 0
+    val due = (reminders[id] as? VehicleReminders.Loaded)?.reminders?.count { it.isWarning(today) } ?: 0
+    incidents + due
+}

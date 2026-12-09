@@ -6,10 +6,14 @@ import com.albertomedina.apark.domain.logging.CrashReporter
 import com.albertomedina.apark.domain.model.OpenIncidents
 import com.albertomedina.apark.domain.model.Pending
 import com.albertomedina.apark.domain.model.Vehicle
+import com.albertomedina.apark.domain.model.VehicleReminders
 import com.albertomedina.apark.domain.model.pendingOf
 import com.albertomedina.apark.domain.repository.AuthRepository
 import com.albertomedina.apark.domain.usecase.GetVehicleListUseCase
 import com.albertomedina.apark.domain.usecase.ObserveOpenIncidentsUseCase
+import com.albertomedina.apark.domain.usecase.ObserveVehicleRemindersUseCase
+import com.albertomedina.apark.utils.todayFlow
+import kotlinx.datetime.LocalDate
 import com.albertomedina.apark.domain.usecase.SetVehicleOrderUseCase
 import com.albertomedina.apark.utils.catchListenerFailure
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,6 +32,7 @@ class VehiclesViewModel(
     private val getVehicleListUseCase: GetVehicleListUseCase,
     private val setVehicleOrderUseCase: SetVehicleOrderUseCase,
     private val observeOpenIncidents: ObserveOpenIncidentsUseCase,
+    private val observeVehicleReminders: ObserveVehicleRemindersUseCase,
     private val crashReporter: CrashReporter
 ) : ViewModel() {
 
@@ -39,6 +44,27 @@ class VehiclesViewModel(
         // que los datos cambien con el usuario y no se quede lo del anterior.
         observeAuthState()
         observeIncidents()
+        observeReminders()
+        viewModelScope.launch { todayFlow().collect { today -> _uiState.update { it.copy(today = today) } } }
+    }
+
+    /**
+     * Los vencimientos de cada vehículo (spec 025), con las escuchas abiertas igual que las de las
+     * incidencias: según el conjunto de ids, y una por vehículo.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeReminders() {
+        viewModelScope.launch {
+            _uiState
+                .map { state -> state.vehicles.mapTo(mutableSetOf(), Vehicle::id) }
+                .distinctUntilChanged()
+                .flatMapLatest { ids ->
+                    observeVehicleReminders(ids, { authRepository.getCurrentUser() != null }) { error ->
+                        crashReporter.recordError(error, REMINDERS_LISTENER_CONTEXT)
+                    }
+                }
+                .collect { reminders -> _uiState.update { it.copy(reminders = it.reminders + reminders) } }
+        }
     }
 
     /**
@@ -79,7 +105,8 @@ class VehiclesViewModel(
                             currentUserId = userId,
                             isReordering = false,
                             orderOverride = null,
-                            openIncidents = emptyMap()
+                            openIncidents = emptyMap(),
+                            reminders = emptyMap()
                         )
                     }
                     if (userId.isNullOrBlank()) {
@@ -147,6 +174,7 @@ class VehiclesViewModel(
         const val ERROR_LOAD_KEY = "load_error"
         private const val VEHICLES_LISTENER_CONTEXT = "vehicles_list_listener"
         private const val INCIDENTS_LISTENER_CONTEXT = "vehicles_incidents_listener"
+        private const val REMINDERS_LISTENER_CONTEXT = "vehicles_reminders_listener"
     }
 }
 
@@ -162,15 +190,19 @@ data class VehiclesUiState(
     val orderOverride: List<String>? = null,
     val errorKey: String? = null,
     /** Lo que se sabe de las incidencias abiertas de cada vehículo, por su id (spec 020). */
-    val openIncidents: Map<String, OpenIncidents> = emptyMap()
+    val openIncidents: Map<String, OpenIncidents> = emptyMap(),
+    /** Lo que se sabe de los vencimientos de cada vehículo, por su id (spec 025). */
+    val reminders: Map<String, VehicleReminders> = emptyMap(),
+    /** Hoy, para saber qué vencimientos avisan. `null` hasta la primera lectura del reloj. */
+    val today: LocalDate? = null
 ) {
     /** Lo que se ve: la lista de Firestore, en el orden que se está poniendo si se está ordenando. */
     val shownVehicles: List<Vehicle>
         get() = orderOverride?.let { vehicles.inOrder(it) } ?: vehicles
 
-    /** «Pendiente»: lo abierto de los vehículos de la lista, y si se sabe todo. */
-    val pending: Pending
-        get() = pendingOf(vehicles, openIncidents)
+    /** «Pendiente»: lo abierto y lo que vence de los vehículos de la lista, y si se sabe todo. */
+    val pending: Pending?
+        get() = today?.let { pendingOf(vehicles, openIncidents, reminders, it) }
 }
 
 /**

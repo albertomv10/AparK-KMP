@@ -20,6 +20,9 @@ reorderable = "3.1.0"
 junit = "4.13.2"
 kotlin = "2.3.0"
 kotlinx-serialization = "1.10.0"
+# Ya llegaba como dependencia de otra librería (`utils/TimeUtils.kt` la usaba); declarada desde la
+# spec 025, que la necesita para las fechas sin hora de los vencimientos.
+kotlinx-datetime = "0.7.1"
 credentials = "1.5.0"
 
 kotlinxCoroutinesPlayServices = "1.10.2"
@@ -80,6 +83,7 @@ firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "fir
 firebase-appcheck-playintegrity = { module = "com.google.firebase:firebase-appcheck-playintegrity" }
 firebase-appcheck-debug = { module = "com.google.firebase:firebase-appcheck-debug" }
 
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
