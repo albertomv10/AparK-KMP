@@ -41,8 +41,9 @@ class FirestoreReminderRepository(
             reminder.id.isNotBlank() -> collection.document(reminder.id)
             else -> collection.document
         }
-        // Sin `encodeDefaults`: solo `dueKm` tiene valor por defecto, y un `null` escrito lo
-        // rechazarían las reglas. Lo demás no tiene, así que siempre se escribe.
+        // `encodeDefaults = false`, explícito: gitlive escribe por defecto también los valores por
+        // defecto, y un `dueKm: null` escrito lo rechazan las reglas, que lo quieren ausente. Solo
+        // `dueKm` tiene valor por defecto; lo demás se escribe siempre.
         ref.set(
             NewReminder.serializer(),
             NewReminder(
@@ -55,7 +56,7 @@ class FirestoreReminderRepository(
                 createdAt = DoubleAsTimestampSerializer.SERVER_TIMESTAMP,
                 updatedAt = DoubleAsTimestampSerializer.SERVER_TIMESTAMP
             )
-        )
+        ) { encodeDefaults = false }
     }
 
     override suspend fun update(vehicleId: String, reminder: Reminder): Result<Unit> = write {
