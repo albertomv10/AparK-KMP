@@ -14,12 +14,18 @@ import kotlinx.datetime.LocalDate
 data class VehicleFormState(
     val details: VehicleDetails = VehicleDetails(name = ""),
     val nameError: Boolean = false,
+    /**
+     * Si hace falta elegir un tipo para guardar (spec 026): siempre al crear, y al editar solo si el
+     * vehículo ya lo tenía. Uno antiguo sin tipo se sigue pudiendo guardar sin él.
+     */
+    val typeRequired: Boolean = true,
+    val typeError: Boolean = false,
     /** «Más datos»: plegado al crear, para que el alta siga siendo rápida, y abierto al editar. */
     val showMore: Boolean = false
 )
 
 sealed interface VehicleFormEvent {
-    /** Elegir el que ya estaba elegido lo quita: todos los datos son opcionales. */
+    /** Elegir el que ya estaba elegido lo quita, salvo que el tipo sea obligatorio (spec 026). */
     data class TypeSelected(val code: String) : VehicleFormEvent
     data class MakeChanged(val make: String) : VehicleFormEvent
     data class ModelChanged(val model: String) : VehicleFormEvent
@@ -42,7 +48,10 @@ const val MAKE_MODEL_MAX_LENGTH = 40
 fun reduce(state: VehicleFormState, event: VehicleFormEvent): VehicleFormState {
     val d = state.details
     return when (event) {
-        is VehicleFormEvent.TypeSelected -> state.withDetails(d.copy(type = toggle(d.type, event.code)))
+        is VehicleFormEvent.TypeSelected -> {
+            val type = if (state.typeRequired && d.type == event.code) d.type else toggle(d.type, event.code)
+            state.copy(details = d.copy(type = type), typeError = false)
+        }
         is VehicleFormEvent.MakeChanged -> {
             val make = event.make.take(MAKE_MODEL_MAX_LENGTH)
             state.withDetails(d.copy(make = make, name = autoName(d.name, d.make, d.model, make, d.model)))
@@ -89,11 +98,11 @@ fun generatedName(make: String, model: String): String =
 
 /**
  * Lo que se guarda: sin espacios en los bordes y la matrícula en mayúsculas. `null` si falta el
- * nombre, que es lo único obligatorio; la pantalla lo marca con [VehicleFormState.nameError].
+ * nombre o, cuando es obligatorio, el tipo; la pantalla lo marca con [withErrors].
  */
 fun VehicleFormState.toSave(): VehicleDetails? {
     val name = details.name.trim()
-    if (name.isEmpty()) return null
+    if (name.isEmpty() || missingType) return null
     return details.copy(
         name = name,
         licensePlate = details.licensePlate.trim().uppercase(),
@@ -102,8 +111,11 @@ fun VehicleFormState.toSave(): VehicleDetails? {
     )
 }
 
-/** Lo que hay que enseñar si se intenta guardar sin nombre. */
-fun VehicleFormState.withNameError(): VehicleFormState = copy(nameError = true)
+/** Lo que hay que enseñar si [toSave] dio `null`: todo lo que falta a la vez, no de uno en uno. */
+fun VehicleFormState.withErrors(): VehicleFormState =
+    copy(nameError = details.name.isBlank(), typeError = missingType)
+
+private val VehicleFormState.missingType: Boolean get() = typeRequired && details.type.isBlank()
 
 private fun VehicleFormState.withDetails(details: VehicleDetails) = copy(details = details)
 

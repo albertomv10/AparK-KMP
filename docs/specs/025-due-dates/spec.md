@@ -168,4 +168,5 @@ eso va antes.
 Alberto lo probó en su móvil y funciona. Señaló algo que queda para otra spec: **al crear un vehículo
 solo el nombre es obligatorio**, así que quien lo da de alta deprisa no elige el tipo, y sin tipo —ni
 fecha de matriculación— no hay propuesta de ITV. Pedir el tipo al crear, o invitar a completarlo al
-añadir la ITV, haría que la propuesta se usara más.
+añadir la ITV, haría que la propuesta se usara más. Lo hace la
+[spec 026](../026-vehicle-type-on-create/spec.md).

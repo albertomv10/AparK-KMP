@@ -305,6 +305,7 @@ private fun ReminderSheet(form: ReminderForm, state: RemindersUiState, onEvent: 
                 )
             }
 
+            val itvMissing = state.itvMissing
             DateField(
                 label = stringResource(Res.string.reminders_form_date),
                 date = form.dueDate,
@@ -313,9 +314,13 @@ private fun ReminderSheet(form: ReminderForm, state: RemindersUiState, onEvent: 
                     form.kind == ReminderKind.ITV && form.proposed -> {
                         { Text(stringResource(Res.string.reminders_itv_proposal)) }
                     }
-                    form.kind == ReminderKind.ITV && form.editing == null && state.itvHasRules &&
-                        state.registrationDate.isBlank() -> {
-                        { Text(stringResource(Res.string.reminders_itv_needs_registration)) }
+                    form.kind == ReminderKind.ITV && form.editing == null && itvMissing != null -> {
+                        val missing = when (itvMissing) {
+                            ItvMissing.TYPE -> Res.string.reminders_itv_needs_type
+                            ItvMissing.REGISTRATION -> Res.string.reminders_itv_needs_registration
+                            ItvMissing.TYPE_AND_REGISTRATION -> Res.string.reminders_itv_needs_type_and_registration
+                        }
+                        { Text(stringResource(missing)) }
                     }
                     else -> null
                 },

@@ -232,6 +232,8 @@
 
     <!-- Datos del vehículo (spec 015) -->
     <string name="vehicle_form_type">Type</string>
+    <string name="vehicle_form_type_required">Obligatoire : il détermine les marques suggérées et la date de contrôle proposée.</string>
+    <string name="vehicle_form_type_error">Choisissez le type de véhicule</string>
     <string name="vehicle_form_make">Marque</string>
     <string name="vehicle_form_model">Modèle</string>
     <string name="vehicle_form_name_auto">Rempli à partir de la marque et du modèle</string>
@@ -390,6 +392,8 @@
     <string name="reminders_form_note">Note (facultative)</string>
     <string name="reminders_itv_proposal">Proposée d'après la date d'immatriculation. Vérifiez celle de votre dernier rapport de contrôle.</string>
     <string name="reminders_itv_needs_registration">Indiquez la date d'immatriculation dans les données du véhicule et nous proposerons celle du contrôle.</string>
+    <string name="reminders_itv_needs_type">Indiquez le type dans les données du véhicule et nous proposerons la date du contrôle.</string>
+    <string name="reminders_itv_needs_type_and_registration">Indiquez le type et la date d'immatriculation dans les données du véhicule et nous proposerons celle du contrôle.</string>
     <string name="reminders_done">Fait</string>
     <string name="reminders_edit">Modifier</string>
     <string name="reminders_delete">Supprimer</string>

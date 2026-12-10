@@ -135,7 +135,7 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join, edit, and the detail: where it is, its incidents, its data, its members, transfer and remove |
 | `presentation.reminders` | The due-dates section of the detail (spec 025): the list, the form sheet, «Hecho» with the proposed next date, and each kind's label, icon and colour |
 | `presentation.incidents` | The incidents section of the detail (spec 019): the list, the report sheet, resolve with «Deshacer», the folded resolved ones, and each code's label, icon, colour and `IncidentTypeIcon`; and `cardIncidents`, what the map card shows (spec 020) |
-| `presentation.vehicleform` | The form shared by create and edit, its pure reducer, and the labels, icons and swatches of each code |
+| `presentation.vehicleform` | The form shared by create and edit, its pure reducer, and the labels, icons and swatches of each code; the type is required when creating (spec 026) |
 | `presentation.components` | Shared composables: map, buttons, dialog, permission handlers, `SectionTitle`, the tab bar with its badges, and `ParkedText` — «Aparcado hace 5 min por Edu», the sentence the list and the detail share; the map card uses `ShortParkedText`, «Hace 5 min · Edu», and still announces the long one (spec 022) |
 | `presentation.navigation` | Navigation 3 setup; `SessionViewModel`, the one exit; `PendingCountViewModel`, the badge on *Vehículos* (spec 020) |
 | `di` · `ui.theme` · `utils` | Koin modules, Material 3 theme, helpers |
@@ -474,6 +474,11 @@ graphify path "A" "B" --undirected
   is simply not shown. **Adding a code means touching the `enum` and `firestore.rules` in the same
   version**: old apps then show it as «Otro» or not at all, but if the rules lag, nobody can save it. Editing keeps the codes
   as text in `VehicleDetails`, so an unknown one survives an edit that does not touch that field.
+- **The type is required when creating a vehicle, and only there** (spec 026). `VehicleFormState.typeRequired`
+  is `true` when creating and, when editing, only if the vehicle already had a type: an old one without
+  it still saves without it, so changing a plate never demands more. **The rules do not require it**,
+  on purpose: 1.2.0 creates vehicles without a type, and it would stop being able to. Requiring it
+  there can wait until no old version is in use.
 - **The rules validate each vehicle field only when it changes** (`diff().affectedKeys()`), in
   `create` and in the owner's branch. Validating them all would let one stale value block parking.
 - **The make and model search folds accents with its own table** (`foldForSearch`): `commonMain`
