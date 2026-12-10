@@ -26,6 +26,7 @@ const VEHICLE_ID_FIELD = "vehicleId";
 const VEHICLES_COLLECTION = "vehicles";
 const INCIDENTS_COLLECTION = "incidents";
 const REMINDERS_COLLECTION = "reminders";
+const MAINTENANCE_COLLECTION = "maintenance";
 
 /**
  * Drops a deleted vehicle's id from the `userVehicles` array of every member.
@@ -117,8 +118,8 @@ async function deleteVehicleInvites(vehicleId: string): Promise<void> {
 }
 
 /**
- * Deletes one of a removed vehicle's subcollections: its incidents (spec 019) or its reminders
- * (spec 025).
+ * Deletes one of a removed vehicle's subcollections: its incidents (spec 019), its reminders
+ * (spec 025) or its maintenance history (spec 027).
  *
  * Firestore does not delete subcollections with their parent: without this, they would outlive the
  * vehicle as documents nobody can read — the rules check membership through the parent, which is
@@ -136,9 +137,9 @@ async function deleteVehicleSubcollection(vehicleId: string, name: string): Prom
 }
 
 /**
- * The four cleanups are attempted even if one fails, and none depends on another: the member
- * cleanup needs the deleted document's data, while the invitation, incident and reminder cleanups
- * only need its id.
+ * The five cleanups are attempted even if one fails, and none depends on another: the member
+ * cleanup needs the deleted document's data, while the invitation and subcollection cleanups only
+ * need its id.
  */
 export const cleanupVehicleReferences = onDocumentDeleted(
     { document: "vehicles/{vehicleId}", region: REGION },
@@ -148,6 +149,7 @@ export const cleanupVehicleReferences = onDocumentDeleted(
             deleteVehicleInvites(event.params.vehicleId),
             deleteVehicleSubcollection(event.params.vehicleId, INCIDENTS_COLLECTION),
             deleteVehicleSubcollection(event.params.vehicleId, REMINDERS_COLLECTION),
+            deleteVehicleSubcollection(event.params.vehicleId, MAINTENANCE_COLLECTION),
         ]);
     }
 );

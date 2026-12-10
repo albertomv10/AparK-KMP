@@ -338,6 +338,76 @@ service cloud.firestore {
 
         allow delete: if isVehicleMember();
       }
+
+      // A vehicle's maintenance history (spec 027): what was done, when, and optionally the
+      // kilometres, the cost, the workshop and a note. Any member adds, edits or deletes, like the
+      // due dates; and the cleanup function deletes them with the vehicle.
+      match /maintenance/{recordId} {
+        function vehicle() {
+          return get(/databases/$(database)/documents/vehicles/$(vehicleId)).data;
+        }
+        function isVehicleMember() {
+          return request.auth != null && request.auth.uid in vehicle().memberIds;
+        }
+        function maintenanceTypes() {
+          return ['service', 'oil', 'tyres', 'brakes', 'battery', 'itv', 'repair', 'custom'];
+        }
+        function maintenanceKeys() {
+          return ['type', 'title', 'date', 'km', 'costCents', 'workshop', 'note', 'createdBy',
+                  'createdAt', 'updatedAt'];
+        }
+        // Only a custom one has a name; the others are translated by the app.
+        function maintenanceTitleOk(d) {
+          return d.title is string
+              && ((d.type == 'custom' && d.title.trim().size() > 0 && d.title.size() <= 40)
+                  || (d.type != 'custom' && d.title == ''));
+        }
+        // Both optional, and absent rather than null when not given. The cost is in cents, so it
+        // is an integer: no rounding anywhere.
+        function kmOk(d) {
+          return !('km' in d) || (d.km is int && d.km >= 0 && d.km <= 2000000);
+        }
+        function costOk(d) {
+          return !('costCents' in d) || (d.costCents is int && d.costCents >= 0 && d.costCents <= 9999999);
+        }
+        function maintenanceDataOk(d) {
+          return d.keys().hasOnly(maintenanceKeys())
+              && d.keys().hasAll(['type', 'title', 'date', 'workshop', 'note', 'createdBy',
+                                  'createdAt', 'updatedAt'])
+              && d.type in maintenanceTypes()
+              && maintenanceTitleOk(d)
+              && dateOk(d.date)
+              && kmOk(d)
+              && costOk(d)
+              && d.workshop is string && d.workshop.size() <= 60
+              && d.note is string && d.note.size() <= 280;
+        }
+        // Who wrote it down: the writer, or — when undoing a delete, which recreates the record —
+        // its original author if they are still a member, or "" if they left. The app shows no name
+        // for either, so nothing is lost; it only stops anyone signing as a stranger.
+        function createdByOk(d) {
+          return d.createdBy is string
+              && (d.createdBy == request.auth.uid || d.createdBy == ''
+                  || d.createdBy in vehicle().memberIds);
+        }
+
+        allow read: if isVehicleMember();
+
+        allow create: if isVehicleMember()
+                      && maintenanceDataOk(request.resource.data)
+                      && createdByOk(request.resource.data)
+                      && request.resource.data.createdAt == request.time
+                      && request.resource.data.updatedAt == request.time;
+
+        // Editing: anything but who wrote it down and when.
+        allow update: if isVehicleMember()
+                      && maintenanceDataOk(request.resource.data)
+                      && request.resource.data.createdBy == resource.data.createdBy
+                      && request.resource.data.createdAt == resource.data.createdAt
+                      && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isVehicleMember();
+      }
     }
   }
 }
