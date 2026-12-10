@@ -41,5 +41,6 @@ fun Vehicle.details(): VehicleDetails = VehicleDetails(
  */
 val Vehicle.hasDetails: Boolean
     get() = listOf(type, powertrain, fuel, make, model).any { it.isNotBlank() } ||
+        parseDay(registrationDate) != null ||
         VehicleColor.fromCode(color) != null ||
         EmissionsLabel.fromCode(emissionsLabel) != null

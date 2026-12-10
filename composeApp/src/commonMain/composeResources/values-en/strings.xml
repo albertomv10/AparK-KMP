@@ -338,7 +338,6 @@
     <!-- Spec 020 -->
     <string name="pending_title">Pending</string>
     <string name="pending_all_clear">All good</string>
-    <string name="pending_load_error">Couldn't load all incidents</string>
     <string name="vehicles_list_title">Your vehicles</string>
     <string name="time_just_now">just now</string>
     <string name="time_minutes_ago">%1$d min ago</string>
@@ -347,7 +346,6 @@
     <string name="time_yesterday_at">yesterday at %1$s</string>
     <string name="time_on_date">on %1$s %2$s</string>
     <string name="incidents_card_more">%1$s and %2$d more</string>
-    <string name="tab_badge_incidents">Open incidents: %1$d</string>
 
     <!-- Spec 022 -->
     <string name="card_time_just_now">Just now</string>
@@ -370,4 +368,56 @@
     <string name="default_place_hint">Move the map to the spot</string>
     <string name="default_place_save">Save</string>
     <string name="default_place_remove">Remove</string>
+
+    <!-- Spec 025: los vencimientos -->
+    <string name="reminders_title">Due dates</string>
+    <string name="reminders_none">No due dates</string>
+    <string name="reminders_add">Add a due date</string>
+    <string name="reminders_load_error">Couldn't load the due dates</string>
+    <string name="reminders_error">Couldn't save the due date</string>
+    <string name="reminder_kind_itv">Inspection (ITV)</string>
+    <string name="reminder_kind_service">Service</string>
+    <string name="reminder_kind_insurance">Insurance</string>
+    <string name="reminder_kind_tax">Road tax</string>
+    <string name="reminder_kind_custom">Other</string>
+    <string name="reminder_default_name">Due date</string>
+    <string name="reminders_form_add_title">New due date</string>
+    <string name="reminders_form_edit_title">Edit due date</string>
+    <string name="reminders_form_kind">What is it?</string>
+    <string name="reminders_form_name">Name</string>
+    <string name="reminders_form_date">Date</string>
+    <string name="reminders_form_km">Kilometres (optional)</string>
+    <string name="reminders_form_note">Note (optional)</string>
+    <string name="reminders_itv_proposal">Suggested from the registration date. Check the one on your last inspection report.</string>
+    <string name="reminders_itv_needs_registration">Add the registration date in the vehicle's details and we'll suggest the inspection date.</string>
+    <string name="reminders_done">Done</string>
+    <string name="reminders_edit">Edit</string>
+    <string name="reminders_delete">Delete</string>
+    <string name="reminders_done_title">Mark as done</string>
+    <string name="reminders_done_when">When was it done?</string>
+    <string name="reminders_done_next">Next one</string>
+    <string name="reminders_done_no_next">No next one</string>
+    <string name="reminders_done_snackbar">Marked as done</string>
+    <string name="reminders_deleted_snackbar">Due date deleted</string>
+    <string name="reminders_last_done">Last: %1$s</string>
+    <string name="reminders_km">At %1$s km</string>
+    <string name="due_today">Due today</string>
+    <string name="due_tomorrow">Due tomorrow</string>
+    <string name="due_yesterday">Overdue since yesterday</string>
+    <string name="date_format">%2$s %1$d, %3$d</string>
+    <string name="date_pick_ok">OK</string>
+    <string name="date_clear">Clear</string>
+    <string name="vehicle_form_registration">Registration date</string>
+    <string name="vehicle_form_registration_hint">The first registration date, as on the registration certificate. The inspection deadlines count from it.</string>
+    <string name="tab_badge_pending">Pending: %1$d</string>
+    <string name="pending_load_error">Couldn't load everything pending</string>
+    <plurals name="due_in_days">
+        <item quantity="one">Due in %1$d day</item>
+        <item quantity="other">Due in %1$d days</item>
+    </plurals>
+    <plurals name="overdue_days">
+        <item quantity="one">Overdue by %1$d day</item>
+        <item quantity="other">Overdue by %1$d days</item>
+    </plurals>
+    <string name="thousands_separator">,</string>
 </resources>

@@ -338,7 +338,6 @@
     <!-- Spec 020: lo pendiente de todos los vehículos, la tarjeta y la chapita -->
     <string name="pending_title">Pendiente</string>
     <string name="pending_all_clear">Todo en orden</string>
-    <string name="pending_load_error">No se han podido cargar todas las incidencias</string>
     <string name="vehicles_list_title">Tus vehículos</string>
     <string name="time_just_now">hace un momento</string>
     <string name="time_minutes_ago">hace %1$d min</string>
@@ -347,7 +346,6 @@
     <string name="time_yesterday_at">ayer a las %1$s</string>
     <string name="time_on_date">el %1$s %2$s</string>
     <string name="incidents_card_more">%1$s y %2$d más</string>
-    <string name="tab_badge_incidents">Incidencias abiertas: %1$d</string>
 
     <!-- Spec 022: la frase corta de la tarjeta del mapa -->
     <string name="card_time_just_now">Hace un momento</string>
@@ -370,4 +368,56 @@
     <string name="default_place_hint">Mueve el mapa hasta la plaza</string>
     <string name="default_place_save">Guardar</string>
     <string name="default_place_remove">Quitar</string>
+
+    <!-- Spec 025: los vencimientos -->
+    <string name="reminders_title">Vencimientos</string>
+    <string name="reminders_none">Sin vencimientos</string>
+    <string name="reminders_add">Añadir vencimiento</string>
+    <string name="reminders_load_error">No se han podido cargar los vencimientos</string>
+    <string name="reminders_error">No se ha podido guardar el vencimiento</string>
+    <string name="reminder_kind_itv">ITV</string>
+    <string name="reminder_kind_service">Revisión</string>
+    <string name="reminder_kind_insurance">Seguro</string>
+    <string name="reminder_kind_tax">Impuesto de circulación</string>
+    <string name="reminder_kind_custom">Otro</string>
+    <string name="reminder_default_name">Vencimiento</string>
+    <string name="reminders_form_add_title">Nuevo vencimiento</string>
+    <string name="reminders_form_edit_title">Editar vencimiento</string>
+    <string name="reminders_form_kind">¿Qué es?</string>
+    <string name="reminders_form_name">Nombre</string>
+    <string name="reminders_form_date">Fecha</string>
+    <string name="reminders_form_km">Kilómetros (opcional)</string>
+    <string name="reminders_form_note">Nota (opcional)</string>
+    <string name="reminders_itv_proposal">Propuesta según la fecha de matriculación. Comprueba la de tu último informe de la ITV.</string>
+    <string name="reminders_itv_needs_registration">Pon la fecha de matriculación en los datos del vehículo y te propondremos la de la ITV.</string>
+    <string name="reminders_done">Hecho</string>
+    <string name="reminders_edit">Editar</string>
+    <string name="reminders_delete">Borrar</string>
+    <string name="reminders_done_title">Marcar como hecho</string>
+    <string name="reminders_done_when">¿Cuándo se hizo?</string>
+    <string name="reminders_done_next">Siguiente</string>
+    <string name="reminders_done_no_next">Sin siguiente</string>
+    <string name="reminders_done_snackbar">Marcado como hecho</string>
+    <string name="reminders_deleted_snackbar">Vencimiento borrado</string>
+    <string name="reminders_last_done">Última: %1$s</string>
+    <string name="reminders_km">A los %1$s km</string>
+    <string name="due_today">Vence hoy</string>
+    <string name="due_tomorrow">Vence mañana</string>
+    <string name="due_yesterday">Venció ayer</string>
+    <string name="date_format">%1$d %2$s %3$d</string>
+    <string name="date_pick_ok">Aceptar</string>
+    <string name="date_clear">Quitar</string>
+    <string name="vehicle_form_registration">Fecha de matriculación</string>
+    <string name="vehicle_form_registration_hint">La de la primera matriculación, como pone el permiso de circulación. De ella salen los plazos de la ITV.</string>
+    <string name="tab_badge_pending">Pendiente: %1$d</string>
+    <string name="pending_load_error">No se ha podido cargar todo lo pendiente</string>
+    <plurals name="due_in_days">
+        <item quantity="one">Vence en %1$d día</item>
+        <item quantity="other">Vence en %1$d días</item>
+    </plurals>
+    <plurals name="overdue_days">
+        <item quantity="one">Venció hace %1$d día</item>
+        <item quantity="other">Venció hace %1$d días</item>
+    </plurals>
+    <string name="thousands_separator">.</string>
 </resources>

@@ -89,6 +89,9 @@ import com.albertomedina.apark.presentation.components.AparKConfirmDialog
 import com.albertomedina.apark.presentation.components.ParkedText
 import com.albertomedina.apark.presentation.components.StandardAparKButton
 import com.albertomedina.apark.presentation.incidents.IncidentsSection
+import com.albertomedina.apark.presentation.reminders.RemindersSection
+import com.albertomedina.apark.presentation.components.dayText
+import com.albertomedina.apark.domain.model.parseDay
 import com.albertomedina.apark.utils.ShareTextHandler
 import com.albertomedina.apark.utils.SnackbarMessage
 import kotlinx.coroutines.delay
@@ -227,6 +230,12 @@ fun VehicleDetailScreen(
                     title = { SectionTitle(stringResource(Res.string.incidents_title)) },
                     showSnackbar = showSnackbar
                 )
+                HorizontalDivider(Modifier.padding(top = 12.dp))
+                RemindersSection(
+                    vehicle = vehicle,
+                    title = { SectionTitle(stringResource(Res.string.reminders_title)) },
+                    showSnackbar = showSnackbar
+                )
                 if (vehicle.hasDetails || state.isOwner) {
                     HorizontalDivider(Modifier.padding(top = 12.dp))
                     DataSection(vehicle, isOwner = state.isOwner, onEdit = { onEdit(vehicle.id) })
@@ -316,6 +325,7 @@ private fun DataSection(vehicle: Vehicle, isOwner: Boolean, onEdit: () -> Unit) 
                 label.badgeColor?.let { Box(Modifier.size(14.dp).background(it, CircleShape)) }
             }
         }
+        parseDay(vehicle.registrationDate)?.let { DataRow(stringResource(Res.string.vehicle_form_registration), dayText(it)) }
     }
 }
 
@@ -327,7 +337,9 @@ private fun DataRow(label: String, value: String, marker: (@Composable () -> Uni
             label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(0.45f)
+            // Un hueco entre las dos columnas: una etiqueta que ocupa justo su ancho quedaba pegada al
+            // valor («Fecha de matriculación21 dic 2020»).
+            modifier = Modifier.weight(0.45f).padding(end = 12.dp)
         )
         Row(Modifier.weight(0.55f), verticalAlignment = Alignment.CenterVertically) {
             if (marker != null) {

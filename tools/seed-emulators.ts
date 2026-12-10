@@ -26,6 +26,7 @@ const PROJECT = "apark-dev";
 const USERS = "users";
 const VEHICLES = "vehicles";
 const INCIDENTS = "incidents";
+const REMINDERS = "reminders";
 
 /** La contraseña es la misma para los dos: esto no sale de tu máquina ni toca ninguna cuenta real. */
 const PASSWORD = "Emulador1234";
@@ -69,6 +70,8 @@ export interface SeedVehicle {
     } | null;
     /** Su ubicación predeterminada (spec 024): el garaje. */
     defaultPlace?: { name: string; latitude: number; longitude: number };
+    /** La fecha de primera matriculación, `AAAA-MM-DD` (spec 025). */
+    registrationDate?: string;
     createdAt: number;
     updatedAt: number;
 }
@@ -143,6 +146,9 @@ export function buildVehicles(): SeedVehicle[] {
                 user: { uid: EDU.uid, name: EDU.name, email: EDU.email },
             },
             defaultPlace: { name: "Plaza 23", latitude: 40.4149, longitude: -3.7065 },
+            // Seis años antes de su ITV sembrada (spec 025): así la propuesta de la siguiente, al
+            // marcarla como hecha, sale de una matriculación coherente con ella.
+            registrationDate: shiftYears(dayFromToday(ITV_IN_DAYS), -6),
             createdAt: T0,
             updatedAt: T0,
         },
@@ -225,7 +231,80 @@ function incidentDocument(i: SeedIncident, now: number): Record<string, unknown>
     return document;
 }
 
-export function assertInvariants(vehicles: SeedVehicle[], users: SeedUser[], incidents: SeedIncident[] = []): void {
+/**
+ * Los vencimientos de la spec 025, en `vehicles/{id}/reminders`. Como las incidencias, **sus fechas
+ * van respecto a hoy**, para que siempre haya uno que avisa, uno vencido y uno que no avisa.
+ */
+export interface SeedReminder {
+    vehicleId: string;
+    /** El tipo; en los fijos, el id del documento es él mismo. */
+    kind: string;
+    /** El id de uno personalizado; los fijos no lo llevan. */
+    id?: string;
+    title: string;
+    /** Dentro de cuántos días vence; negativo si ya venció. */
+    dueInDays: number;
+    dueKm?: number;
+    note: string;
+    /** Hace cuántos días se hizo el anterior, si se sabe. */
+    lastDoneDaysAgo?: number;
+}
+
+const ITV_IN_DAYS = 12;
+
+/** La misma lista que `firestore.rules`. */
+const REMINDER_KINDS = ["itv", "service", "insurance", "tax", "custom"];
+const FIXED_REMINDER_KINDS = ["itv", "service", "insurance", "tax"];
+
+export function buildReminders(): SeedReminder[] {
+    const shared = "seed-vehicle-compartido";
+    return [
+        // Avisa: vence en 12 días.
+        { vehicleId: shared, kind: "itv", title: "", dueInDays: ITV_IN_DAYS, note: "Estación de Coslada", lastDoneDaysAgo: 2 * 365 - ITV_IN_DAYS },
+        // Vencido hace 3 días.
+        { vehicleId: shared, kind: "insurance", title: "", dueInDays: -3, note: "", lastDoneDaysAgo: 368 },
+        // No avisa: queda medio año.
+        { vehicleId: shared, kind: "custom", id: "seed-reminder-zona-azul", title: "Tarjeta de la zona azul", dueInDays: 180, note: "" },
+        // No avisa, con kilómetros.
+        { vehicleId: "seed-vehicle-sin-aparcar", kind: "service", title: "", dueInDays: 60, dueKm: 120000, note: "Taller de la calle Mayor" },
+    ];
+}
+
+/** El día de hoy más [days], como `AAAA-MM-DD`. */
+function dayFromToday(days: number): string {
+    return new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
+}
+
+/** Un `AAAA-MM-DD` movido [years] años, en el mismo día del mes. */
+function shiftYears(day: string, years: number): string {
+    const [y, m, d] = day.split("-");
+    return `${Number(y) + years}-${m}-${d}`;
+}
+
+function reminderDocument(r: SeedReminder): Record<string, unknown> {
+    const document: Record<string, unknown> = {
+        kind: r.kind,
+        title: r.title,
+        dueDate: dayFromToday(r.dueInDays),
+        note: r.note,
+        lastDoneDate: r.lastDoneDaysAgo === undefined ? "" : dayFromToday(-r.lastDoneDaysAgo),
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+    };
+    if (r.dueKm !== undefined) document.dueKm = r.dueKm;
+    return document;
+}
+
+function reminderId(r: SeedReminder): string {
+    return FIXED_REMINDER_KINDS.includes(r.kind) ? r.kind : (r.id ?? "");
+}
+
+export function assertInvariants(
+    vehicles: SeedVehicle[],
+    users: SeedUser[],
+    incidents: SeedIncident[] = [],
+    reminders: SeedReminder[] = [],
+): void {
     const known = new Set(users.map((u) => u.uid));
 
     for (const v of vehicles) {
@@ -258,6 +337,29 @@ export function assertInvariants(vehicles: SeedVehicle[], users: SeedUser[], inc
         if (v.lastLocation?.atDefaultPlace && !place) {
             throw new Error(`${v.id}: está aparcado en su ubicación, pero no tiene`);
         }
+        if (v.registrationDate !== undefined && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v.registrationDate)) {
+            throw new Error(`${v.id}: la fecha de matriculación no es AAAA-MM-DD`);
+        }
+    }
+
+    const seen = new Set<string>();
+    for (const r of reminders) {
+        const id = reminderId(r);
+        if (!vehicles.some((v) => v.id === r.vehicleId)) throw new Error(`${id}: es de ${r.vehicleId}, que no existe`);
+        if (!REMINDER_KINDS.includes(r.kind)) throw new Error(`${id}: el tipo ${r.kind} no es de la lista`);
+        const custom = r.kind === "custom";
+        if (custom && (!r.id || FIXED_REMINDER_KINDS.includes(r.id))) {
+            throw new Error(`${id}: uno personalizado necesita un id que no sea el de un tipo fijo`);
+        }
+        if (custom && (r.title.trim() === "" || r.title.length > 40)) throw new Error(`${id}: uno personalizado necesita un nombre de 1 a 40`);
+        if (!custom && r.title !== "") throw new Error(`${id}: solo los personalizados llevan nombre`);
+        if (r.dueKm !== undefined && (r.kind !== "service" || !Number.isInteger(r.dueKm) || r.dueKm < 0)) {
+            throw new Error(`${id}: los kilómetros solo van en una revisión, y enteros`);
+        }
+        if (r.note.length > 280) throw new Error(`${id}: la nota pasa de 280`);
+        const key = `${r.vehicleId}/${id}`;
+        if (seen.has(key)) throw new Error(`${key}: repetido; de cada tipo fijo hay uno por vehículo`);
+        seen.add(key);
     }
 
     for (const i of incidents) {
@@ -339,9 +441,10 @@ async function seedData(): Promise<void> {
     const users = [ALBERTO, EDU];
     const vehicles = buildVehicles();
     const incidents = buildIncidents();
+    const reminders = buildReminders();
 
     // Antes de tocar nada: si el estado que vamos a sembrar es imposible, mejor no sembrarlo.
-    assertInvariants(vehicles, users, incidents);
+    assertInvariants(vehicles, users, incidents, reminders);
 
     await Promise.all([wipe(db, USERS), wipe(db, VEHICLES)]);
     const existing = await auth.listUsers();
@@ -370,7 +473,14 @@ async function seedData(): Promise<void> {
         await db.collection(VEHICLES).doc(i.vehicleId).collection(INCIDENTS).doc(i.id).set(incidentDocument(i, now));
     }
 
-    console.log(`\nSembrado: ${users.length} usuarios, ${vehicles.length} vehículos, ${incidents.length} incidencias.`);
+    for (const r of reminders) {
+        await db.collection(VEHICLES).doc(r.vehicleId).collection(REMINDERS).doc(reminderId(r)).set(reminderDocument(r));
+    }
+
+    console.log(
+        `\nSembrado: ${users.length} usuarios, ${vehicles.length} vehículos, ${incidents.length} incidencias, ` +
+            `${reminders.length} vencimientos.`,
+    );
     console.log(`Entra con cualquiera de estos y la contraseña ${PASSWORD}:`);
     for (const u of users) console.log(`  · ${u.email}`);
     console.log("\nEl email ya está verificado, así que la app va directa al mapa.");
