@@ -1,7 +1,7 @@
 # Spec: Los vencimientos de un vehículo — ITV, revisión, seguro e impuesto
 
 - **ID**: 025-due-dates
-- **Estado**: Aprobada — diseño en [design.md](design.md)
+- **Estado**: Implementada — diseño en [design.md](design.md)
 - **Fecha**: 2026-12-09
 
 ## Problema / Por qué
@@ -162,3 +162,10 @@ eso va antes.
 - **El historial de mantenimiento** (3.3) y **los datos del seguro**.
 - **Avisos en la tarjeta del mapa.**
 - **Un plazo de aviso distinto por vencimiento**: todos avisan 30 días antes.
+
+## Después de probarla (2026-12-10)
+
+Alberto lo probó en su móvil y funciona. Señaló algo que queda para otra spec: **al crear un vehículo
+solo el nombre es obligatorio**, así que quien lo da de alta deprisa no elige el tipo, y sin tipo —ni
+fecha de matriculación— no hay propuesta de ITV. Pedir el tipo al crear, o invitar a completarlo al
+añadir la ITV, haría que la propuesta se usara más.
