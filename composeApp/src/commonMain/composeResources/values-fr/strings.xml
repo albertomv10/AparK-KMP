@@ -424,4 +424,36 @@
         <item quantity="other">Échue depuis %1$d jours</item>
     </plurals>
     <string name="thousands_separator"> </string>
+
+    <!-- Historial de mantenimiento (spec 027) -->
+    <string name="maintenance_title">Entretien</string>
+    <string name="maintenance_none">Aucune intervention</string>
+    <string name="maintenance_add">Ajouter une intervention</string>
+    <string name="maintenance_see_all">Tout voir (%1$d)</string>
+    <string name="maintenance_history_title">Historique d'entretien</string>
+    <string name="maintenance_load_error">Impossible de charger l'historique d'entretien</string>
+    <string name="maintenance_error">Impossible d'enregistrer l'intervention</string>
+    <string name="maintenance_deleted_snackbar">Intervention supprimée</string>
+    <string name="maintenance_form_add_title">Nouvelle intervention</string>
+    <string name="maintenance_form_edit_title">Modifier l'intervention</string>
+    <string name="maintenance_form_type">Qu'est-ce qui a été fait ?</string>
+    <string name="maintenance_form_km">Kilomètres (facultatif)</string>
+    <string name="maintenance_form_cost">Coût en € (facultatif)</string>
+    <string name="maintenance_form_cost_error">Saisissez un montant, comme 120,50</string>
+    <string name="maintenance_form_workshop">Garage (facultatif)</string>
+    <string name="maintenance_km">%1$s km</string>
+    <string name="maintenance_by_you">Ajouté par vous</string>
+    <string name="maintenance_by">Ajouté par %1$s</string>
+    <string name="maintenance_type_oil">Vidange</string>
+    <string name="maintenance_type_tyres">Pneus</string>
+    <string name="maintenance_type_brakes">Freins</string>
+    <string name="maintenance_type_battery">Batterie</string>
+    <string name="maintenance_type_repair">Réparation</string>
+    <string name="maintenance_type_custom">Autre</string>
+    <string name="maintenance_default_name">Intervention</string>
+    <string name="vehicle_detail_km">Kilomètres</string>
+    <string name="vehicle_detail_km_value">%1$s km · %2$s</string>
+    <string name="reminders_done_add_history">L'ajouter à l'historique d'entretien</string>
+    <string name="decimal_separator">,</string>
+    <string name="euro_format">%1$s €</string>
 </resources>

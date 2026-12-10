@@ -3,6 +3,7 @@ package com.albertomedina.apark.presentation.reminders
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.albertomedina.apark.domain.logging.CrashReporter
+import com.albertomedina.apark.domain.model.MaintenanceType
 import com.albertomedina.apark.domain.model.Reminder
 import com.albertomedina.apark.domain.model.ReminderKind
 import com.albertomedina.apark.domain.model.VehicleType
@@ -63,6 +64,8 @@ class RemindersViewModel(
             is RemindersEvent.DoneDateChanged -> updateDone { state, done -> done.withDone(event.date, state) }
             is RemindersEvent.NextDateChanged -> updateDone { _, done -> done.copy(next = event.date, nextEdited = true) }
             RemindersEvent.NoNextSelected -> updateDone { _, done -> done.copy(next = null, nextEdited = true) }
+            is RemindersEvent.AddToHistoryChanged -> updateDone { _, done -> done.copy(addToHistory = event.checked) }
+            RemindersEvent.HistoryRequestHandled -> _uiState.update { it.copy(historyRequest = null) }
             RemindersEvent.DoneDismissed -> _uiState.update { it.copy(done = null) }
             RemindersEvent.DoneConfirmed -> complete()
             is RemindersEvent.DeleteRequested -> delete(event.reminder)
@@ -102,7 +105,8 @@ class RemindersViewModel(
     private fun complete() {
         val done = _uiState.value.done ?: return
         if (!done.canConfirm) return
-        _uiState.update { it.copy(done = null, message = RemindersMessage.Completed(done.reminder)) }
+        val history = done.historyType?.takeIf { done.addToHistory }?.let { HistoryRequest(it, done.done) }
+        _uiState.update { it.copy(done = null, message = RemindersMessage.Completed(done.reminder), historyRequest = history) }
         write { vehicleId -> completeReminder(vehicleId, done.reminder, done.done, done.next) }
     }
 
@@ -150,7 +154,8 @@ data class RemindersUiState(
     val today: LocalDate? = null,
     val form: ReminderForm? = null,
     val done: DoneForm? = null,
-    val message: RemindersMessage? = null
+    val message: RemindersMessage? = null,
+    val historyRequest: HistoryRequest? = null
 ) {
     /** Los tipos fijos que ya tiene: el formulario no los vuelve a ofrecer. */
     val existingKinds: Set<ReminderKind>
@@ -245,8 +250,13 @@ data class DoneForm(
     val reminder: Reminder,
     val done: LocalDate,
     val next: LocalDate?,
-    val nextEdited: Boolean
+    val nextEdited: Boolean,
+    /** «Apuntarlo en el historial» (spec 027): marcada, si es la ITV o la revisión. */
+    val addToHistory: Boolean = MaintenanceType.forReminder(reminder.reminderKind) != null
 ) {
+    /** Con qué tipo iría al historial; `null` si no es mantenimiento, y entonces no hay casilla. */
+    val historyType: MaintenanceType? get() = MaintenanceType.forReminder(reminder.reminderKind)
+
     val allowsNoNext: Boolean get() = reminder.reminderKind == ReminderKind.CUSTOM
     val canConfirm: Boolean get() = next != null || allowsNoNext
 
@@ -262,6 +272,9 @@ sealed interface RemindersMessage {
     data class Deleted(val previous: Reminder) : RemindersMessage
     data object Error : RemindersMessage
 }
+
+/** Abrir el formulario del historial con lo que se acaba de hacer (spec 027, criterio 8). */
+data class HistoryRequest(val type: MaintenanceType, val date: LocalDate)
 
 sealed interface RemindersEvent {
     data class Started(val vehicleId: String) : RemindersEvent
@@ -284,4 +297,6 @@ sealed interface RemindersEvent {
     data class DeleteRequested(val reminder: Reminder) : RemindersEvent
     data class Undo(val previous: Reminder) : RemindersEvent
     data object MessageShown : RemindersEvent
+    data class AddToHistoryChanged(val checked: Boolean) : RemindersEvent
+    data object HistoryRequestHandled : RemindersEvent
 }

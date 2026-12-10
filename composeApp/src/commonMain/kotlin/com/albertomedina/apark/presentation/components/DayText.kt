@@ -33,6 +33,23 @@ fun groupedNumber(value: Int): String {
     return value.toString().reversed().chunked(3).joinToString(separator).reversed()
 }
 
+/**
+ * Un importe en céntimos, en euros y como se escribe en cada idioma (spec 027): «1.234,56 €»,
+ * «€1,234.56», «1 234,56 €». Siempre con los dos decimales.
+ */
+@Composable
+fun euroText(cents: Int): String {
+    val amount = groupedNumber(cents / 100) + stringResource(Res.string.decimal_separator) +
+        (cents % 100).toString().padStart(2, '0')
+    return stringResource(Res.string.euro_format, amount)
+}
+
+/** Un importe en céntimos tal como se escribe en el campo del coste: «120» o «120,50». */
+@Composable
+fun euroInput(cents: Int): String =
+    if (cents % 100 == 0) (cents / 100).toString()
+    else "${cents / 100}${stringResource(Res.string.decimal_separator)}${(cents % 100).toString().padStart(2, '0')}"
+
 private fun monthName(month: Month): StringResource = when (month) {
     Month.JANUARY -> Res.string.month_jan
     Month.FEBRUARY -> Res.string.month_feb

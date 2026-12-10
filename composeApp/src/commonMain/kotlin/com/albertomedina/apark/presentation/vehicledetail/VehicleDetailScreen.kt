@@ -90,6 +90,11 @@ import com.albertomedina.apark.presentation.components.ParkedText
 import com.albertomedina.apark.presentation.components.StandardAparKButton
 import com.albertomedina.apark.presentation.incidents.IncidentsSection
 import com.albertomedina.apark.presentation.reminders.RemindersSection
+import com.albertomedina.apark.presentation.maintenance.MaintenanceEvent
+import com.albertomedina.apark.presentation.maintenance.MaintenanceSection
+import com.albertomedina.apark.presentation.maintenance.MaintenanceViewModel
+import com.albertomedina.apark.domain.model.KnownKm
+import com.albertomedina.apark.presentation.components.groupedNumber
 import com.albertomedina.apark.presentation.components.dayText
 import com.albertomedina.apark.domain.model.parseDay
 import com.albertomedina.apark.utils.ShareTextHandler
@@ -112,9 +117,14 @@ fun VehicleDetailScreen(
     onShowOnMap: (String) -> Unit,
     onEdit: (String) -> Unit,
     /** Abrir la ubicación predeterminada del vehículo, para ponerla, cambiarla o quitarla (spec 024). */
-    onEditDefaultPlace: (String) -> Unit
+    onEditDefaultPlace: (String) -> Unit,
+    /** Abrir el historial de mantenimiento completo (spec 027). */
+    onOpenMaintenance: (String) -> Unit,
+    /** Lo crea el detalle y no la sección: «Hecho» en un vencimiento también le abre el formulario. */
+    maintenanceViewModel: MaintenanceViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
+    val maintenance by maintenanceViewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var activeSnackbarMessage by remember { mutableStateOf<SnackbarMessage?>(null) }
 
@@ -234,11 +244,25 @@ fun VehicleDetailScreen(
                 RemindersSection(
                     vehicle = vehicle,
                     title = { SectionTitle(stringResource(Res.string.reminders_title)) },
-                    showSnackbar = showSnackbar
+                    showSnackbar = showSnackbar,
+                    onAddToHistory = { type, date -> maintenanceViewModel.onEvent(MaintenanceEvent.AddOpened(type, date)) }
                 )
-                if (vehicle.hasDetails || state.isOwner) {
+                HorizontalDivider(Modifier.padding(top = 12.dp))
+                MaintenanceSection(
+                    vehicleId = vehicle.id,
+                    state = maintenance,
+                    onEvent = maintenanceViewModel::onEvent,
+                    names = memberNames,
+                    currentUserId = state.currentUserId,
+                    memberIds = vehicle.memberIds.toSet(),
+                    title = { SectionTitle(stringResource(Res.string.maintenance_title)) },
+                    showSnackbar = showSnackbar,
+                    onSeeAll = { onOpenMaintenance(vehicle.id) }
+                )
+                val knownKm = maintenance.knownKm
+                if (vehicle.hasDetails || state.isOwner || knownKm != null) {
                     HorizontalDivider(Modifier.padding(top = 12.dp))
-                    DataSection(vehicle, isOwner = state.isOwner, onEdit = { onEdit(vehicle.id) })
+                    DataSection(vehicle, isOwner = state.isOwner, knownKm = knownKm, onEdit = { onEdit(vehicle.id) })
                 }
                 HorizontalDivider(Modifier.padding(top = 12.dp))
                 MembersSection(state, viewModel::onEvent)
@@ -290,9 +314,23 @@ private fun Header(vehicle: Vehicle) {
  * ninguno, el dueño ve cómo añadirlos; los demás, nada, y la sección ni aparece.
  */
 @Composable
-private fun DataSection(vehicle: Vehicle, isOwner: Boolean, onEdit: () -> Unit) {
+private fun DataSection(vehicle: Vehicle, isOwner: Boolean, knownKm: KnownKm?, onEdit: () -> Unit) {
     SectionTitle(stringResource(Res.string.vehicle_detail_data_title))
+    // Los kilómetros no son un dato del vehículo: salen del historial (spec 027), así que se ven
+    // aunque no haya ningún otro, y no cuentan para «añadir los datos».
+    val kmRow: @Composable () -> Unit = {
+        knownKm?.let {
+            DataRow(
+                stringResource(Res.string.vehicle_detail_km),
+                stringResource(Res.string.vehicle_detail_km_value, groupedNumber(it.km), dayText(it.date))
+            )
+        }
+    }
     if (!vehicle.hasDetails) {
+        if (knownKm != null) {
+            Column(Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) { kmRow() }
+        }
+        if (!isOwner) return
         ListItem(
             headlineContent = { Text(stringResource(Res.string.vehicle_detail_add_data)) },
             supportingContent = { Text(stringResource(Res.string.vehicle_detail_add_data_hint)) },
@@ -326,6 +364,7 @@ private fun DataSection(vehicle: Vehicle, isOwner: Boolean, onEdit: () -> Unit) 
             }
         }
         parseDay(vehicle.registrationDate)?.let { DataRow(stringResource(Res.string.vehicle_form_registration), dayText(it)) }
+        kmRow()
     }
 }
 

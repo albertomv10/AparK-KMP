@@ -90,6 +90,7 @@ import com.albertomedina.apark.presentation.vehicles.VehiclesViewModel
 import com.albertomedina.apark.presentation.vehicledetail.VehicleDetailViewModel
 import com.albertomedina.apark.presentation.incidents.IncidentsViewModel
 import com.albertomedina.apark.presentation.reminders.RemindersViewModel
+import com.albertomedina.apark.presentation.maintenance.MaintenanceViewModel
 import com.albertomedina.apark.presentation.editvehicle.EditVehicleViewModel
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.app
@@ -378,6 +379,17 @@ val sharedModule = module {
             resolveIncident = get(),
             reopenIncident = get(),
             deleteIncident = get(),
+            crashReporter = get()
+        )
+    }
+
+    viewModel {
+        MaintenanceViewModel(
+            authRepository = get(),
+            observeMaintenance = get(),
+            saveMaintenance = get(),
+            deleteMaintenance = get(),
+            restoreMaintenance = get(),
             crashReporter = get()
         )
     }

@@ -3,7 +3,10 @@ package com.albertomedina.apark.maintenance
 import com.albertomedina.apark.domain.model.KnownKm
 import com.albertomedina.apark.domain.model.MaintenanceRecord
 import com.albertomedina.apark.domain.model.MaintenanceType
+import com.albertomedina.apark.domain.model.Reminder
 import com.albertomedina.apark.domain.model.ReminderKind
+import com.albertomedina.apark.presentation.maintenance.MaintenanceForm
+import com.albertomedina.apark.presentation.reminders.DoneForm
 import com.albertomedina.apark.domain.model.latestKm
 import com.albertomedina.apark.domain.model.parseEuroCents
 import com.albertomedina.apark.domain.model.sortedNewestFirst
@@ -16,7 +19,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** El historial de mantenimiento (spec 027): el dominio, sin pantalla ni Firestore. */
 class MaintenanceTest {
@@ -130,6 +135,33 @@ class MaintenanceTest {
         restore("coche", byEdu, memberIds = setOf("alberto"))
         assertEquals(listOf("edu", ""), repository.created.map { it.createdBy })
         assertEquals(listOf("r1", "r1"), repository.created.map { it.id })
+    }
+
+    @Test
+    fun `la casilla del historial sale marcada en la ITV y la revision y no en el resto`() {
+        fun done(kind: String) = DoneForm(Reminder(id = kind, kind = kind, dueDate = "2027-03-03"), LocalDate(2027, 3, 1), null, false)
+        assertTrue(done("itv").addToHistory)
+        assertEquals(MaintenanceType.ITV, done("itv").historyType)
+        assertTrue(done("service").addToHistory)
+        assertFalse(done("insurance").addToHistory)
+        assertNull(done("tax").historyType)
+        assertNull(done("custom").historyType)
+    }
+
+    @Test
+    fun `el formulario no deja guardar sin tipo ni con un coste mal escrito`() {
+        val day = LocalDate(2026, 11, 2)
+        assertFalse(MaintenanceForm(date = day).canSubmit)
+        assertTrue(MaintenanceForm(type = MaintenanceType.OIL, date = day).canSubmit)
+        assertFalse(MaintenanceForm(type = MaintenanceType.CUSTOM, date = day).canSubmit)
+        val badCost = MaintenanceForm(type = MaintenanceType.OIL, date = day, cost = "12,3456")
+        assertTrue(badCost.costInvalid)
+        assertFalse(badCost.canSubmit)
+        val record = MaintenanceForm(type = MaintenanceType.OIL, date = day, km = "85000", cost = "120,5").toRecord("edu")
+        assertEquals(12050, record?.costCents)
+        assertEquals(85000, record?.km)
+        assertEquals("2026-11-02", record?.date)
+        assertEquals("edu", record?.createdBy)
     }
 }
 
