@@ -1,7 +1,7 @@
 # Spec: El historial de mantenimiento de un vehículo
 
 - **ID**: 027-maintenance-history
-- **Estado**: Aprobada — diseño en [design.md](design.md)
+- **Estado**: Implementada — diseño en [design.md](design.md)
 - **Fecha**: 2026-12-10
 
 ## Problema / Por qué

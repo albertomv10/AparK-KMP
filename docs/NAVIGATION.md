@@ -34,7 +34,9 @@ Vehículos ────── cómo están · gestionar
   └── Detalle del vehículo
        ├── Datos · Miembros · Compartir
        ├── Incidencias
-       ├── Mantenimiento · ITV
+       ├── Vencimientos  (spec 025)
+       ├── Mantenimiento  (spec 027): las 3 últimas
+       │    └── Historial de mantenimiento: todo, por año
        └── Ubicación predeterminada  (en «Dónde está», spec 024)
 
 Cuenta ───────── quién eres · cómo se comporta
@@ -154,6 +156,12 @@ Editar · Compartir · Eliminar
 ```
 
 Así cada fase añade su sección sin rediseñar nada, y una sección vacía simplemente no se muestra.
+
+> **Así lo hizo el mantenimiento** ([spec 027](specs/027-maintenance-history/spec.md)): la sección del
+> detalle enseña las tres intervenciones más recientes, y «Ver todo (N)» abre
+> `Destiny.MaintenanceHistory`, en la pila de *Vehículos* y con la barra de pestañas. Es gestión
+> ocasional, a dos toques del detalle. Esa pantalla carga su propio `VehicleDetailViewModel` para los
+> nombres de los miembros y para saber si se ha perdido el acceso, como el detalle.
 
 ---
 

@@ -1,6 +1,6 @@
 # AparK — Roadmap y revisión de arquitectura
 
-- **Fecha**: 2026-08-07 · **Última revisión**: 2026-11-24
+- **Fecha**: 2026-08-07 · **Última revisión**: 2026-12-10
 - **Estado**: Acordado. Lo hecho se marca en las tablas de la parte 4, y el detalle está en el
   [CHANGELOG](../CHANGELOG.md)
 
@@ -375,7 +375,7 @@ JSON se sustituye por una colección `catalog` en Firestore que la app cachea �
 |---|-----|--------|-------|
 | 3.1 | **Incidencias** (`vehicles/{id}/incidents`): reportar, estado, quién y cuándo, resolver | L | ✅ Hecho en la [spec 019](specs/019-incidents/spec.md), desde el detalle; y a la vista en la [spec 020](specs/020-pending-incidents/spec.md): «Pendiente» en *Vehículos*, iconos en la tarjeta y la chapita |
 | 3.2 | **ITV y revisiones**: fechas, aviso de proximidad | M | ✅ Hecho en la [spec 025](specs/025-due-dates/spec.md): ITV, revisión, seguro, impuesto y otros, que cualquier miembro edita; la propuesta de la siguiente ITV según el RD 920/2017; y el aviso a 30 días en «Pendiente» y la chapita. Trae el **primer índice** del proyecto, para la 4.4 |
-| 3.3 | **Mantenimiento**: historial de intervenciones | M | Mismo patrón de subcolección que 3.1 |
+| 3.3 | **Mantenimiento**: historial de intervenciones | M | ✅ Hecho en la [spec 027](specs/027-maintenance-history/spec.md): ocho tipos y «Otro», con kilómetros, coste, taller y nota, que cualquier miembro apunta, edita y borra; las tres últimas en el detalle y el historial por año; el último kilometraje en «Datos»; y, al marcar hecha la ITV o la revisión, la opción de apuntarla |
 | 3.4 | **Ubicaciones predeterminadas** (garaje) | M | ✅ Hecho en la [spec 024](specs/024-default-place/spec.md): una por vehículo, que pone cualquier miembro, con su botón en la tarjeta y el pin con la casa |
 
 Sobre 3.4, la duda de diseño es a quién pertenece un garaje. En tu ejemplo —dos vehículos, una
@@ -445,6 +445,18 @@ defecto**. Eso es un ajuste que hay que diseñar en la fase 1, aunque no se use 
 - **Traducir todo lo nuevo** a es/en/fr desde el primer commit, no al final.
 - **Documentos de tienda** (privacidad, Data Safety, cuenta de demo): se preparan durante la
   fase 4, no la semana de subir.
+- **Subir Compose Multiplatform** (hoy 1.9.3; en iOS se enlaza la 1.10.1; la estable es la 1.13.0).
+  Hay un motivo concreto, visto el 2026-12-10: en iOS, **escribiendo rápido, los campos de texto
+  se descolocan**: una letra se queda a la derecha del cursor, otra se pierde, aparece un espacio.
+  Pasa en todos los campos, no en uno. Recoger el estado del ViewModel sin el retraso de un
+  despacho (`Dispatchers.Main.immediate`) no lo arregló, y el simulador no lo reproduce. La
+  sospecha está en la entrada de texto de Compose en iOS, que imita el protocolo del teclado en
+  lugar de usar el campo nativo: la 1.11 añade la **entrada de texto nativa** de iOS
+  (`PlatformImeOptions.usingNativeTextInput`), la 1.12 alinea con Android cómo informa de los cambios
+  el `BasicTextField`, y la 1.13 trae más arreglos del cursor y del corrector. La 1.12 arregla
+  además, de raíz, lo de los insets de la [spec 023](specs/023-tab-insets-after-theme-change/spec.md).
+  Coste: arrastra Kotlin, Material 3, Navigation 3 y el ciclo de vida fijado a la versión de Compose
+  (ver AGENTS.md), y hay que probar toda la app en las dos plataformas. Es una spec propia.
 
 ---
 

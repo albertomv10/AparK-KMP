@@ -9,6 +9,18 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ## [Unreleased]
 
 ### Added
+- **El historial de mantenimiento de un vehículo** ([spec 027](docs/specs/027-maintenance-history/spec.md)):
+  qué se le hizo, cuándo y cuánto costó.
+  - Ocho tipos —revisión, aceite, neumáticos, frenos, batería, ITV, reparación— y «Otro» con su
+    nombre; con la fecha y, si se quiere, los kilómetros, el coste en euros, el taller y una nota.
+  - Lo apunta, edita y borra cualquier miembro, también sin conexión, con «Deshacer» al borrar. Cada
+    intervención dice quién la apuntó.
+  - En el detalle, una sección nueva con las tres más recientes y «Ver todo», que abre el historial
+    completo agrupado por año.
+  - «Kilómetros» en los datos del vehículo: el último conocido, de la intervención más reciente que
+    los tenga, con su fecha.
+  - Al marcar como hecha la ITV o la revisión, una casilla «Apuntarlo en el historial» abre el
+    formulario con el tipo y la fecha ya puestos.
 - **El tipo es obligatorio al crear un vehículo** ([spec 026](docs/specs/026-vehicle-type-on-create/spec.md)):
   ningún tipo viene marcado, un texto dice para qué sirve, y sin él no se guarda; si falta también el
   nombre, se marcan los dos. Al editar, uno que ya tenía tipo no lo puede perder, y uno antiguo sin
@@ -359,3 +371,8 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   snapshot se enganchaba antes de que el batch confirmara en el servidor, provocando
   `PERMISSION_DENIED`. Se añadió `retryWhen` + `catch` en `getVehiclesForUser`, que
   además hace el stream resiliente a IDs de vehículo colgantes.
+
+### Known issues
+- **En iOS, escribiendo rápido, los campos de texto descolocan letras**: una se queda a la derecha
+  del cursor, otra se pierde o aparece un espacio. Viene de antes y afecta a todos los campos; el
+  arreglo previsto es subir Compose Multiplatform ([ROADMAP](docs/ROADMAP.md), *Transversal*).
