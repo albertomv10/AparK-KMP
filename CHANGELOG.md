@@ -170,7 +170,7 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ### Changed
 - **La fecha de matriculación sale debajo de la matrícula**, al crear y al editar, en lugar de dentro
   de «Más datos» (spec 026), para que se ponga al dar de alta el vehículo.
-- **La versión pasa a 1.3.0 (5).**
+- **La versión pasa a 1.4.0 (6).** Antes, a 1.3.0 (5).
 - **`firestore.indexes.json` deja de estar vacío**: el índice de grupo sobre `reminders.dueDate`,
   para los avisos de la fase 4, y las dos políticas TTL (`invites` e `incidents`), que hasta ahora solo
   existían en la consola y un `deploy --force` habría borrado.
