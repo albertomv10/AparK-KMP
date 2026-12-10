@@ -424,4 +424,36 @@
         <item quantity="other">Overdue by %1$d days</item>
     </plurals>
     <string name="thousands_separator">,</string>
+
+    <!-- Historial de mantenimiento (spec 027) -->
+    <string name="maintenance_title">Maintenance</string>
+    <string name="maintenance_none">No maintenance yet</string>
+    <string name="maintenance_add">Add maintenance</string>
+    <string name="maintenance_see_all">See all (%1$d)</string>
+    <string name="maintenance_history_title">Maintenance history</string>
+    <string name="maintenance_load_error">Couldn't load the maintenance history</string>
+    <string name="maintenance_error">Couldn't save the maintenance entry</string>
+    <string name="maintenance_deleted_snackbar">Maintenance entry deleted</string>
+    <string name="maintenance_form_add_title">New maintenance entry</string>
+    <string name="maintenance_form_edit_title">Edit maintenance entry</string>
+    <string name="maintenance_form_type">What was done?</string>
+    <string name="maintenance_form_km">Kilometres (optional)</string>
+    <string name="maintenance_form_cost">Cost in € (optional)</string>
+    <string name="maintenance_form_cost_error">Enter an amount, like 120.50</string>
+    <string name="maintenance_form_workshop">Workshop (optional)</string>
+    <string name="maintenance_km">%1$s km</string>
+    <string name="maintenance_by_you">Added by you</string>
+    <string name="maintenance_by">Added by %1$s</string>
+    <string name="maintenance_type_oil">Oil change</string>
+    <string name="maintenance_type_tyres">Tyres</string>
+    <string name="maintenance_type_brakes">Brakes</string>
+    <string name="maintenance_type_battery">Battery</string>
+    <string name="maintenance_type_repair">Repair</string>
+    <string name="maintenance_type_custom">Other</string>
+    <string name="maintenance_default_name">Maintenance</string>
+    <string name="vehicle_detail_km">Kilometres</string>
+    <string name="vehicle_detail_km_value">%1$s km · %2$s</string>
+    <string name="reminders_done_add_history">Add it to the maintenance history</string>
+    <string name="decimal_separator">.</string>
+    <string name="euro_format">€%1$s</string>
 </resources>

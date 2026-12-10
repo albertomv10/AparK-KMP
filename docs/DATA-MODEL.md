@@ -124,9 +124,16 @@ vehicles/{vehicleId}/incidents/{incidentId}        # CONSTRUIDO en la spec 019, 
   createdAt                           # hora del servidor
   resolvedBy?, resolvedAt?, expiresAt?   # solo resueltas; expiresAt = +30 días, campo de la TTL
 
-vehicles/{vehicleId}/maintenance/{recordId}
-  vehicleId, type, performedAt, odometerKm?, cost?, currency?, workshop?, notes
-  createdBy, createdAt, updatedAt, schemaVersion
+vehicles/{vehicleId}/maintenance/{recordId}     # CONSTRUIDO en la spec 027, así:
+  type                                # service · oil · tyres · brakes · battery · itv · repair · custom
+  title                               # "" salvo en "custom": su nombre, de 1 a 40
+  date                                # "AAAA-MM-DD", el día que se hizo, como las fechas de la 025
+  km?                                 # entero, 0 a 2.000.000; no está si no se pone
+  costCents?                          # céntimos de euro, entero, hasta 9.999.999; no está si no se pone
+  workshop                            # "" o hasta 60
+  note                                # "" o hasta 280
+  createdBy                           # uid de quien lo apuntó, o "" (ver «Deshacer» en la spec 027)
+  createdAt, updatedAt                # hora del servidor
 
 vehicles/{vehicleId}/reminders/{reminderId}      # CONSTRUIDO en la spec 025, así:
   kind: "itv" | "service" | "insurance" | "tax" | "custom"
@@ -266,7 +273,7 @@ cuando duela, no antes (decisión 4).
 |--------|--------|
 | R1 `vehicles where memberIds array-contains uid` | automático de campo único |
 | R3 ~~`incidents where status == open order by createdAt`~~ | **ninguno**: la spec 019 escucha la subcolección entera y separa abiertas y resueltas en el móvil. La TTL de las resueltas la mantiene pequeña |
-| R5 `maintenance order by performedAt` | automático |
+| R5 `maintenance` de un vehículo | **ninguno**: la spec 027 escucha la subcolección entera y la ordena en el móvil, por `date` y luego `createdAt`. Un coche tiene pocas intervenciones al año |
 | S4 `collectionGroup(reminders) where dueDate <= X` | **grupo de colección** sobre `dueDate`: creado en la spec 025 (`fieldOverrides`), para la fase 4. Funciona igual con fechas en texto `AAAA-MM-DD`, que se ordenan como las fechas |
 | R6 `reminders` de cada vehículo | **ninguno**: la spec 025 escucha la subcolección entera por vehículo, como las incidencias |
 | R4 ~~`collectionGroup(incidents) …`~~ | **ninguno**: la spec 020 abre una escucha de la subcolección entera por vehículo, la misma que el detalle, y no usa `count()`. El SDK comparte las escuchas de una misma consulta |
@@ -300,7 +307,7 @@ las dos políticas TTL (`invites` e `incidents`, con `"ttl": true`): antes viví
 | `lastLocation.user` guarda un `User` entero | `by: {uid, displayName}` | spec 008 |
 | `inviteCode` muerto en el vehículo | eliminado | spec 008 |
 | Sin metadatos de vehículo (`model` y `color` existen, pero nadie los escribe) | los de §9, cada uno con la función que lo usa | fase 2 y siguientes |
-| Sin subcolecciones | `incidents` (hecha, spec 019), `reminders` (hecha, spec 025), `maintenance`, `places` | fase 3 |
+| Sin subcolecciones | `incidents` (hecha, spec 019), `reminders` (hecha, spec 025), `maintenance` (hecha, spec 027), `places` | fase 3 |
 | Sin `devices` ni `settings` | necesarios para notificar desde el servidor | fase 4 |
 | `firestore.indexes.json` vacío | compuestos y de grupo versionados | el primero, y las TTL, en la spec 025 |
 
@@ -349,8 +356,8 @@ cerrada, por ejemplo. Por eso las listas cerradas se deciden bien la primera vez
 **No son atributos del vehículo**, aunque lo parezcan:
 
 - **Los kilómetros.** Cambian cada día, y un valor suelto en el vehículo estaría casi siempre
-  desactualizado. Van en cada intervención de mantenimiento (`maintenance.odometerKm`, §4), y el
-  último conocido es el de la intervención más reciente.
+  desactualizado. Van en cada intervención de mantenimiento (`maintenance.km`, §4), y el
+  último conocido es el de la intervención más reciente: ✅ la spec 027 lo enseña así en «Datos».
 - **El vehículo por defecto** para el widget y CarPlay, o un alias personal: son de la persona, no del
   vehículo. Van en `users/{uid}`.
 - **El garaje y otros sitios habituales**: son `places` (3.4).

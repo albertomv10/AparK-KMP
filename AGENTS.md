@@ -126,13 +126,14 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `data.location` | Platform location source |
 | `data.util` | Firestore constants |
 | `data.catalog` · `domain.catalog` | The make and model list: loading and merging the bundled JSON, and the accent-blind search |
-| `domain.model` | `User`, `Vehicle` (with nested `LocationModel`), `VehicleAttributes` (the closed lists), `VehicleDetails` (what can be edited), `VehicleMember`, `VehicleInvite`, `JoinResult`, `Incident`, `Reminder`; `ItvRules`, the ITV deadlines of RD 920/2017 |
+| `domain.model` | `User`, `Vehicle` (with nested `LocationModel`), `VehicleAttributes` (the closed lists), `VehicleDetails` (what can be edited), `VehicleMember`, `VehicleInvite`, `JoinResult`, `Incident`, `Reminder`, `MaintenanceRecord` (with `latestKm` and `parseEuroCents`); `ItvRules`, the ITV deadlines of RD 920/2017 |
 | `domain.repository` | Repository interfaces |
 | `domain.usecase` | One `operator fun invoke()` each |
 | `presentation.splash` · `presentation.auth.*` | Splash, login, register, verification, reset |
 | `presentation.home` | Map + vehicle carousel: park, and open the detail. No edit mode since spec 016. One row per job on each card (spec 022): who it is, how it is — `ShortParkedText` and one icon per open incident type — and «Aparcar» |
 | `presentation.vehicles` · `presentation.account` | The vehicle list, with «Pendiente» on top — every vehicle's due dates that warn (spec 025), then its open incidents (spec 020) — and where vehicles are reordered (spec 016); and the account: name, email, password, theme, sign out, delete |
 | `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join, edit, and the detail: where it is, its incidents, its data, its members, transfer and remove |
+| `presentation.maintenance` | The maintenance section of the detail (spec 027): the three latest, «Ver todo (N)», the record sheet, the form, and each type's label and icon; and `MaintenanceHistoryScreen`, the whole history by year |
 | `presentation.reminders` | The due-dates section of the detail (spec 025): the list, the form sheet, «Hecho» with the proposed next date, and each kind's label, icon and colour |
 | `presentation.incidents` | The incidents section of the detail (spec 019): the list, the report sheet, resolve with «Deshacer», the folded resolved ones, and each code's label, icon, colour and `IncidentTypeIcon`; and `cardIncidents`, what the map card shows (spec 020) |
 | `presentation.vehicleform` | The form shared by create and edit, its pure reducer, and the labels, icons and swatches of each code; the type is required when creating (spec 026) |
@@ -149,16 +150,18 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `invites` | The 8-character code | `vehicleId`, `createdBy`, `expiresAt`, `usedBy` — clients are denied all access |
 | `vehicles/{id}/incidents` | Auto-generated | `type` (one of 16 codes, or `custom`), `title` (a custom one's name, 1–40; `""` otherwise, always present), `note` (≤ 280), `status` (`open` · `resolved`), `reportedBy` (uid only), `createdAt`; once resolved, `resolvedBy`, `resolvedAt` and `expiresAt` — spec 019 |
 | `vehicles/{id}/reminders` | **The kind** for `itv`, `service`, `insurance`, `tax` — one of each per vehicle, by construction; auto-generated for `custom` | `kind`, `title` (a custom one's name, 1–40; `""` otherwise), `dueDate` (`AAAA-MM-DD`), `dueKm` (service only, absent if none), `note` (≤ 280), `lastDoneDate` (`""` or a date), `createdAt`, `updatedAt` — no author; any member writes them — spec 025 |
+| `vehicles/{id}/maintenance` | Auto-generated | `type` (8 codes or `custom`), `title` (a custom one's name, 1–40; `""` otherwise), `date` (`AAAA-MM-DD`), `km` and `costCents` (integers, absent if none), `workshop` (≤ 60), `note` (≤ 280), `createdBy` (a uid or `""`), `createdAt`, `updatedAt` — any member writes them — spec 027 |
 
 > [spec 008](docs/specs/008-vehicle-membership-model/spec.md) shipped this shape.
 > [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) describes where the rest is going. Spec 019 built the
-> first subcollection, `incidents`; spec 025 the second, `reminders`. Maintenance is not built yet.
+> first subcollection, `incidents`; spec 025 the second, `reminders`; spec 027 the third,
+> `maintenance`.
 
 ## Backend — Cloud Functions
 
 `functions/` is the only server-side code (TypeScript, Node 22): one `onDocumentDeleted` trigger on
-`vehicles` doing four independent cleanups under `Promise.all` — the members' `userVehicles`, the
-vehicle's invites, and its `incidents` (spec 019) and `reminders` (spec 025) subcollections with
+`vehicles` doing five independent cleanups under `Promise.all` — the members' `userVehicles`, the
+vehicle's invites, and its `incidents` (spec 019), `reminders` (spec 025) and `maintenance` (spec 027) subcollections with
 `recursiveDelete` — plus two
 callables for sharing that exist because the rules deny clients any access to `invites` at all.
 
@@ -403,7 +406,15 @@ graphify path "A" "B" --undirected
 - **gitlive encodes default values unless told otherwise.** A `@Serializable` with `val x: Int? = null`
   writes `x: null`, and a rule that wants the field *absent* rejects it. `FirestoreReminderRepository`
   passes `encodeDefaults = false` for that reason; the incidents pass `true` on purpose, because there
-  every default must be written.
+  every default must be written. `FirestoreMaintenanceRepository` does as the reminders do, and
+  removes `km` or the cost on edit with `FieldValue.delete`.
+- **A maintenance cost is stored in integer cents** (spec 027): no rounding in Kotlin or in the
+  rules. It is typed as text and read by `parseEuroCents`, which takes «120», «120,5» or «1.234,56»:
+  the last separator is the decimal one if one or two digits follow it, and a thousands one if three
+  do. `euroText` shows it per language — «1.234,56 €», «€1,234.56», «1 234,56 €».
+- **«Deshacer» a deleted maintenance record recreates it with its id**, and whoever undoes may not
+  be whoever wrote it. So `createdBy` may be the writer, any current member, or `""`, and the app
+  sends the original author if still a member, `""` otherwise. Both show no name when nobody matches.
 - **The ITV proposal follows RD 920/2017, art. 6, and only for cars and motorbikes** (`ItvRules.kt`).
   Vans and motorhomes go as M1 or N1 depending on their registration document, which the app does not
   know, so they get no proposal; mopeds (first at 3 years) cannot be told from motorbikes and follow
@@ -638,6 +649,12 @@ graphify path "A" "B" --undirected
   Store review checks both. See [spec 012](docs/specs/012-delete-account/spec.md), criterion 6.
 - **Deleting a user from the Firebase console leaves their data behind**: there is no Auth trigger,
   only the callable. See [`docs/FIREBASE.md`](docs/FIREBASE.md).
+
+- **On iOS, typing fast in any text field misplaces characters**: one stays right of the cursor,
+  another is lost, a space appears. Collecting the ViewModel state with `Dispatchers.Main.immediate`
+  did **not** fix it, and the simulator does not reproduce it (it pastes, it does not type). The
+  suspect is Compose's own iOS text input; the way out is upgrading Compose Multiplatform and its
+  native text input (1.11+). See [`docs/ROADMAP.md`](docs/ROADMAP.md), *Transversal*.
 
 **Not a bug**: `AppleSignInButton`'s Android `actual` has an empty body, so the button is not
 composed at all outside iOS. That is deliberate — the platform decides whether the button exists.

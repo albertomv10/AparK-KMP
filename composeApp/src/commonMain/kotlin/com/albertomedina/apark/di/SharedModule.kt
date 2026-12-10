@@ -2,6 +2,12 @@ package com.albertomedina.apark.di
 
 import com.albertomedina.apark.data.repository.FirestoreIncidentRepository
 import com.albertomedina.apark.data.repository.FirestoreReminderRepository
+import com.albertomedina.apark.data.repository.FirestoreMaintenanceRepository
+import com.albertomedina.apark.domain.repository.MaintenanceRepository
+import com.albertomedina.apark.domain.usecase.DeleteMaintenanceUseCase
+import com.albertomedina.apark.domain.usecase.ObserveMaintenanceUseCase
+import com.albertomedina.apark.domain.usecase.RestoreMaintenanceUseCase
+import com.albertomedina.apark.domain.usecase.SaveMaintenanceUseCase
 import com.albertomedina.apark.domain.repository.ReminderRepository
 import com.albertomedina.apark.domain.usecase.CompleteReminderUseCase
 import com.albertomedina.apark.domain.usecase.DeleteReminderUseCase
@@ -84,6 +90,7 @@ import com.albertomedina.apark.presentation.vehicles.VehiclesViewModel
 import com.albertomedina.apark.presentation.vehicledetail.VehicleDetailViewModel
 import com.albertomedina.apark.presentation.incidents.IncidentsViewModel
 import com.albertomedina.apark.presentation.reminders.RemindersViewModel
+import com.albertomedina.apark.presentation.maintenance.MaintenanceViewModel
 import com.albertomedina.apark.presentation.editvehicle.EditVehicleViewModel
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.app
@@ -136,6 +143,7 @@ val sharedModule = module {
     single<UserRepository> { FirestoreUserRepository(firestore = get()) }
     single<IncidentRepository> { FirestoreIncidentRepository(firestore = get()) }
     single<ReminderRepository> { FirestoreReminderRepository(firestore = get()) }
+    single<MaintenanceRepository> { FirestoreMaintenanceRepository(firestore = get()) }
 
     single<AuthRepository> { FirebaseAuthRepository(firebaseAuth = get()) }
     single<InviteRepository> { FirebaseInviteRepository(functions = get()) }
@@ -206,6 +214,10 @@ val sharedModule = module {
     factory { SaveReminderUseCase(repository = get()) }
     factory { CompleteReminderUseCase(repository = get()) }
     factory { DeleteReminderUseCase(repository = get()) }
+    factory { ObserveMaintenanceUseCase(repository = get()) }
+    factory { SaveMaintenanceUseCase(repository = get()) }
+    factory { DeleteMaintenanceUseCase(repository = get()) }
+    factory { RestoreMaintenanceUseCase(repository = get()) }
 
     viewModel { SplashViewModel(authRepository = get()) }
 
@@ -367,6 +379,17 @@ val sharedModule = module {
             resolveIncident = get(),
             reopenIncident = get(),
             deleteIncident = get(),
+            crashReporter = get()
+        )
+    }
+
+    viewModel {
+        MaintenanceViewModel(
+            authRepository = get(),
+            observeMaintenance = get(),
+            saveMaintenance = get(),
+            deleteMaintenance = get(),
+            restoreMaintenance = get(),
             crashReporter = get()
         )
     }

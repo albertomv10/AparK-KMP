@@ -1,6 +1,7 @@
 package com.albertomedina.apark.presentation.reminders
 
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -56,12 +58,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import apark.composeapp.generated.resources.*
+import com.albertomedina.apark.domain.model.MaintenanceType
 import com.albertomedina.apark.domain.model.Reminder
 import com.albertomedina.apark.domain.model.ReminderKind
 import com.albertomedina.apark.domain.model.Vehicle
@@ -88,6 +92,8 @@ fun ColumnScope.RemindersSection(
     vehicle: Vehicle,
     title: @Composable () -> Unit,
     showSnackbar: suspend (SnackbarMessage) -> SnackbarResult,
+    /** «Hecho» con «Apuntarlo en el historial» marcada: abrir su formulario (spec 027). */
+    onAddToHistory: (MaintenanceType, LocalDate) -> Unit,
     viewModel: RemindersViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -115,6 +121,12 @@ fun ColumnScope.RemindersSection(
             RemindersMessage.Error -> showSnackbar(SnackbarMessage.Error(errorText))
         }
         onEvent(RemindersEvent.MessageShown)
+    }
+
+    LaunchedEffect(state.historyRequest) {
+        val request = state.historyRequest ?: return@LaunchedEffect
+        onAddToHistory(request.type, request.date)
+        onEvent(RemindersEvent.HistoryRequestHandled)
     }
 
     title()
@@ -389,6 +401,22 @@ private fun DoneDialog(done: DoneForm, today: LocalDate?, onEvent: (RemindersEve
                     } else null,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (done.historyType != null) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = done.addToHistory,
+                                role = Role.Checkbox,
+                                onValueChange = { onEvent(RemindersEvent.AddToHistoryChanged(it)) }
+                            ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(checked = done.addToHistory, onCheckedChange = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(Res.string.reminders_done_add_history), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
         },
         confirmButton = {

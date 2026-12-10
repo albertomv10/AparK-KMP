@@ -27,6 +27,7 @@ const USERS = "users";
 const VEHICLES = "vehicles";
 const INCIDENTS = "incidents";
 const REMINDERS = "reminders";
+const MAINTENANCE = "maintenance";
 
 /** La contraseña es la misma para los dos: esto no sale de tu máquina ni toca ninguna cuenta real. */
 const PASSWORD = "Emulador1234";
@@ -295,6 +296,54 @@ function reminderDocument(r: SeedReminder): Record<string, unknown> {
     return document;
 }
 
+/**
+ * El historial de mantenimiento de la spec 027, en `vehicles/{id}/maintenance`. Cuatro en el vehículo
+ * compartido, a lo largo de dos años: así el detalle enseña tres y «Ver todo (4)», el historial se
+ * agrupa por año, y «Datos» saca los kilómetros de la más reciente que los tiene.
+ */
+export interface SeedMaintenance {
+    vehicleId: string;
+    id: string;
+    type: string;
+    title: string;
+    /** Hace cuántos días se hizo. */
+    daysAgo: number;
+    km?: number;
+    costCents?: number;
+    workshop: string;
+    note: string;
+    createdBy: string;
+}
+
+/** La misma lista que `firestore.rules`. */
+const MAINTENANCE_TYPES = ["service", "oil", "tyres", "brakes", "battery", "itv", "repair", "custom"];
+
+export function buildMaintenance(): SeedMaintenance[] {
+    const shared = "seed-vehicle-compartido";
+    return [
+        { vehicleId: shared, id: "seed-maintenance-itv", type: "itv", title: "", daysAgo: 2 * 365 - ITV_IN_DAYS, km: 61200, costCents: 4590, workshop: "Estación de Coslada", note: "", createdBy: ALBERTO.uid },
+        { vehicleId: shared, id: "seed-maintenance-tyres", type: "tyres", title: "", daysAgo: 400, km: 68350, costCents: 38000, workshop: "Neumáticos Rápido", note: "Los cuatro, Michelin", createdBy: EDU.uid },
+        { vehicleId: shared, id: "seed-maintenance-service", type: "service", title: "", daysAgo: 120, km: 79900, costCents: 21475, workshop: "Taller de la calle Mayor", note: "Aceite, filtros y pastillas delanteras", createdBy: ALBERTO.uid },
+        { vehicleId: shared, id: "seed-maintenance-wipers", type: "custom", title: "Escobillas", daysAgo: 20, workshop: "", note: "", createdBy: EDU.uid },
+    ];
+}
+
+function maintenanceDocument(m: SeedMaintenance): Record<string, unknown> {
+    const document: Record<string, unknown> = {
+        type: m.type,
+        title: m.title,
+        date: dayFromToday(-m.daysAgo),
+        workshop: m.workshop,
+        note: m.note,
+        createdBy: m.createdBy,
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+    };
+    if (m.km !== undefined) document.km = m.km;
+    if (m.costCents !== undefined) document.costCents = m.costCents;
+    return document;
+}
+
 function reminderId(r: SeedReminder): string {
     return FIXED_REMINDER_KINDS.includes(r.kind) ? r.kind : (r.id ?? "");
 }
@@ -304,6 +353,7 @@ export function assertInvariants(
     users: SeedUser[],
     incidents: SeedIncident[] = [],
     reminders: SeedReminder[] = [],
+    maintenance: SeedMaintenance[] = [],
 ): void {
     const known = new Set(users.map((u) => u.uid));
 
@@ -360,6 +410,23 @@ export function assertInvariants(
         const key = `${r.vehicleId}/${id}`;
         if (seen.has(key)) throw new Error(`${key}: repetido; de cada tipo fijo hay uno por vehículo`);
         seen.add(key);
+    }
+
+    for (const m of maintenance) {
+        const vehicle = vehicles.find((v) => v.id === m.vehicleId);
+        if (!vehicle) throw new Error(`${m.id}: es de ${m.vehicleId}, que no existe`);
+        if (!MAINTENANCE_TYPES.includes(m.type)) throw new Error(`${m.id}: el tipo ${m.type} no es de la lista`);
+        const custom = m.type === "custom";
+        if (custom && (m.title.trim() === "" || m.title.length > 40)) throw new Error(`${m.id}: una «Otro» necesita un nombre de 1 a 40`);
+        if (!custom && m.title !== "") throw new Error(`${m.id}: solo las «Otro» llevan nombre`);
+        if (m.km !== undefined && (!Number.isInteger(m.km) || m.km < 0 || m.km > 2000000)) throw new Error(`${m.id}: kilómetros fuera de rango`);
+        if (m.costCents !== undefined && (!Number.isInteger(m.costCents) || m.costCents < 0 || m.costCents > 9999999)) {
+            throw new Error(`${m.id}: el coste va en céntimos enteros, hasta 9.999.999`);
+        }
+        if (m.workshop.length > 60) throw new Error(`${m.id}: el taller pasa de 60`);
+        if (m.note.length > 280) throw new Error(`${m.id}: la nota pasa de 280`);
+        if (m.daysAgo < 0) throw new Error(`${m.id}: no puede ser futura`);
+        if (!vehicle.memberIds.includes(m.createdBy)) throw new Error(`${m.id}: la apunta alguien que no es miembro`);
     }
 
     for (const i of incidents) {
@@ -442,9 +509,10 @@ async function seedData(): Promise<void> {
     const vehicles = buildVehicles();
     const incidents = buildIncidents();
     const reminders = buildReminders();
+    const maintenance = buildMaintenance();
 
     // Antes de tocar nada: si el estado que vamos a sembrar es imposible, mejor no sembrarlo.
-    assertInvariants(vehicles, users, incidents, reminders);
+    assertInvariants(vehicles, users, incidents, reminders, maintenance);
 
     await Promise.all([wipe(db, USERS), wipe(db, VEHICLES)]);
     const existing = await auth.listUsers();
@@ -477,9 +545,13 @@ async function seedData(): Promise<void> {
         await db.collection(VEHICLES).doc(r.vehicleId).collection(REMINDERS).doc(reminderId(r)).set(reminderDocument(r));
     }
 
+    for (const m of maintenance) {
+        await db.collection(VEHICLES).doc(m.vehicleId).collection(MAINTENANCE).doc(m.id).set(maintenanceDocument(m));
+    }
+
     console.log(
         `\nSembrado: ${users.length} usuarios, ${vehicles.length} vehículos, ${incidents.length} incidencias, ` +
-            `${reminders.length} vencimientos.`,
+            `${reminders.length} vencimientos, ${maintenance.length} intervenciones.`,
     );
     console.log(`Entra con cualquiera de estos y la contraseña ${PASSWORD}:`);
     for (const u of users) console.log(`  · ${u.email}`);
