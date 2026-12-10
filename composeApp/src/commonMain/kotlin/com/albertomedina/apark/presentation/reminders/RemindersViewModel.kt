@@ -137,6 +137,9 @@ class RemindersViewModel(
 /** Agrupa en Crashlytics los fallos de la escucha de vencimientos (spec 021). */
 private const val REMINDERS_LISTENER_CONTEXT = "reminders_listener"
 
+/** Lo que hay que completar en los datos del vehículo para que la app proponga la ITV. */
+enum class ItvMissing { TYPE, REGISTRATION, TYPE_AND_REGISTRATION }
+
 data class RemindersUiState(
     val vehicleId: String? = null,
     /** El tipo y la matrícula del vehículo, para proponer la ITV. Los manda la sección. */
@@ -153,8 +156,19 @@ data class RemindersUiState(
     val existingKinds: Set<ReminderKind>
         get() = reminders.map { it.reminderKind }.filter { it.isFixed }.toSet()
 
-    /** Si el vehículo es de un tipo con reglas de ITV. */
-    val itvHasRules: Boolean get() = hasItvRules(VehicleType.fromCode(vehicleType))
+    /**
+     * Qué le falta al vehículo para proponer la ITV (spec 026), o `null` si no le falta nada o si su
+     * tipo no tiene reglas: una furgoneta no tendría propuesta aunque se completara.
+     */
+    val itvMissing: ItvMissing?
+        get() {
+            val noDate = registrationDate.isBlank()
+            return when {
+                vehicleType.isBlank() -> if (noDate) ItvMissing.TYPE_AND_REGISTRATION else ItvMissing.TYPE
+                hasItvRules(VehicleType.fromCode(vehicleType)) && noDate -> ItvMissing.REGISTRATION
+                else -> null
+            }
+        }
 
     /** La ITV que se propone al añadirla: según la matriculación, si la hay y hay reglas. */
     fun itvProposal(): LocalDate? = today?.let {

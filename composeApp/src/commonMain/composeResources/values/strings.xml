@@ -232,6 +232,8 @@
 
     <!-- Datos del vehículo (spec 015) -->
     <string name="vehicle_form_type">Tipo</string>
+    <string name="vehicle_form_type_required">Obligatorio: de él dependen las marcas que se sugieren y la propuesta de la ITV.</string>
+    <string name="vehicle_form_type_error">Elige el tipo de vehículo</string>
     <string name="vehicle_form_make">Marca</string>
     <string name="vehicle_form_model">Modelo</string>
     <string name="vehicle_form_name_auto">Se rellena solo con la marca y el modelo</string>
@@ -390,6 +392,8 @@
     <string name="reminders_form_note">Nota (opcional)</string>
     <string name="reminders_itv_proposal">Propuesta según la fecha de matriculación. Comprueba la de tu último informe de la ITV.</string>
     <string name="reminders_itv_needs_registration">Pon la fecha de matriculación en los datos del vehículo y te propondremos la de la ITV.</string>
+    <string name="reminders_itv_needs_type">Pon el tipo en los datos del vehículo y te propondremos la de la ITV.</string>
+    <string name="reminders_itv_needs_type_and_registration">Pon el tipo y la fecha de matriculación en los datos del vehículo y te propondremos la de la ITV.</string>
     <string name="reminders_done">Hecho</string>
     <string name="reminders_edit">Editar</string>
     <string name="reminders_delete">Borrar</string>

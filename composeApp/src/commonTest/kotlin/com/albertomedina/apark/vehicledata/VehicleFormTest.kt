@@ -7,7 +7,7 @@ import com.albertomedina.apark.presentation.vehicleform.VehicleFormState
 import com.albertomedina.apark.presentation.vehicleform.autoName
 import com.albertomedina.apark.presentation.vehicleform.reduce
 import com.albertomedina.apark.presentation.vehicleform.toSave
-import com.albertomedina.apark.presentation.vehicleform.withNameError
+import com.albertomedina.apark.presentation.vehicleform.withErrors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -109,22 +109,85 @@ class VehicleFormTest {
 
     @Test
     fun `sin nombre no se guarda`() {
-        assertNull(VehicleFormState(details = VehicleDetails(name = "   ")).toSave())
+        assertNull(VehicleFormState(details = VehicleDetails(name = "   ", type = "car")).toSave())
     }
 
     @Test
     fun `al guardar se limpian los bordes y la matrícula va en mayúsculas`() {
         val saved = VehicleFormState(
-            details = VehicleDetails(name = " Coche ", licensePlate = " 1234abc ", make = " Seat ", model = "Ibiza ", color = "red")
+            details = VehicleDetails(name = " Coche ", type = "car", licensePlate = " 1234abc ", make = " Seat ", model = "Ibiza ", color = "red")
         ).toSave()
-        assertEquals(VehicleDetails(name = "Coche", licensePlate = "1234ABC", make = "Seat", model = "Ibiza", color = "red"), saved)
+        assertEquals(VehicleDetails(name = "Coche", type = "car", licensePlate = "1234ABC", make = "Seat", model = "Ibiza", color = "red"), saved)
     }
 
     @Test
     fun `escribir el nombre quita el error`() {
-        val withError = VehicleFormState().withNameError()
+        val withError = VehicleFormState().withErrors()
         assertTrue(withError.nameError)
         assertFalse(reduce(withError, VehicleFormEvent.NameChanged("Coche")).nameError)
         assertFalse(reduce(withError, VehicleFormEvent.MakeChanged("Seat")).nameError)
+    }
+
+    // Spec 026: el tipo es obligatorio al crear.
+
+    @Test
+    fun `al crear el tipo empieza vacío y es obligatorio`() {
+        val state = VehicleFormState()
+        assertEquals("", state.details.type)
+        assertTrue(state.typeRequired)
+        assertFalse(state.typeError)
+    }
+
+    @Test
+    fun `sin tipo no se guarda`() {
+        assertNull(VehicleFormState(details = VehicleDetails(name = "Coche")).toSave())
+    }
+
+    @Test
+    fun `sin nombre ni tipo se marcan los dos`() {
+        val state = VehicleFormState().withErrors()
+        assertTrue(state.nameError)
+        assertTrue(state.typeError)
+    }
+
+    @Test
+    fun `con nombre y sin tipo solo se marca el tipo`() {
+        val state = VehicleFormState(details = VehicleDetails(name = "Coche")).withErrors()
+        assertFalse(state.nameError)
+        assertTrue(state.typeError)
+    }
+
+    @Test
+    fun `elegir un tipo quita su error`() {
+        val state = reduce(VehicleFormState().withErrors(), VehicleFormEvent.TypeSelected("motorcycle"))
+        assertFalse(state.typeError)
+        assertEquals("motorcycle", state.details.type)
+    }
+
+    @Test
+    fun `si el tipo es obligatorio tocar el elegido no lo quita`() {
+        val state = VehicleFormState().after(
+            VehicleFormEvent.TypeSelected("car"),
+            VehicleFormEvent.TypeSelected("car")
+        )
+        assertEquals("car", state.details.type)
+    }
+
+    @Test
+    fun `si el tipo es obligatorio se puede cambiar por otro`() {
+        val state = VehicleFormState().after(
+            VehicleFormEvent.TypeSelected("car"),
+            VehicleFormEvent.TypeSelected("van")
+        )
+        assertEquals("van", state.details.type)
+    }
+
+    @Test
+    fun `un vehículo antiguo sin tipo se guarda sin él y el tipo se puede quitar`() {
+        val old = VehicleFormState(details = VehicleDetails(name = "Coche"), typeRequired = false)
+        assertEquals(VehicleDetails(name = "Coche"), old.toSave())
+        val state = old.after(VehicleFormEvent.TypeSelected("car"), VehicleFormEvent.TypeSelected("car"))
+        assertEquals("", state.details.type)
+        assertFalse(old.withErrors().typeError)
     }
 }

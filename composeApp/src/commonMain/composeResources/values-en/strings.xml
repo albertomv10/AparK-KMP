@@ -232,6 +232,8 @@
 
     <!-- Datos del vehículo (spec 015) -->
     <string name="vehicle_form_type">Type</string>
+    <string name="vehicle_form_type_required">Required: it decides which makes are suggested and the inspection date we suggest.</string>
+    <string name="vehicle_form_type_error">Choose the vehicle type</string>
     <string name="vehicle_form_make">Make</string>
     <string name="vehicle_form_model">Model</string>
     <string name="vehicle_form_name_auto">Filled in from the make and model</string>
@@ -390,6 +392,8 @@
     <string name="reminders_form_note">Note (optional)</string>
     <string name="reminders_itv_proposal">Suggested from the registration date. Check the one on your last inspection report.</string>
     <string name="reminders_itv_needs_registration">Add the registration date in the vehicle's details and we'll suggest the inspection date.</string>
+    <string name="reminders_itv_needs_type">Add the type in the vehicle's details and we'll suggest the inspection date.</string>
+    <string name="reminders_itv_needs_type_and_registration">Add the type and registration date in the vehicle's details and we'll suggest the inspection date.</string>
     <string name="reminders_done">Done</string>
     <string name="reminders_edit">Edit</string>
     <string name="reminders_delete">Delete</string>

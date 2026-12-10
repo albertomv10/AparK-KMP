@@ -14,7 +14,7 @@ import com.albertomedina.apark.presentation.vehicleform.VehicleFormEvent
 import com.albertomedina.apark.presentation.vehicleform.VehicleFormState
 import com.albertomedina.apark.presentation.vehicleform.reduce
 import com.albertomedina.apark.presentation.vehicleform.toSave
-import com.albertomedina.apark.presentation.vehicleform.withNameError
+import com.albertomedina.apark.presentation.vehicleform.withErrors
 import com.albertomedina.apark.utils.SnackbarMessage
 import com.albertomedina.apark.utils.catchListenerFailure
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -101,7 +101,7 @@ class EditVehicleViewModel(
         }
         if (_uiState.value.isLoaded) return
         _uiState.update {
-            it.copy(isLoaded = true, form = VehicleFormState(details = vehicle.details(), showMore = true))
+            it.copy(isLoaded = true, form = VehicleFormState(details = vehicle.details(), typeRequired = vehicle.type.isNotBlank(), showMore = true))
         }
     }
 
@@ -111,7 +111,7 @@ class EditVehicleViewModel(
         if (!state.isLoaded || state.isSaving) return
         val details = state.form.toSave()
         if (details == null) {
-            _uiState.update { it.copy(form = it.form.withNameError()) }
+            _uiState.update { it.copy(form = it.form.withErrors()) }
             return
         }
 

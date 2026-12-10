@@ -12,7 +12,7 @@ import com.albertomedina.apark.presentation.vehicleform.VehicleFormEvent
 import com.albertomedina.apark.presentation.vehicleform.VehicleFormState
 import com.albertomedina.apark.presentation.vehicleform.reduce
 import com.albertomedina.apark.presentation.vehicleform.toSave
-import com.albertomedina.apark.presentation.vehicleform.withNameError
+import com.albertomedina.apark.presentation.vehicleform.withErrors
 import com.albertomedina.apark.utils.SnackbarMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -63,7 +63,7 @@ class AddVehicleViewModel(
     private fun save() {
         val details = _uiState.value.form.toSave()
         if (details == null) {
-            _uiState.update { it.copy(form = it.form.withNameError()) }
+            _uiState.update { it.copy(form = it.form.withErrors()) }
             return
         }
 

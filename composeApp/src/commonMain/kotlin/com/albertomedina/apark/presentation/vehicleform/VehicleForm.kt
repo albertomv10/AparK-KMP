@@ -41,6 +41,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -94,6 +95,7 @@ fun VehicleForm(
                 )
             }
         }
+        TypeHint(state)
 
         SuggestionField(
             value = d.make,
@@ -141,6 +143,19 @@ fun VehicleForm(
             enabled = enabled,
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done)
+        )
+
+        // De ella salen los plazos de la ITV (spec 025). Opcional, y se puede quitar.
+        // Va a la vista, no en «Más datos», para que se ponga al crear (spec 026).
+        DateField(
+            label = stringResource(Res.string.vehicle_form_registration),
+            date = parseDay(d.registrationDate),
+            onChange = { onEvent(VehicleFormEvent.RegistrationDateChanged(it)) },
+            onClear = { onEvent(VehicleFormEvent.RegistrationDateChanged(null)) },
+            supportingText = { Text(stringResource(Res.string.vehicle_form_registration_hint)) },
+            enabled = enabled,
+            latest = Clock.System.todayIn(TimeZone.currentSystemDefault()),
+            modifier = Modifier.fillMaxWidth()
         )
 
         MoreToggle(expanded = state.showMore, onClick = { onEvent(VehicleFormEvent.MoreToggled) })
@@ -199,18 +214,6 @@ private fun MoreDetails(state: VehicleFormState, onEvent: (VehicleFormEvent) -> 
                 )
             }
         }
-
-        // De ella salen los plazos de la ITV (spec 025). Opcional, y se puede quitar.
-        DateField(
-            label = stringResource(Res.string.vehicle_form_registration),
-            date = parseDay(d.registrationDate),
-            onChange = { onEvent(VehicleFormEvent.RegistrationDateChanged(it)) },
-            onClear = { onEvent(VehicleFormEvent.RegistrationDateChanged(null)) },
-            supportingText = { Text(stringResource(Res.string.vehicle_form_registration_hint)) },
-            enabled = enabled,
-            latest = Clock.System.todayIn(TimeZone.currentSystemDefault()),
-            modifier = Modifier.fillMaxWidth()
-        )
 
         FieldLabel(stringResource(Res.string.vehicle_form_emissions))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -341,6 +344,30 @@ private fun MoreToggle(expanded: Boolean, onClick: () -> Unit) {
             if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+/**
+ * Bajo los chips del tipo (spec 026): para qué sirve, mientras no hay ninguno elegido, o el error si
+ * se intentó guardar sin él. Si el tipo no es obligatorio —un vehículo antiguo al editar—, nada.
+ */
+@Composable
+private fun TypeHint(state: VehicleFormState) {
+    when {
+        state.typeError -> {
+            val message = stringResource(Res.string.vehicle_form_type_error)
+            Text(
+                message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { error(message) }
+            )
+        }
+        state.typeRequired && state.details.type.isBlank() -> Text(
+            stringResource(Res.string.vehicle_form_type_required),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
