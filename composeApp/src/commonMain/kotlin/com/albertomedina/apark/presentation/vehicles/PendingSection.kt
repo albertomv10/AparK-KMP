@@ -18,6 +18,11 @@ import androidx.compose.ui.unit.dp
 import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.domain.model.Pending
 import com.albertomedina.apark.domain.model.PendingIncident
+import com.albertomedina.apark.domain.model.PendingReminder
+import com.albertomedina.apark.presentation.components.dueText
+import com.albertomedina.apark.presentation.reminders.ReminderKindIcon
+import com.albertomedina.apark.presentation.reminders.displayName
+import com.albertomedina.apark.presentation.reminders.reminderColor
 import com.albertomedina.apark.presentation.components.SectionTitle
 import com.albertomedina.apark.presentation.components.Who
 import com.albertomedina.apark.presentation.components.whenWhoText
@@ -27,8 +32,9 @@ import com.albertomedina.apark.presentation.incidents.displayName
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * «Pendiente», arriba en *Vehículos* (spec 020): las incidencias abiertas de todos los vehículos, la
- * más reciente primero. Lo que justifica la pestaña: el carrusel dice **dónde está** cada vehículo, y
+ * «Pendiente», arriba en *Vehículos*: los vencimientos que avisan de todos los vehículos, el más
+ * próximo primero (spec 025), y después las incidencias abiertas, la más reciente primero (spec 020).
+ * Los vencimientos van arriba porque tienen fecha límite. Lo que justifica la pestaña: el carrusel dice **dónde está** cada vehículo, y
  * esto, **cómo está** (`docs/NAVIGATION.md`). El título de la lista, con «Ordenar», va aparte: se ve
  * también mientras se ordena.
  *
@@ -43,6 +49,9 @@ fun LazyListScope.pendingSection(pending: Pending, onOpen: (vehicleId: String) -
     item(key = "pending_title") {
         SectionTitle(stringResource(Res.string.pending_title), start = 16.dp)
     }
+    items(pending.reminders, key = { "pending_due_${it.vehicleId}_${it.reminder.id}" }) { row ->
+        PendingReminderRow(row, onClick = { onOpen(row.vehicleId) })
+    }
     items(pending.incidents, key = { "pending_${it.vehicleId}_${it.incident.id}" }) { row ->
         PendingIncidentRow(row, onClick = { onOpen(row.vehicleId) })
     }
@@ -50,16 +59,54 @@ fun LazyListScope.pendingSection(pending: Pending, onOpen: (vehicleId: String) -
         item(key = "pending_status") {
             StatusLine(stringResource(Res.string.pending_load_error), MaterialTheme.colorScheme.error)
         }
-    } else if (pending.incidents.isEmpty()) {
+    } else if (pending.isEmpty) {
         item(key = "pending_status") {
             StatusLine(stringResource(Res.string.pending_all_clear), MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
-/** Hay algo que decir: incidencias, que no hay ninguna, o que no se han podido cargar. */
+/** Hay algo que decir: lo pendiente, que no hay nada, o que no se ha podido cargar. */
 val Pending.isShown: Boolean
-    get() = incidents.isNotEmpty() || complete || failed
+    get() = !isEmpty || complete || failed
+
+/**
+ * Un vencimiento: el icono de su tipo en el color de lo que falta, su nombre, y de qué vehículo es y
+ * cuánto falta o cuánto hace que venció (spec 025).
+ */
+@Composable
+private fun PendingReminderRow(row: PendingReminder, onClick: () -> Unit) {
+    val color = reminderColor(row.daysLeft)
+    ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
+        leadingContent = { ReminderKindIcon(row.reminder.reminderKind, color) },
+        headlineContent = {
+            Text(
+                row.reminder.displayName(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        supportingContent = {
+            Text(
+                "${row.vehicleName} · ${dueText(row.daysLeft)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (row.daysLeft < 0) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        trailingContent = {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    )
+}
 
 /** Una incidencia: su icono, su nombre, y de qué vehículo es y cuándo se reportó. Sin quién. */
 @Composable

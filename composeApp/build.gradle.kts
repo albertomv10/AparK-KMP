@@ -112,6 +112,7 @@ kotlin {
             implementation(libs.firebase.crashlytics)
 
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.datetime)
             implementation(libs.androidx.datastore.preferences.core)
 
             implementation(libs.compottie)

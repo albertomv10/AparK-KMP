@@ -79,10 +79,22 @@ service cloud.firestore {
           );
     }
 
+    // A calendar date with no time, as text: 'YYYY-MM-DD' (spec 025). Text, not a timestamp, so
+    // that the 3rd of March is the 3rd of March in every time zone, and so that dates still compare
+    // in order as plain strings.
+    function dateOk(v) {
+      return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+    // The date of first registration (spec 025), which the ITV deadlines count from. "" when unknown.
+    function registrationDateOk(d) {
+      return d.get('registrationDate', '') == '' || dateOk(d.get('registrationDate', ''));
+    }
+
     // Every field, for a vehicle being created.
     function vehicleDataOk(d) {
       return vehicleTypeOk(d) && powertrainOk(d) && fuelOk(d) && colorOk(d) && emissionsLabelOk(d)
-          && textOk(d, 'make', 40) && textOk(d, 'model', 40) && defaultPlaceOk(d);
+          && textOk(d, 'make', 40) && textOk(d, 'model', 40) && defaultPlaceOk(d)
+          && registrationDateOk(d);
     }
 
     // Only the fields that change, for an update. Checking them all would let one value written
@@ -102,7 +114,8 @@ service cloud.firestore {
           && (!vehicleFieldChanged('emissionsLabel') || emissionsLabelOk(d))
           && (!vehicleFieldChanged('make') || textOk(d, 'make', 40))
           && (!vehicleFieldChanged('model') || textOk(d, 'model', 40))
-          && (!vehicleFieldChanged('defaultPlace') || defaultPlaceOk(d));
+          && (!vehicleFieldChanged('defaultPlace') || defaultPlaceOk(d))
+          && (!vehicleFieldChanged('registrationDate') || registrationDateOk(d));
     }
 
     match /vehicles/{vehicleId} {
@@ -259,6 +272,71 @@ service cloud.firestore {
         allow delete: if isVehicleMember()
                       && (resource.data.reportedBy == request.auth.uid
                           || vehicle().ownerId == request.auth.uid);
+      }
+
+      // A vehicle's due dates (spec 025): the ITV, the service, the insurance, the road tax, and
+      // custom ones with a name. Any member adds, edits, completes or deletes them — whoever takes
+      // the car to the ITV writes it down. Like the incidents, access goes through the parent, and
+      // the cleanup function deletes them with the vehicle.
+      match /reminders/{reminderId} {
+        function vehicle() {
+          return get(/databases/$(database)/documents/vehicles/$(vehicleId)).data;
+        }
+        function isVehicleMember() {
+          return request.auth != null && request.auth.uid in vehicle().memberIds;
+        }
+        function fixedKinds() {
+          return ['itv', 'service', 'insurance', 'tax'];
+        }
+        function reminderKeys() {
+          return ['kind', 'title', 'dueDate', 'dueKm', 'note', 'lastDoneDate', 'createdAt', 'updatedAt'];
+        }
+        // One of each fixed kind per vehicle, by construction: its id IS its kind, so a second ITV
+        // would be the same document. A custom one has an automatic id, which can never be a kind.
+        function reminderIdOk(d) {
+          return (d.kind in fixedKinds() && reminderId == d.kind)
+              || (d.kind == 'custom' && !(reminderId in fixedKinds()));
+        }
+        // Like an incident: only a custom one has a name; the others are translated by the app.
+        function reminderTitleOk(d) {
+          return d.title is string
+              && ((d.kind == 'custom' && d.title.trim().size() > 0 && d.title.size() <= 40)
+                  || (d.kind != 'custom' && d.title == ''));
+        }
+        // The kilometres a service is due at: optional, only on a service, and only for reading.
+        function dueKmOk(d) {
+          return !('dueKm' in d)
+              || (d.kind == 'service' && d.dueKm is int && d.dueKm >= 0 && d.dueKm <= 2000000);
+        }
+        function reminderDataOk(d) {
+          return d.keys().hasOnly(reminderKeys())
+              && d.keys().hasAll(['kind', 'title', 'dueDate', 'note', 'lastDoneDate', 'createdAt', 'updatedAt'])
+              && (d.kind in fixedKinds() || d.kind == 'custom')
+              && reminderIdOk(d)
+              && reminderTitleOk(d)
+              && dateOk(d.dueDate)
+              && dueKmOk(d)
+              && d.note is string && d.note.size() <= 280
+              && (d.lastDoneDate == '' || dateOk(d.lastDoneDate));
+        }
+
+        allow read: if isVehicleMember();
+
+        // Undoing a delete creates it again, so creating is open to any member too, and there is
+        // no author to check: the reminder stores none.
+        allow create: if isVehicleMember()
+                      && reminderDataOk(request.resource.data)
+                      && request.resource.data.createdAt == request.time
+                      && request.resource.data.updatedAt == request.time;
+
+        // Editing and completing: anything but its kind and when it was created.
+        allow update: if isVehicleMember()
+                      && reminderDataOk(request.resource.data)
+                      && request.resource.data.kind == resource.data.kind
+                      && request.resource.data.createdAt == resource.data.createdAt
+                      && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isVehicleMember();
       }
     }
   }

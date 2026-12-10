@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import apark.composeapp.generated.resources.Res
-import apark.composeapp.generated.resources.tab_badge_incidents
+import apark.composeapp.generated.resources.tab_badge_pending
 import com.albertomedina.apark.presentation.navigation.Tab
 import org.jetbrains.compose.resources.stringResource
 
@@ -32,7 +32,7 @@ fun AparkBottomNavigationBar(
         Tab.entries.forEach { tab ->
             val label = stringResource(tab.label)
             val count = badges[tab] ?: 0
-            val badgeDescription = if (count > 0) stringResource(Res.string.tab_badge_incidents, count) else null
+            val badgeDescription = if (count > 0) stringResource(Res.string.tab_badge_pending, count) else null
             NavigationBarItem(
                 icon = {
                     BadgedBox(

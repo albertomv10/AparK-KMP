@@ -3,9 +3,10 @@ package com.albertomedina.apark.incidents
 import com.albertomedina.apark.domain.model.Incident
 import com.albertomedina.apark.domain.model.OpenIncidents
 import com.albertomedina.apark.domain.model.Vehicle
-import com.albertomedina.apark.domain.model.openCount
-import com.albertomedina.apark.domain.model.pendingOf
+import com.albertomedina.apark.domain.model.VehicleReminders
+import com.albertomedina.apark.domain.model.pendingCount
 import com.albertomedina.apark.presentation.incidents.cardIncidents
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -21,6 +22,15 @@ class PendingIncidentsTest {
         Incident(id = id, type = type, createdAt = at)
 
     private fun loaded(vararg incidents: Incident) = OpenIncidents.Loaded(incidents.sortedByDescending { it.createdAt })
+
+    private val today = LocalDate(2026, 12, 9)
+
+    /** Sin vencimientos en ningún vehículo: aquí solo se prueban las incidencias (spec 020). */
+    private val noReminders: Map<String, VehicleReminders> =
+        listOf("furgo", "ibiza", "fuera", "roto").associateWith { VehicleReminders.Loaded(emptyList()) }
+
+    private fun pendingOf(vehicles: List<Vehicle>, open: Map<String, OpenIncidents>) =
+        com.albertomedina.apark.domain.model.pendingOf(vehicles, open, noReminders, today)
 
     @Test
     fun `lo pendiente de todos va junto y la más reciente primero`() {
@@ -73,8 +83,8 @@ class PendingIncidentsTest {
             "roto" to OpenIncidents.Failed,
             "fuera" to loaded(open("x", at = 4))
         )
-        assertEquals(3, openCount(setOf("furgo", "ibiza", "roto"), open))
-        assertEquals(0, openCount(emptySet(), open))
+        assertEquals(3, pendingCount(setOf("furgo", "ibiza", "roto"), open, noReminders, today))
+        assertEquals(0, pendingCount(emptySet(), open, noReminders, today))
     }
 
     @Test

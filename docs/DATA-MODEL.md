@@ -65,7 +65,7 @@ Este es el paso que decide el diseño. **Cliente:**
 | R3 | Incidencias abiertas de un vehículo | media | sí |
 | R4 | Incidencias abiertas de **todos** mis vehículos | baja | no |
 | R5 | Historial de mantenimiento de un vehículo | baja | no |
-| R6 | Próximos vencimientos (ITV) de mis vehículos | baja | no |
+| R6 | Próximos vencimientos (ITV) de mis vehículos | baja | **sí** desde la spec 025: «Pendiente» y la chapita |
 | R7 | Miembros de un vehículo | baja | no |
 | R8 | Ubicaciones predeterminadas de un vehículo | baja | no |
 | W1 | **Aparcar** (escribir ubicación actual) | **la más frecuente** | — |
@@ -128,11 +128,15 @@ vehicles/{vehicleId}/maintenance/{recordId}
   vehicleId, type, performedAt, odometerKm?, cost?, currency?, workshop?, notes
   createdBy, createdAt, updatedAt, schemaVersion
 
-vehicles/{vehicleId}/reminders/{reminderId}
-  vehicleId, kind: "itv" | "insurance" | "service" | "tax" | "custom"
-  dueDate                             # índice de grupo de colección — lo usa S4
-  recurrence, lastNotifiedAt?
-  createdBy, createdAt, updatedAt, schemaVersion
+vehicles/{vehicleId}/reminders/{reminderId}      # CONSTRUIDO en la spec 025, así:
+  kind: "itv" | "service" | "insurance" | "tax" | "custom"
+                                      # en los fijos, el id del documento ES el tipo: uno de cada
+  title                               # "" salvo en "custom": su nombre, de 1 a 40
+  dueDate                             # "AAAA-MM-DD", un día sin hora — índice de grupo, lo usará S4
+  dueKm?                              # solo en "service", entero; no está si no se pone
+  note                                # "" o hasta 280
+  lastDoneDate                        # "" o "AAAA-MM-DD"
+  createdAt, updatedAt                # hora del servidor; sin autor: «Deshacer» un borrado lo recrea
 
 vehicles/{vehicleId}/places/{placeId}   # APLAZADA: la spec 024 guarda una sola, dentro del vehículo
   label, icon: "garage" | "home" | "work" | "other"
@@ -263,10 +267,13 @@ cuando duela, no antes (decisión 4).
 | R1 `vehicles where memberIds array-contains uid` | automático de campo único |
 | R3 ~~`incidents where status == open order by createdAt`~~ | **ninguno**: la spec 019 escucha la subcolección entera y separa abiertas y resueltas en el móvil. La TTL de las resueltas la mantiene pequeña |
 | R5 `maintenance order by performedAt` | automático |
-| S4 `collectionGroup(reminders) where dueDate <= X` | **grupo de colección** sobre `dueDate` |
+| S4 `collectionGroup(reminders) where dueDate <= X` | **grupo de colección** sobre `dueDate`: creado en la spec 025 (`fieldOverrides`), para la fase 4. Funciona igual con fechas en texto `AAAA-MM-DD`, que se ordenan como las fechas |
+| R6 `reminders` de cada vehículo | **ninguno**: la spec 025 escucha la subcolección entera por vehículo, como las incidencias |
 | R4 ~~`collectionGroup(incidents) …`~~ | **ninguno**: la spec 020 abre una escucha de la subcolección entera por vehículo, la misma que el detalle, y no usa `count()`. El SDK comparte las escuchas de una misma consulta |
 
-Todos deben acabar versionados en `firestore.indexes.json`, que hoy está vacío.
+Todos van versionados en `firestore.indexes.json`. Desde la spec 025 están ahí el de `reminders` y
+las dos políticas TTL (`invites` e `incidents`, con `"ttl": true`): antes vivían solo en la consola, y un
+`deploy --force` con el fichero vacío las habría borrado.
 
 ---
 
@@ -293,9 +300,9 @@ Todos deben acabar versionados en `firestore.indexes.json`, que hoy está vacío
 | `lastLocation.user` guarda un `User` entero | `by: {uid, displayName}` | spec 008 |
 | `inviteCode` muerto en el vehículo | eliminado | spec 008 |
 | Sin metadatos de vehículo (`model` y `color` existen, pero nadie los escribe) | los de §9, cada uno con la función que lo usa | fase 2 y siguientes |
-| Sin subcolecciones | `incidents` (hecha, spec 019), `maintenance`, `reminders`, `places` | fase 3 |
+| Sin subcolecciones | `incidents` (hecha, spec 019), `reminders` (hecha, spec 025), `maintenance`, `places` | fase 3 |
 | Sin `devices` ni `settings` | necesarios para notificar desde el servidor | fase 4 |
-| `firestore.indexes.json` vacío | compuestos y de grupo versionados | según lleguen |
+| `firestore.indexes.json` vacío | compuestos y de grupo versionados | el primero, y las TTL, en la spec 025 |
 
 ---
 
@@ -335,7 +342,7 @@ cerrada, por ejemplo. Por eso las listas cerradas se deciden bien la primera vez
 | `color` | lista | Encontrarlo en un aparcamiento grande, que es para lo que existe la app | Tarjeta, detalle | **Spec 015** (el campo existe, sin uso) |
 | `make` · `model` | texto, ≤ 40 | Identificarlo | Detalle | **Spec 015** (`model` existe, sin uso). Se eligen de una lista mientras escribes, o se escriben a mano si no están: ver abajo |
 | `emissionsLabel` | lista, opcional | Saber dónde puedes aparcar: en Madrid y Barcelona decide si entras en la zona de bajas emisiones y cuánto pagas en la zona azul | Detalle; quizá un aviso al aparcar | **Spec 015** |
-| `registrationDate` | mes y año | Calcular cuándo toca la ITV, que cuenta desde la primera matriculación, no desde el año del modelo | ITV (3.2) | Con la ITV. Sustituye al `year` que proponía §4 |
+| `registrationDate` | día, `AAAA-MM-DD` | Calcular cuándo toca la ITV, que cuenta desde la primera matriculación, no desde el año del modelo | ITV (3.2) | ✅ **Spec 025**: completa y no solo mes y año, porque la norma cuenta desde ese día. Sustituye al `year` que proponía §4 |
 | `insurance` | `{company, assistancePhone, policyNumber, renewalDate}` | Llamar a la asistencia ante un golpe o una avería, y el aviso de renovación | Incidencias (3.1), recordatorios (3.2, `kind: "insurance"`) | Con las incidencias |
 | `notes` | texto libre, ≤ 500 | Lo que no tenga sitio en otro campo | Detalle | Sin función que lo pida todavía |
 

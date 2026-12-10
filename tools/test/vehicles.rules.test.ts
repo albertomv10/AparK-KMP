@@ -344,6 +344,34 @@ describe("ubicación predeterminada (spec 024)", () => {
     });
 });
 
+describe("fecha de matriculación (spec 025)", () => {
+    const ownerUpdate = (data: Record<string, unknown>) =>
+        updateDoc(doc(as(OWNER, OWNER_EMAIL), "vehicles", VEHICLE), data);
+    const memberUpdate = (data: Record<string, unknown>) =>
+        updateDoc(doc(as(MEMBER, MEMBER_EMAIL), "vehicles", VEHICLE), data);
+
+    it("el dueño la pone y la quita", async () => {
+        await assertSucceeds(ownerUpdate({ registrationDate: "2019-05-14" }));
+        await assertSucceeds(ownerUpdate({ registrationDate: "" }));
+    });
+
+    it("NO mal escrita", async () => {
+        await assertFails(ownerUpdate({ registrationDate: "14/05/2019" }));
+        await assertFails(ownerUpdate({ registrationDate: "2019-05" }));
+    });
+
+    it("un miembro que no es el dueño, NO", async () => {
+        await assertFails(memberUpdate({ registrationDate: "2019-05-14" }));
+    });
+
+    it("se puede crear un vehículo con ella, pero no con una mal escrita", async () => {
+        const fresh = { name: "Nuevo", ownerId: STRANGER, memberIds: [STRANGER], lastLocation: null };
+        await assertSucceeds(setDoc(doc(as(STRANGER, "x@apark.test"), "vehicles", "v_reg"), { ...fresh, registrationDate: "2019-05-14" }));
+        await assertSucceeds(setDoc(doc(as(STRANGER, "x@apark.test"), "vehicles", "v_noreg"), { ...fresh, registrationDate: "" }));
+        await assertFails(setDoc(doc(as(STRANGER, "x@apark.test"), "vehicles", "v_badreg"), { ...fresh, registrationDate: "mayo" }));
+    });
+});
+
 describe("borrado", () => {
     it("el dueño borra", async () => {
         const { deleteDoc } = await import("firebase/firestore");

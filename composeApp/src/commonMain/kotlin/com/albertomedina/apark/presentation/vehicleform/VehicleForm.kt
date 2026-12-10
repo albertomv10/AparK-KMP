@@ -49,6 +49,11 @@ import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.domain.catalog.VehicleCatalog
 import com.albertomedina.apark.domain.catalog.searchNames
 import com.albertomedina.apark.domain.model.EmissionsLabel
+import com.albertomedina.apark.domain.model.parseDay
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
+import com.albertomedina.apark.presentation.components.DateField
 import com.albertomedina.apark.domain.model.Powertrain
 import com.albertomedina.apark.domain.model.VehicleColor
 import com.albertomedina.apark.domain.model.VehicleType
@@ -194,6 +199,18 @@ private fun MoreDetails(state: VehicleFormState, onEvent: (VehicleFormEvent) -> 
                 )
             }
         }
+
+        // De ella salen los plazos de la ITV (spec 025). Opcional, y se puede quitar.
+        DateField(
+            label = stringResource(Res.string.vehicle_form_registration),
+            date = parseDay(d.registrationDate),
+            onChange = { onEvent(VehicleFormEvent.RegistrationDateChanged(it)) },
+            onClear = { onEvent(VehicleFormEvent.RegistrationDateChanged(null)) },
+            supportingText = { Text(stringResource(Res.string.vehicle_form_registration_hint)) },
+            enabled = enabled,
+            latest = Clock.System.todayIn(TimeZone.currentSystemDefault()),
+            modifier = Modifier.fillMaxWidth()
+        )
 
         FieldLabel(stringResource(Res.string.vehicle_form_emissions))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -16,6 +16,11 @@ data class Vehicle(
     val model: String = "",
     val color: String = "",
     val emissionsLabel: String = "",
+    /**
+     * La fecha de primera matriculación, `AAAA-MM-DD`, o `""` si no se sabe (spec 025): de ella
+     * cuentan los plazos de la ITV. La pone el dueño, con los demás datos.
+     */
+    val registrationDate: String = "",
     val ownerId: String = "",
     /**
      * Todos los miembros, **el dueño incluido**.

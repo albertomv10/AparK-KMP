@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.albertomedina.apark.domain.logging.CrashReporter
 import com.albertomedina.apark.domain.model.Vehicle
-import com.albertomedina.apark.domain.model.openCount
+import com.albertomedina.apark.domain.model.pendingCount
 import com.albertomedina.apark.domain.repository.AuthRepository
 import com.albertomedina.apark.domain.usecase.GetVehicleListUseCase
 import com.albertomedina.apark.domain.usecase.ObserveOpenIncidentsUseCase
+import com.albertomedina.apark.domain.usecase.ObserveVehicleRemindersUseCase
+import com.albertomedina.apark.utils.todayFlow
+import kotlinx.coroutines.flow.combine
 import com.albertomedina.apark.utils.catchListenerFailure
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
@@ -19,28 +22,30 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * La chapita de la pestaña *Vehículos* (spec 020): cuántas incidencias abiertas tienen tus vehículos.
- * Vive en `TabShell`, como `SessionViewModel`, así que se ve desde cualquier pestaña y desde un
- * detalle.
+ * La chapita de la pestaña *Vehículos*: cuántas incidencias abiertas tienen tus vehículos (spec 020)
+ * y cuántos vencimientos avisan, vencidos o a 30 días o menos (spec 025). Vive en `TabShell`, como
+ * `SessionViewModel`, así que se ve desde cualquier pestaña y desde un detalle.
  *
- * Cuenta **lo que está sin resolver, no lo que no has visto**: entrar en la pestaña no la borra; solo
- * baja al resolver o borrar una incidencia.
+ * Cuenta **lo que está pendiente, no lo que no has visto**: entrar en la pestaña no la borra; solo
+ * baja al resolver una incidencia o al marcar como hecho un vencimiento. Y sube sola el día que un
+ * vencimiento entra en los 30 días.
  *
- * Abre sus propias escuchas —la de los vehículos y una por vehículo—, pero son las mismas consultas
- * que *Inicio* y *Vehículos*, y el SDK de Firestore las comparte.
+ * Abre sus propias escuchas —la de los vehículos y dos por vehículo—, pero son las mismas consultas
+ * que *Inicio*, *Vehículos* y el detalle, y el SDK de Firestore las comparte.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PendingCountViewModel(
     private val authRepository: AuthRepository,
     getVehicleListUseCase: GetVehicleListUseCase,
     observeOpenIncidents: ObserveOpenIncidentsUseCase,
+    observeVehicleReminders: ObserveVehicleRemindersUseCase,
     private val crashReporter: CrashReporter
 ) : ViewModel() {
 
     private val isSignedIn = { authRepository.getCurrentUser() != null }
 
-    /** `0` sin incidencias, sin sesión, o mientras carga: entonces no hay chapita. */
-    val openIncidents: StateFlow<Int> = authRepository.authStateChanges
+    /** `0` sin nada pendiente, sin sesión, o mientras carga: entonces no hay chapita. */
+    val pendingCount: StateFlow<Int> = authRepository.authStateChanges
         .map { it?.uid }
         // También emite al refrescarse el token, cada hora más o menos; eso no es un cambio.
         .distinctUntilChanged()
@@ -56,12 +61,18 @@ class PendingCountViewModel(
             }
         }
         .map { vehicles -> vehicles.mapTo(mutableSetOf(), Vehicle::id) }
-        // Las escuchas de incidencias solo se reabren si cambia el conjunto de vehículos.
+        // Las escuchas de cada vehículo solo se reabren si cambia el conjunto de vehículos.
         .distinctUntilChanged()
         .flatMapLatest { ids ->
-            observeOpenIncidents(ids, isSignedIn) { error ->
-                crashReporter.recordError(error, INCIDENTS_LISTENER_CONTEXT)
-            }.map { open -> openCount(ids, open) }
+            combine(
+                observeOpenIncidents(ids, isSignedIn) { error ->
+                    crashReporter.recordError(error, INCIDENTS_LISTENER_CONTEXT)
+                },
+                observeVehicleReminders(ids, isSignedIn) { error ->
+                    crashReporter.recordError(error, REMINDERS_LISTENER_CONTEXT)
+                },
+                todayFlow()
+            ) { open, reminders, today -> pendingCount(ids, open, reminders, today) }
         }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = 0)
@@ -69,5 +80,6 @@ class PendingCountViewModel(
     private companion object {
         const val VEHICLES_LISTENER_CONTEXT = "pending_count_vehicles_listener"
         const val INCIDENTS_LISTENER_CONTEXT = "pending_count_incidents_listener"
+        const val REMINDERS_LISTENER_CONTEXT = "pending_count_reminders_listener"
     }
 }

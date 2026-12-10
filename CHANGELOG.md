@@ -9,6 +9,16 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ## [Unreleased]
 
 ### Added
+- **Los vencimientos de un vehículo** ([spec 025](docs/specs/025-due-dates/spec.md)): la ITV, la
+  revisión (con kilómetros, si se quiere), el seguro, el impuesto de circulación y otros con su nombre,
+  en una sección nueva del detalle. Los añade, edita, marca como hechos y borra cualquier miembro,
+  también sin conexión, con «Deshacer». Al marcar uno como hecho, la app propone el siguiente: la ITV
+  según el Real Decreto 920/2017 para turismos y motos —con la ventana de 30 días para pasarla antes
+  sin perder plazo—, y los demás un año después. Los que han vencido o vencen en 30 días salen arriba
+  en «Pendiente» y cuentan en la chapita, y entran solos el día que toca.
+- **La fecha de matriculación** en los datos del vehículo, completa: de ella sale la propuesta de la
+  ITV.
+- **Un calendario para las fechas** (`DateField`), en el formulario de vencimientos y en el de datos.
 - **La ubicación predeterminada de un vehículo** ([spec 024](docs/specs/024-default-place/spec.md)):
   la plaza de garaje, con su nombre.
   - Se pone, se cambia o se quita desde el detalle, en «Dónde está», moviendo un mapa bajo un
@@ -140,6 +150,12 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   `docs/specs/_template/` y este `CHANGELOG.md`.
 
 ### Changed
+- **`firestore.indexes.json` deja de estar vacío**: el índice de grupo sobre `reminders.dueDate`,
+  para los avisos de la fase 4, y las dos políticas TTL (`invites` e `incidents`), que hasta ahora solo
+  existían en la consola y un `deploy --force` habría borrado.
+- **La chapita de *Vehículos*** cuenta también los vencimientos que avisan; el lector de pantalla dice
+  «Pendiente: N» en vez de «Incidencias abiertas: N».
+- **La función que limpia al borrar un vehículo** se lleva también sus vencimientos.
 - **`firebase-functions` 7** (antes 6.6). Ninguno de sus cambios incompatibles toca nuestro código: ya
   usábamos Node 22, la API v2 y TypeScript 5 con ES2022, y nunca `functions.config()` ni `onRequest`.
   `firebase-admin` sigue en la 13: la 14 cambia los errores que leen tres funciones, y va aparte.

@@ -126,13 +126,14 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `data.location` | Platform location source |
 | `data.util` | Firestore constants |
 | `data.catalog` · `domain.catalog` | The make and model list: loading and merging the bundled JSON, and the accent-blind search |
-| `domain.model` | `User`, `Vehicle` (with nested `LocationModel`), `VehicleAttributes` (the closed lists), `VehicleDetails` (what can be edited), `VehicleMember`, `VehicleInvite`, `JoinResult` |
+| `domain.model` | `User`, `Vehicle` (with nested `LocationModel`), `VehicleAttributes` (the closed lists), `VehicleDetails` (what can be edited), `VehicleMember`, `VehicleInvite`, `JoinResult`, `Incident`, `Reminder`; `ItvRules`, the ITV deadlines of RD 920/2017 |
 | `domain.repository` | Repository interfaces |
 | `domain.usecase` | One `operator fun invoke()` each |
 | `presentation.splash` · `presentation.auth.*` | Splash, login, register, verification, reset |
 | `presentation.home` | Map + vehicle carousel: park, and open the detail. No edit mode since spec 016. One row per job on each card (spec 022): who it is, how it is — `ShortParkedText` and one icon per open incident type — and «Aparcar» |
-| `presentation.vehicles` · `presentation.account` | The vehicle list, with «Pendiente» on top — every vehicle's open incidents (spec 020) — and where vehicles are reordered (spec 016); and the account: name, email, password, theme, sign out, delete |
+| `presentation.vehicles` · `presentation.account` | The vehicle list, with «Pendiente» on top — every vehicle's due dates that warn (spec 025), then its open incidents (spec 020) — and where vehicles are reordered (spec 016); and the account: name, email, password, theme, sign out, delete |
 | `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join, edit, and the detail: where it is, its incidents, its data, its members, transfer and remove |
+| `presentation.reminders` | The due-dates section of the detail (spec 025): the list, the form sheet, «Hecho» with the proposed next date, and each kind's label, icon and colour |
 | `presentation.incidents` | The incidents section of the detail (spec 019): the list, the report sheet, resolve with «Deshacer», the folded resolved ones, and each code's label, icon, colour and `IncidentTypeIcon`; and `cardIncidents`, what the map card shows (spec 020) |
 | `presentation.vehicleform` | The form shared by create and edit, its pure reducer, and the labels, icons and swatches of each code |
 | `presentation.components` | Shared composables: map, buttons, dialog, permission handlers, `SectionTitle`, the tab bar with its badges, and `ParkedText` — «Aparcado hace 5 min por Edu», the sentence the list and the detail share; the map card uses `ShortParkedText`, «Hace 5 min · Edu», and still announces the long one (spec 022) |
@@ -144,19 +145,21 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | Collection | Document ID | Key fields |
 |------------|-------------|------------|
 | `users` | `FirebaseAuth.uid` | `email`, `name` — **the only copy the client writes**; `userVehicles: List<String>` — **an ordering hint only**, never the source of the list |
-| `vehicles` | Auto-generated | `name`, `licensePlate`, `ownerId`, `memberIds: List<String>` (owner included), `lastLocation`, `createdAt`, `updatedAt`; and spec 015's `type`, `powertrain`, `fuel`, `make`, `model`, `color`, `emissionsLabel` — codes or text, `""` meaning no data; spec 024's `defaultPlace: {name, latitude, longitude}` (absent or `null` if none) and `lastLocation.atDefaultPlace` |
+| `vehicles` | Auto-generated | `name`, `licensePlate`, `ownerId`, `memberIds: List<String>` (owner included), `lastLocation`, `createdAt`, `updatedAt`; and spec 015's `type`, `powertrain`, `fuel`, `make`, `model`, `color`, `emissionsLabel` — codes or text, `""` meaning no data; spec 024's `defaultPlace: {name, latitude, longitude}` (absent or `null` if none) and `lastLocation.atDefaultPlace`; spec 025's `registrationDate` (`AAAA-MM-DD` or `""`, owner only) |
 | `invites` | The 8-character code | `vehicleId`, `createdBy`, `expiresAt`, `usedBy` — clients are denied all access |
 | `vehicles/{id}/incidents` | Auto-generated | `type` (one of 16 codes, or `custom`), `title` (a custom one's name, 1–40; `""` otherwise, always present), `note` (≤ 280), `status` (`open` · `resolved`), `reportedBy` (uid only), `createdAt`; once resolved, `resolvedBy`, `resolvedAt` and `expiresAt` — spec 019 |
+| `vehicles/{id}/reminders` | **The kind** for `itv`, `service`, `insurance`, `tax` — one of each per vehicle, by construction; auto-generated for `custom` | `kind`, `title` (a custom one's name, 1–40; `""` otherwise), `dueDate` (`AAAA-MM-DD`), `dueKm` (service only, absent if none), `note` (≤ 280), `lastDoneDate` (`""` or a date), `createdAt`, `updatedAt` — no author; any member writes them — spec 025 |
 
 > [spec 008](docs/specs/008-vehicle-membership-model/spec.md) shipped this shape.
 > [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) describes where the rest is going. Spec 019 built the
-> first subcollection, `incidents`; maintenance and reminders are not built yet.
+> first subcollection, `incidents`; spec 025 the second, `reminders`. Maintenance is not built yet.
 
 ## Backend — Cloud Functions
 
 `functions/` is the only server-side code (TypeScript, Node 22): one `onDocumentDeleted` trigger on
-`vehicles` doing three independent cleanups under `Promise.all` — the members' `userVehicles`, the
-vehicle's invites, and its `incidents` subcollection with `recursiveDelete` (spec 019) — plus two
+`vehicles` doing four independent cleanups under `Promise.all` — the members' `userVehicles`, the
+vehicle's invites, and its `incidents` (spec 019) and `reminders` (spec 025) subcollections with
+`recursiveDelete` — plus two
 callables for sharing that exist because the rules deny clients any access to `invites` at all.
 
 `propagateUserProfile` (spec 011) is an `onDocumentUpdated` trigger on `users/{uid}`. The client
@@ -216,12 +219,14 @@ npx firebase-tools@latest functions:log
   code runs. It shows up in the logs as `The request was not authorized to invoke this service`.
   The binding is applied on *create*, so a function that failed to build and was later *updated* can
   end up without it — delete it and redeploy.
-- **A TTL policy on `invites` is part of how this works and is not in the repo.** Each project
-  deletes invitations seven days after `expiresAt`; `firebase-tools` has no TTL command, so it is
-  set by hand per database. See [spec 007](docs/specs/007-invite-cleanup/spec.md).
+- **A TTL policy on `invites` is part of how this works.** Each project deletes invitations seven
+  days after `expiresAt`. It was created by hand per database; since spec 025 it is also in
+  `firestore.indexes.json` as a field override with `"ttl": true`, so `deploy --only firestore:indexes`
+  keeps it — and a `--force` deploy no longer deletes it, which it would have with the file empty.
+  See [spec 007](docs/specs/007-invite-cleanup/spec.md).
 - **So is one on `incidents`** (spec 019), also on `expiresAt`, a field only resolved incidents
   carry: resolving sets it 30 days ahead, «Deshacer» removes it. It is a collection-group policy,
-  set by hand in each database. Without it the resolved ones pile up; the app hides those older than
+  set by hand in each database and versioned in `firestore.indexes.json` like the one above. Without it the resolved ones pile up; the app hides those older than
   30 days anyway (`incidentsView`), so the policy keeps storage clean, not the screen.
 - **Re-seeding with the Functions emulator running used to wipe what it had just seeded.** The seed
   deletes the vehicles and recreates them **with the same ids**; each delete fires
@@ -384,6 +389,28 @@ graphify path "A" "B" --undirected
   `createVehicle` writes every field of `Vehicle`. Whether the vehicle is *at* its place is the mark
   `lastLocation.atDefaultPlace` **and** the place still existing (`parkedAtPlace`): it is a mark, not a
   copy of the name, so renaming shows at once and removing it un-names the spot.
+- **A due date (spec 025) is a day, not an instant, and is stored as text `AAAA-MM-DD`.** A
+  `Timestamp` at midnight moves a day in another time zone; text does not, and it still sorts and
+  compares in date order, so phase 4's `collectionGroup(reminders) where dueDate <= X` works on it. The
+  calendar (`DateField`, Material 3's `DatePicker`) speaks UTC milliseconds at midnight, and converts
+  only in UTC for the same reason. Fixed kinds use the kind as the document id, which is what makes
+  «one ITV per vehicle» hold without a query; `custom` gets an automatic id the rules forbid from being
+  a kind.
+- **«Pendiente» and the badge depend on the date, not only on the data** (spec 025): a due date starts
+  warning 30 days before, on a day when nothing is written. `todayFlow` emits today's date and
+  re-checks every minute; both `VehiclesViewModel` and `PendingCountViewModel` combine it with the
+  listeners. Due dates come first in «Pendiente», soonest first; the badge adds them to the incidents.
+- **gitlive encodes default values unless told otherwise.** A `@Serializable` with `val x: Int? = null`
+  writes `x: null`, and a rule that wants the field *absent* rejects it. `FirestoreReminderRepository`
+  passes `encodeDefaults = false` for that reason; the incidents pass `true` on purpose, because there
+  every default must be written.
+- **The ITV proposal follows RD 920/2017, art. 6, and only for cars and motorbikes** (`ItvRules.kt`).
+  Vans and motorhomes go as M1 or N1 depending on their registration document, which the app does not
+  know, so they get no proposal; mopeds (first at 3 years) cannot be told from motorbikes and follow
+  the motorbike rule. A proposal is always labelled as one: the inspection report is what counts.
+- **A read-only `OutlinedTextField` does not report taps on iOS**: it takes focus and nothing else, so
+  `DateField` opens its calendar from a transparent `clickable` layer on top, leaving the clear button
+  free.
 - **Parking at the default place does not wait for the write**, unlike parking by GPS: it is meant
   for underground garages, where there is no signal and the write never returns. `HomeViewModel`
   confirms at once, with «Deshacer», and reports a failure only if the write later fails.

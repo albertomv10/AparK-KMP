@@ -374,7 +374,7 @@ JSON se sustituye por una colección `catalog` en Firestore que la app cachea �
 | # | Qué | Tamaño | Notas |
 |---|-----|--------|-------|
 | 3.1 | **Incidencias** (`vehicles/{id}/incidents`): reportar, estado, quién y cuándo, resolver | L | ✅ Hecho en la [spec 019](specs/019-incidents/spec.md), desde el detalle; y a la vista en la [spec 020](specs/020-pending-incidents/spec.md): «Pendiente» en *Vehículos*, iconos en la tarjeta y la chapita |
-| 3.2 | **ITV y revisiones**: fechas, aviso de proximidad | M | Necesita el **primer índice** del proyecto |
+| 3.2 | **ITV y revisiones**: fechas, aviso de proximidad | M | ✅ Hecho en la [spec 025](specs/025-due-dates/spec.md): ITV, revisión, seguro, impuesto y otros, que cualquier miembro edita; la propuesta de la siguiente ITV según el RD 920/2017; y el aviso a 30 días en «Pendiente» y la chapita. Trae el **primer índice** del proyecto, para la 4.4 |
 | 3.3 | **Mantenimiento**: historial de intervenciones | M | Mismo patrón de subcolección que 3.1 |
 | 3.4 | **Ubicaciones predeterminadas** (garaje) | M | ✅ Hecho en la [spec 024](specs/024-default-place/spec.md): una por vehículo, que pone cualquier miembro, con su botón en la tarjeta y el pin con la casa |
 

@@ -25,6 +25,7 @@ const INVITES_COLLECTION = "invites";
 const VEHICLE_ID_FIELD = "vehicleId";
 const VEHICLES_COLLECTION = "vehicles";
 const INCIDENTS_COLLECTION = "incidents";
+const REMINDERS_COLLECTION = "reminders";
 
 /**
  * Drops a deleted vehicle's id from the `userVehicles` array of every member.
@@ -116,27 +117,28 @@ async function deleteVehicleInvites(vehicleId: string): Promise<void> {
 }
 
 /**
- * Deletes a removed vehicle's incidents (spec 019).
+ * Deletes one of a removed vehicle's subcollections: its incidents (spec 019) or its reminders
+ * (spec 025).
  *
- * Firestore does not delete subcollections with their parent: without this, the incidents would
- * outlive the vehicle as documents nobody can read — the rules check membership through the
- * parent, which is gone — but that still count as storage. `recursiveDelete` batches the deletes
- * itself and does nothing on an empty collection, so a retried invocation is harmless.
+ * Firestore does not delete subcollections with their parent: without this, they would outlive the
+ * vehicle as documents nobody can read — the rules check membership through the parent, which is
+ * gone — but that still count as storage. `recursiveDelete` batches the deletes itself and does
+ * nothing on an empty collection, so a retried invocation is harmless.
  */
-async function deleteVehicleIncidents(vehicleId: string): Promise<void> {
+async function deleteVehicleSubcollection(vehicleId: string, name: string): Promise<void> {
     const firestore = getFirestore();
-    const incidents = firestore
+    const subcollection = firestore
         .collection(VEHICLES_COLLECTION)
         .doc(vehicleId)
-        .collection(INCIDENTS_COLLECTION);
-    await firestore.recursiveDelete(incidents);
-    logger.info("Deleted incidents for a removed vehicle", { vehicleId });
+        .collection(name);
+    await firestore.recursiveDelete(subcollection);
+    logger.info("Deleted a subcollection of a removed vehicle", { vehicleId, subcollection: name });
 }
 
 /**
- * The three cleanups are attempted even if one fails, and none depends on another: the member
- * cleanup needs the deleted document's data, while the invitation and incident cleanups only need
- * its id.
+ * The four cleanups are attempted even if one fails, and none depends on another: the member
+ * cleanup needs the deleted document's data, while the invitation, incident and reminder cleanups
+ * only need its id.
  */
 export const cleanupVehicleReferences = onDocumentDeleted(
     { document: "vehicles/{vehicleId}", region: REGION },
@@ -144,7 +146,8 @@ export const cleanupVehicleReferences = onDocumentDeleted(
         await Promise.all([
             removeVehicleFromMembers(event),
             deleteVehicleInvites(event.params.vehicleId),
-            deleteVehicleIncidents(event.params.vehicleId),
+            deleteVehicleSubcollection(event.params.vehicleId, INCIDENTS_COLLECTION),
+            deleteVehicleSubcollection(event.params.vehicleId, REMINDERS_COLLECTION),
         ]);
     }
 );

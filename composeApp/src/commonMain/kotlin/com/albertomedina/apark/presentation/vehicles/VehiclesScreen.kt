@@ -107,7 +107,7 @@ fun VehiclesScreen(
             else -> VehicleList(
                 vehicles = vehicles,
                 // Mientras se ordena no se enseña: la lista que se mueve queda sola, arriba.
-                pending = state.pending.takeUnless { state.isReordering },
+                pending = state.pending?.takeUnless { state.isReordering },
                 currentUserId = state.currentUserId,
                 isReordering = state.isReordering,
                 onOpen = onNavigateToDetails,

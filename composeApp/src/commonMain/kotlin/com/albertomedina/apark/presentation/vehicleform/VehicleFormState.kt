@@ -3,6 +3,7 @@ package com.albertomedina.apark.presentation.vehicleform
 import com.albertomedina.apark.domain.model.Powertrain
 import com.albertomedina.apark.domain.model.VehicleDetails
 import com.albertomedina.apark.domain.model.fuelFor
+import kotlinx.datetime.LocalDate
 
 /**
  * El formulario de un vehículo (spec 015), el mismo al crear y al editar.
@@ -28,6 +29,8 @@ sealed interface VehicleFormEvent {
     data class FuelSelected(val code: String) : VehicleFormEvent
     data class ColorSelected(val code: String) : VehicleFormEvent
     data class EmissionsLabelSelected(val code: String) : VehicleFormEvent
+    /** La fecha de matriculación (spec 025), o `null` para quitarla. */
+    data class RegistrationDateChanged(val date: LocalDate?) : VehicleFormEvent
     data object MoreToggled : VehicleFormEvent
 }
 
@@ -61,6 +64,8 @@ fun reduce(state: VehicleFormState, event: VehicleFormEvent): VehicleFormState {
         is VehicleFormEvent.ColorSelected -> state.withDetails(d.copy(color = toggle(d.color, event.code)))
         is VehicleFormEvent.EmissionsLabelSelected ->
             state.withDetails(d.copy(emissionsLabel = toggle(d.emissionsLabel, event.code)))
+        is VehicleFormEvent.RegistrationDateChanged ->
+            state.withDetails(d.copy(registrationDate = event.date?.toString() ?: ""))
         VehicleFormEvent.MoreToggled -> state.copy(showMore = !state.showMore)
     }
 }
