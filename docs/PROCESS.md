@@ -255,3 +255,6 @@ señal es partirla, no seguir añadiendo.
   **Squash and merge**: un commit en `main` por spec.
 - **Worktrees**: no se usan. El asistente trabaja en el checkout de siempre (ver paso 0).
 - **Numeración de specs**: correlativa; no se reutilizan números.
+- **Versión de la app**: se sube dentro del PR de una spec u otro cambio, nunca en un PR propio, para
+  no esperar al CI solo por un número. Vive en `gradle/libs.versions.toml` y en
+  `iosApp/Configuration/Config.xcconfig`, y se cambian los dos a la vez.

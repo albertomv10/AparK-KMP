@@ -9,6 +9,12 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ## [Unreleased]
 
 ### Added
+- **El tipo es obligatorio al crear un vehículo** ([spec 026](docs/specs/026-vehicle-type-on-create/spec.md)):
+  ningún tipo viene marcado, un texto dice para qué sirve, y sin él no se guarda; si falta también el
+  nombre, se marcan los dos. Al editar, uno que ya tenía tipo no lo puede perder, y uno antiguo sin
+  tipo se sigue guardando sin él. Las reglas de Firestore no lo exigen, para no romper la 1.2.0.
+- **El formulario de la ITV dice qué falta para proponer la fecha**: también cuando falta el tipo,
+  no solo la fecha de matriculación.
 - **Los vencimientos de un vehículo** ([spec 025](docs/specs/025-due-dates/spec.md)): la ITV, la
   revisión (con kilómetros, si se quiere), el seguro, el impuesto de circulación y otros con su nombre,
   en una sección nueva del detalle. Los añade, edita, marca como hechos y borra cualquier miembro,
@@ -150,6 +156,9 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   `docs/specs/_template/` y este `CHANGELOG.md`.
 
 ### Changed
+- **La fecha de matriculación sale debajo de la matrícula**, al crear y al editar, en lugar de dentro
+  de «Más datos» (spec 026), para que se ponga al dar de alta el vehículo.
+- **La versión pasa a 1.3.0 (5).**
 - **`firestore.indexes.json` deja de estar vacío**: el índice de grupo sobre `reminders.dueDate`,
   para los avisos de la fase 4, y las dos políticas TTL (`invites` e `incidents`), que hasta ahora solo
   existían en la consola y un `deploy --force` habría borrado.

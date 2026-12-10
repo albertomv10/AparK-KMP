@@ -1,7 +1,7 @@
 # Spec: Pedir el tipo al crear un vehículo
 
 - **ID**: 026-vehicle-type-on-create
-- **Estado**: Aprobada — diseño en [design.md](design.md)
+- **Estado**: Implementada — diseño en [design.md](design.md)
 - **Fecha**: 2026-12-10
 
 ## Problema / Por qué
