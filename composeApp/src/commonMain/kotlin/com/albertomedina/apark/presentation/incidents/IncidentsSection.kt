@@ -1,5 +1,6 @@
 package com.albertomedina.apark.presentation.incidents
 
+import com.albertomedina.apark.presentation.components.DraftTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -408,22 +409,24 @@ private fun ReportSheet(
             // Fuera del scroll: «Personalizada» es lo último de la lista, y su nombre, al final de la
             // parte que se desplaza, quedaría oculto bajo el borde. Aquí sale justo encima de la nota.
             if (form.isCustom) {
-                OutlinedTextField(
-                    value = form.title,
+                DraftTextField(
+                    initial = form.title,
                     onValueChange = { onEvent(IncidentsEvent.TitleChanged(it)) },
+                    maxLength = Incident.TITLE_MAX_LENGTH,
                     label = { Text(stringResource(Res.string.incidents_form_title)) },
-                    supportingText = { Counter(form.title.length, Incident.TITLE_MAX_LENGTH) },
+                    supportingText = { text -> Counter(text.length, Incident.TITLE_MAX_LENGTH) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = closeKeyboard,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            OutlinedTextField(
-                value = form.note,
+            DraftTextField(
+                initial = form.note,
                 onValueChange = { onEvent(IncidentsEvent.NoteChanged(it)) },
+                maxLength = Incident.NOTE_MAX_LENGTH,
                 label = { Text(stringResource(Res.string.incidents_form_note)) },
-                supportingText = { Counter(form.note.length, Incident.NOTE_MAX_LENGTH) },
+                supportingText = { text -> Counter(text.length, Incident.NOTE_MAX_LENGTH) },
                 minLines = 2,
                 maxLines = 5,
                 // «Hecho» en vez de salto de línea: una nota es una frase o dos, y así el teclado se

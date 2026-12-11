@@ -1,5 +1,6 @@
 package com.albertomedina.apark.presentation.reminders
 
+import com.albertomedina.apark.presentation.components.DraftTextField
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -305,11 +306,12 @@ private fun ReminderSheet(form: ReminderForm, state: RemindersUiState, onEvent: 
             }
 
             if (form.isCustom) {
-                OutlinedTextField(
-                    value = form.title,
+                DraftTextField(
+                    initial = form.title,
                     onValueChange = { onEvent(RemindersEvent.TitleChanged(it)) },
+                    maxLength = Reminder.TITLE_MAX_LENGTH,
                     label = { Text(stringResource(Res.string.reminders_form_name)) },
-                    supportingText = { Counter(form.title.length, Reminder.TITLE_MAX_LENGTH) },
+                    supportingText = { text -> Counter(text.length, Reminder.TITLE_MAX_LENGTH) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = closeKeyboard,
@@ -340,9 +342,11 @@ private fun ReminderSheet(form: ReminderForm, state: RemindersUiState, onEvent: 
             )
 
             if (form.kind == ReminderKind.SERVICE) {
-                OutlinedTextField(
-                    value = form.km,
+                DraftTextField(
+                    initial = form.km,
                     onValueChange = { onEvent(RemindersEvent.KmChanged(it)) },
+                    maxLength = 7,
+                    digitsOnly = true,
                     label = { Text(stringResource(Res.string.reminders_form_km)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
@@ -351,11 +355,12 @@ private fun ReminderSheet(form: ReminderForm, state: RemindersUiState, onEvent: 
                 )
             }
 
-            OutlinedTextField(
-                value = form.note,
+            DraftTextField(
+                initial = form.note,
                 onValueChange = { onEvent(RemindersEvent.NoteChanged(it)) },
+                maxLength = Reminder.NOTE_MAX_LENGTH,
                 label = { Text(stringResource(Res.string.reminders_form_note)) },
-                supportingText = { Counter(form.note.length, Reminder.NOTE_MAX_LENGTH) },
+                supportingText = { text -> Counter(text.length, Reminder.NOTE_MAX_LENGTH) },
                 minLines = 2,
                 maxLines = 5,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
