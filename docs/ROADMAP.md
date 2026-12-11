@@ -446,15 +446,11 @@ defecto**. Eso es un ajuste que hay que diseñar en la fase 1, aunque no se use 
 - **Documentos de tienda** (privacidad, Data Safety, cuenta de demo): se preparan durante la
   fase 4, no la semana de subir.
 - **Subir Compose Multiplatform** (hoy 1.9.3; en iOS se enlaza la 1.10.1; la estable es la 1.13.0).
-  Hay un motivo concreto, visto el 2026-12-10: en iOS, **escribiendo rápido, los campos de texto
-  se descolocan**: una letra se queda a la derecha del cursor, otra se pierde, aparece un espacio.
-  Pasa en todos los campos, no en uno. Recoger el estado del ViewModel sin el retraso de un
-  despacho (`Dispatchers.Main.immediate`) no lo arregló, y el simulador no lo reproduce. La
-  sospecha está en la entrada de texto de Compose en iOS, que imita el protocolo del teclado en
-  lugar de usar el campo nativo: la 1.11 añade la **entrada de texto nativa** de iOS
-  (`PlatformImeOptions.usingNativeTextInput`), la 1.12 alinea con Android cómo informa de los cambios
-  el `BasicTextField`, y la 1.13 trae más arreglos del cursor y del corrector. La 1.12 arregla
-  además, de raíz, lo de los insets de la [spec 023](specs/023-tab-insets-after-theme-change/spec.md).
+  Mezclar dos versiones en el binario de iOS no lo eligió nadie, y cada versión que pasa el salto
+  crece. La 1.11 trae la entrada de texto nativa de iOS, y la 1.12 arregla de raíz lo de los insets de
+  la [spec 023](specs/023-tab-insets-after-theme-change/spec.md). El fallo de iOS al escribir rápido,
+  que se creyó motivo para subir, era otra cosa y ya está arreglado
+  ([spec 029](specs/029-text-fields-in-layers/spec.md)).
   **Aplazada el 2026-12-11** ([spec 028](specs/028-compose-upgrade/spec.md)): desde la 1.12, Compose
   y el ciclo de vida 2.11 piden `compileSdk` 37 y, con él, **AGP 9.2 o posterior**, y AGP 9 no admite
   el plugin de KMP junto al de la app en el mismo módulo. Subir obliga a **partir `composeApp`** en una

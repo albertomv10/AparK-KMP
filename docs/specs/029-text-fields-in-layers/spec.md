@@ -1,7 +1,7 @@
 # Spec: Los campos de texto de hojas y diálogos, en iOS
 
 - **ID**: 029-text-fields-in-layers
-- **Estado**: Aprobada — diseño en [design.md](design.md)
+- **Estado**: Implementada — diseño en [design.md](design.md)
 - **Fecha**: 2026-12-11
 
 ## Problema / Por qué

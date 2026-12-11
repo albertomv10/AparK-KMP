@@ -244,6 +244,10 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   y con él se va la vía de respaldo que todavía lo leía en la función de limpieza de vehículos.
 
 ### Fixed
+- **En iPhone, escribir rápido en una hoja o un diálogo ya no descoloca letras**
+  ([spec 029](docs/specs/029-text-fields-in-layers/spec.md)): en los formularios de incidencias,
+  vencimientos y mantenimiento y en el nombre de *Cuenta*, una letra se quedaba a la derecha del
+  cursor, otra se perdía o aparecía un espacio. Ahora el texto vive en el propio campo.
 - **La hoja de reportar una incidencia**: solo se desplaza la lista de tipos, con el borde difuminado
   cuando hay más; la nota y «Reportar» quedan siempre a la vista. El teclado se cierra con «Hecho»,
   tocando fuera o eligiendo un tipo, sin tener que cerrar la hoja. En iPhone ya no queda un hueco
@@ -371,8 +375,3 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   snapshot se enganchaba antes de que el batch confirmara en el servidor, provocando
   `PERMISSION_DENIED`. Se añadió `retryWhen` + `catch` en `getVehiclesForUser`, que
   además hace el stream resiliente a IDs de vehículo colgantes.
-
-### Known issues
-- **En iOS, escribiendo rápido, los campos de texto descolocan letras**: una se queda a la derecha
-  del cursor, otra se pierde o aparece un espacio. Viene de antes y afecta a todos los campos; el
-  arreglo previsto es subir Compose Multiplatform ([ROADMAP](docs/ROADMAP.md), *Transversal*).

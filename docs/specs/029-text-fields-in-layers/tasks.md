@@ -4,23 +4,23 @@
 
 ## La pieza común
 
-- [ ] `DraftTextField` y la función pura `constrained`
-- [ ] `DraftTextFieldTest`
+- [x] `DraftTextField` y la función pura `constrained`
+- [x] `DraftTextFieldTest`
 
 ## Los campos
 
-- [ ] Incidencias: el nombre y la nota
-- [ ] Vencimientos: el nombre, los kilómetros y la nota
-- [ ] Mantenimiento: el nombre, los kilómetros, el coste, el taller y la nota
-- [ ] *Cuenta*: el nombre
+- [x] Incidencias: el nombre y la nota
+- [x] Vencimientos: el nombre, los kilómetros y la nota
+- [x] Mantenimiento: el nombre, los kilómetros, el coste, el taller y la nota
+- [x] *Cuenta*: el nombre
 
 ## Verificación
 
-- [ ] Tests JVM e iOS; compilación de Android, iOS y Xcode
-- [ ] Simulador de iOS y emulador de Android con los emuladores de Firebase
-- [ ] Prueba de Alberto en su iPhone
+- [x] Tests JVM e iOS; compilación de Android, iOS y Xcode
+- [x] Simulador de iOS y emulador de Android con los emuladores de Firebase
+- [x] Prueba de Alberto en su iPhone
 
 ## Cierre
 
-- [ ] AGENTS, ROADMAP, spec 028 y CHANGELOG
+- [x] AGENTS, ROADMAP, spec 028 y CHANGELOG
 - [ ] PR

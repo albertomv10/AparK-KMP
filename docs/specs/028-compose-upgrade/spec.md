@@ -4,6 +4,10 @@
 - **Estado**: Aplazada (2026-12-11), después de aprobada
 - **Fecha**: 2026-12-10
 
+> **Nota, 2026-12-11**: el primer motivo de abajo, el fallo de iOS al escribir rápido, no era de
+> Compose: solo pasaba en hojas y diálogos, y se arregló sin subir nada en la
+> [spec 029](../029-text-fields-in-layers/spec.md).
+
 ## Por qué se aplaza
 
 El diseño descubrió lo que esta spec no sabía: **la subida no es solo de versiones, obliga a partir
