@@ -170,7 +170,7 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ### Changed
 - **La fecha de matriculación sale debajo de la matrícula**, al crear y al editar, en lugar de dentro
   de «Más datos» (spec 026), para que se ponga al dar de alta el vehículo.
-- **La versión pasa a 1.4.0 (6).** Antes, a 1.3.0 (5).
+- **La versión pasa a 1.4.1 (7).** Antes, a 1.4.0 (6) y a 1.3.0 (5).
 - **`firestore.indexes.json` deja de estar vacío**: el índice de grupo sobre `reminders.dueDate`,
   para los avisos de la fase 4, y las dos políticas TTL (`invites` e `incidents`), que hasta ahora solo
   existían en la consola y un `deploy --force` habría borrado.
@@ -244,6 +244,10 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   y con él se va la vía de respaldo que todavía lo leía en la función de limpieza de vehículos.
 
 ### Fixed
+- **En iPhone, escribir rápido en una hoja o un diálogo ya no descoloca letras**
+  ([spec 029](docs/specs/029-text-fields-in-layers/spec.md)): en los formularios de incidencias,
+  vencimientos y mantenimiento y en el nombre de *Cuenta*, una letra se quedaba a la derecha del
+  cursor, otra se perdía o aparecía un espacio. Ahora el texto vive en el propio campo.
 - **La hoja de reportar una incidencia**: solo se desplaza la lista de tipos, con el borde difuminado
   cuando hay más; la nota y «Reportar» quedan siempre a la vista. El teclado se cierra con «Hecho»,
   tocando fuera o eligiendo un tipo, sin tener que cerrar la hoja. En iPhone ya no queda un hueco
@@ -371,8 +375,3 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   snapshot se enganchaba antes de que el batch confirmara en el servidor, provocando
   `PERMISSION_DENIED`. Se añadió `retryWhen` + `catch` en `getVehiclesForUser`, que
   además hace el stream resiliente a IDs de vehículo colgantes.
-
-### Known issues
-- **En iOS, escribiendo rápido, los campos de texto descolocan letras**: una se queda a la derecha
-  del cursor, otra se pierde o aparece un espacio. Viene de antes y afecta a todos los campos; el
-  arreglo previsto es subir Compose Multiplatform ([ROADMAP](docs/ROADMAP.md), *Transversal*).

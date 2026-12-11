@@ -137,7 +137,7 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `presentation.reminders` | The due-dates section of the detail (spec 025): the list, the form sheet, «Hecho» with the proposed next date, and each kind's label, icon and colour |
 | `presentation.incidents` | The incidents section of the detail (spec 019): the list, the report sheet, resolve with «Deshacer», the folded resolved ones, and each code's label, icon, colour and `IncidentTypeIcon`; and `cardIncidents`, what the map card shows (spec 020) |
 | `presentation.vehicleform` | The form shared by create and edit, its pure reducer, and the labels, icons and swatches of each code; the type is required when creating (spec 026) |
-| `presentation.components` | Shared composables: map, buttons, dialog, permission handlers, `SectionTitle`, the tab bar with its badges, and `ParkedText` — «Aparcado hace 5 min por Edu», the sentence the list and the detail share; the map card uses `ShortParkedText`, «Hace 5 min · Edu», and still announces the long one (spec 022) |
+| `presentation.components` | Shared composables: map, buttons, dialog, permission handlers, `SectionTitle`, `DraftTextField` (every text field in a sheet or dialog, spec 029), the tab bar with its badges, and `ParkedText` — «Aparcado hace 5 min por Edu», the sentence the list and the detail share; the map card uses `ShortParkedText`, «Hace 5 min · Edu», and still announces the long one (spec 022) |
 | `presentation.navigation` | Navigation 3 setup; `SessionViewModel`, the one exit; `PendingCountViewModel`, the badge on *Vehículos* (spec 020) |
 | `di` · `ui.theme` · `utils` | Koin modules, Material 3 theme, helpers |
 
@@ -472,6 +472,24 @@ graphify path "A" "B" --undirected
   This is what scopes ViewModels to the navigation entry (see spec 006).
 - **The lifecycle version is pinned by Compose**: `lifecycle-viewmodel-navigation3` 2.10.0 targets
   `compose.runtime` 1.9.3. 2.11.0 would drag a Compose Multiplatform bump with it.
+- **Compose past 1.11, or the lifecycle at 2.11, is not a version bump: it needs AGP 9 and splitting
+  `composeApp`.** Since Compose 1.12 and lifecycle 2.11.0-beta01 the libraries ask for `compileSdk`
+  37, which needs AGP 9.2+, and AGP 9 refuses the KMP plugin next to `com.android.application` in one
+  module. The app part (variants, signing, `google-services.json`, `BuildConfig`, R8) goes to an
+  `androidApp` module, and `composeApp` becomes a variant-less KMP library, so `androidDebug` and
+  `androidRelease` have to move out and be injected. [Spec 028](docs/specs/028-compose-upgrade/spec.md)
+  found this and was postponed.
+- **A text field inside a `ModalBottomSheet` or a dialog is a `DraftTextField`, not an
+  `OutlinedTextField` reading the ViewModel** (spec 029). On iOS, Compose mounts every sheet and
+  dialog in a layer of its own, and a field whose text goes to the ViewModel and back has to wait for
+  it to travel all the way to that layer; the iOS keyboard sends several calls per key (the letter,
+  autocorrect, prediction) and, typing fast, one arrived with the field still on the old text —
+  letters right of the cursor, lost ones, stray spaces. Full screens never showed it: the trip is
+  short. `DraftTextField` keeps the text in the field, applies the cap and the digits filter keeping
+  the cursor, and tells the ViewModel each change. Its `initial` is read **only on entering
+  composition**, which works because sheets and dialogs leave composition when closed. Two dead ends
+  first: collecting the state with `Dispatchers.Main.immediate` changed nothing, and the simulator
+  never reproduces it, because it pastes text instead of typing it.
 - **In `composeResources/`, do NOT escape apostrophes.** Android's `res/values/` requires `\'`;
   the Compose resources plugin does the opposite — it resolves `\n` into a real newline but copies
   `\'` through verbatim, so the app displays `You don\'t have any vehicles yet`, backslash and all.
@@ -649,12 +667,6 @@ graphify path "A" "B" --undirected
   Store review checks both. See [spec 012](docs/specs/012-delete-account/spec.md), criterion 6.
 - **Deleting a user from the Firebase console leaves their data behind**: there is no Auth trigger,
   only the callable. See [`docs/FIREBASE.md`](docs/FIREBASE.md).
-
-- **On iOS, typing fast in any text field misplaces characters**: one stays right of the cursor,
-  another is lost, a space appears. Collecting the ViewModel state with `Dispatchers.Main.immediate`
-  did **not** fix it, and the simulator does not reproduce it (it pastes, it does not type). The
-  suspect is Compose's own iOS text input; the way out is upgrading Compose Multiplatform and its
-  native text input (1.11+). See [`docs/ROADMAP.md`](docs/ROADMAP.md), *Transversal*.
 
 **Not a bug**: `AppleSignInButton`'s Android `actual` has an empty body, so the button is not
 composed at all outside iOS. That is deliberate — the platform decides whether the button exists.

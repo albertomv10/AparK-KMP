@@ -1,5 +1,6 @@
 package com.albertomedina.apark.presentation.maintenance
 
+import com.albertomedina.apark.presentation.components.DraftTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -291,11 +292,12 @@ private fun MaintenanceFormSheet(form: MaintenanceForm, state: MaintenanceUiStat
             }
 
             if (form.isCustom) {
-                OutlinedTextField(
-                    value = form.title,
+                DraftTextField(
+                    initial = form.title,
                     onValueChange = { onEvent(MaintenanceEvent.TitleChanged(it)) },
+                    maxLength = MaintenanceRecord.TITLE_MAX_LENGTH,
                     label = { Text(stringResource(Res.string.reminders_form_name)) },
-                    supportingText = { Counter(form.title.length, MaintenanceRecord.TITLE_MAX_LENGTH) },
+                    supportingText = { text -> Counter(text.length, MaintenanceRecord.TITLE_MAX_LENGTH) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = closeKeyboard,
@@ -311,9 +313,11 @@ private fun MaintenanceFormSheet(form: MaintenanceForm, state: MaintenanceUiStat
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
-                value = form.km,
+            DraftTextField(
+                initial = form.km,
                 onValueChange = { onEvent(MaintenanceEvent.KmChanged(it)) },
+                maxLength = 7,
+                digitsOnly = true,
                 label = { Text(stringResource(Res.string.maintenance_form_km)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
@@ -321,9 +325,10 @@ private fun MaintenanceFormSheet(form: MaintenanceForm, state: MaintenanceUiStat
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
-                value = form.cost,
+            DraftTextField(
+                initial = form.cost,
                 onValueChange = { onEvent(MaintenanceEvent.CostChanged(it)) },
+                maxLength = 12,
                 label = { Text(stringResource(Res.string.maintenance_form_cost)) },
                 isError = form.costInvalid,
                 supportingText = if (form.costInvalid) {
@@ -335,24 +340,26 @@ private fun MaintenanceFormSheet(form: MaintenanceForm, state: MaintenanceUiStat
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
-                value = form.workshop,
+            DraftTextField(
+                initial = form.workshop,
                 onValueChange = { onEvent(MaintenanceEvent.WorkshopChanged(it)) },
+                maxLength = MaintenanceRecord.WORKSHOP_MAX_LENGTH,
                 label = { Text(stringResource(Res.string.maintenance_form_workshop)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
                 keyboardActions = next,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
-                value = form.note,
+            DraftTextField(
+                initial = form.note,
                 onValueChange = { onEvent(MaintenanceEvent.NoteChanged(it)) },
+                maxLength = MaintenanceRecord.NOTE_MAX_LENGTH,
                 label = { Text(stringResource(Res.string.reminders_form_note)) },
-                supportingText = { Counter(form.note.length, MaintenanceRecord.NOTE_MAX_LENGTH) },
+                supportingText = { text -> Counter(text.length, MaintenanceRecord.NOTE_MAX_LENGTH) },
                 minLines = 2,
                 maxLines = 5,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 keyboardActions = closeKeyboard,
                 modifier = Modifier.fillMaxWidth()
             )

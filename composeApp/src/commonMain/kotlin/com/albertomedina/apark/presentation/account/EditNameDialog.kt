@@ -1,5 +1,6 @@
 package com.albertomedina.apark.presentation.account
 
+import com.albertomedina.apark.presentation.components.DraftTextField
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,16 +55,17 @@ fun EditNameDialog(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(Modifier.height(16.dp))
-                OutlinedTextField(
-                    value = state.draft,
+                DraftTextField(
+                    initial = state.draft,
                     onValueChange = onNameChange,
+                    maxLength = USER_NAME_MAX_LENGTH,
                     label = { Text(stringResource(Res.string.account_name_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     enabled = !state.isSaving,
                     isError = state.errorKey != null,
-                    supportingText = {
-                        Text(state.errorKey?.let { getErrorMessage(it) } ?: "${state.draft.length}/$USER_NAME_MAX_LENGTH")
+                    supportingText = { text ->
+                        Text(state.errorKey?.let { getErrorMessage(it) } ?: "${text.length}/$USER_NAME_MAX_LENGTH")
                     },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
