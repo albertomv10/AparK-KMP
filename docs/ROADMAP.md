@@ -455,8 +455,12 @@ defecto**. Eso es un ajuste que hay que diseñar en la fase 1, aunque no se use 
   (`PlatformImeOptions.usingNativeTextInput`), la 1.12 alinea con Android cómo informa de los cambios
   el `BasicTextField`, y la 1.13 trae más arreglos del cursor y del corrector. La 1.12 arregla
   además, de raíz, lo de los insets de la [spec 023](specs/023-tab-insets-after-theme-change/spec.md).
-  Coste: arrastra Kotlin, Material 3, Navigation 3 y el ciclo de vida fijado a la versión de Compose
-  (ver AGENTS.md), y hay que probar toda la app en las dos plataformas. Es una spec propia.
+  **Aplazada el 2026-12-11** ([spec 028](specs/028-compose-upgrade/spec.md)): desde la 1.12, Compose
+  y el ciclo de vida 2.11 piden `compileSdk` 37 y, con él, **AGP 9.2 o posterior**, y AGP 9 no admite
+  el plugin de KMP junto al de la app en el mismo módulo. Subir obliga a **partir `composeApp`** en una
+  app Android (`androidApp`) y una librería KMP sin variantes. Cuando se retome, dos specs: primero
+  partir el módulo con AGP 9 y Compose 1.9.3, después subir Compose. **Tiene fecha de caducidad**: AGP
+  10 retira las APIs antiguas, y Kotlin 2.5 depreca `androidTarget`.
 
 ---
 

@@ -472,6 +472,13 @@ graphify path "A" "B" --undirected
   This is what scopes ViewModels to the navigation entry (see spec 006).
 - **The lifecycle version is pinned by Compose**: `lifecycle-viewmodel-navigation3` 2.10.0 targets
   `compose.runtime` 1.9.3. 2.11.0 would drag a Compose Multiplatform bump with it.
+- **Compose past 1.11, or the lifecycle at 2.11, is not a version bump: it needs AGP 9 and splitting
+  `composeApp`.** Since Compose 1.12 and lifecycle 2.11.0-beta01 the libraries ask for `compileSdk`
+  37, which needs AGP 9.2+, and AGP 9 refuses the KMP plugin next to `com.android.application` in one
+  module. The app part (variants, signing, `google-services.json`, `BuildConfig`, R8) goes to an
+  `androidApp` module, and `composeApp` becomes a variant-less KMP library, so `androidDebug` and
+  `androidRelease` have to move out and be injected. [Spec 028](docs/specs/028-compose-upgrade/spec.md)
+  found this and was postponed.
 - **In `composeResources/`, do NOT escape apostrophes.** Android's `res/values/` requires `\'`;
   the Compose resources plugin does the opposite — it resolves `\n` into a real newline but copies
   `\'` through verbatim, so the app displays `You don\'t have any vehicles yet`, backslash and all.
@@ -654,7 +661,8 @@ graphify path "A" "B" --undirected
   another is lost, a space appears. Collecting the ViewModel state with `Dispatchers.Main.immediate`
   did **not** fix it, and the simulator does not reproduce it (it pastes, it does not type). The
   suspect is Compose's own iOS text input; the way out is upgrading Compose Multiplatform and its
-  native text input (1.11+). See [`docs/ROADMAP.md`](docs/ROADMAP.md), *Transversal*.
+  native text input (1.11+). That upgrade is **postponed** — it needs AGP 9 and splitting the module
+  first: see [spec 028](docs/specs/028-compose-upgrade/spec.md).
 
 **Not a bug**: `AppleSignInButton`'s Android `actual` has an empty body, so the button is not
 composed at all outside iOS. That is deliberate — the platform decides whether the button exists.
