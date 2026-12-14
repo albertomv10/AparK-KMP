@@ -164,6 +164,13 @@ invites/{code}                        # el cliente no lo toca: solo Cloud Functi
 > aparca reescribe `lastLocation` entero y la marca se va con él. Si algún día hacen falta varias, se
 > pasa a `places`.
 
+> **Estado, 2026-12-15 — el aparcamiento regulado (spec 030)**: `lastLocation.regulatedUntil`, el
+> instante en que termina, en milisegundos desde la época; ausente o `null` si no hay. Es un instante
+> y no un día, al revés que los vencimientos. Vive dentro de `lastLocation` para que volver a aparcar,
+> que lo reescribe entero, lo borre solo; una 1.4 que aparca también lo borra. Cualquier miembro puede
+> ponerlo, por una rama de reglas que solo deja cambiar ese campo. Los avisos no están en Firestore:
+> cada móvil guarda los suyos.
+
 ## 5. Las decisiones, y por qué
 
 ### 1. La pertenencia se guarda **dos veces**, con dos papeles distintos

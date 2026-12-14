@@ -1,7 +1,7 @@
 # Spec: El aparcamiento regulado
 
 - **ID**: 030-regulated-parking
-- **Estado**: Aprobada — diseño en [design.md](design.md)
+- **Estado**: Implementada — diseño en [design.md](design.md)
 - **Fecha**: 2026-12-14
 
 ## Problema / Por qué

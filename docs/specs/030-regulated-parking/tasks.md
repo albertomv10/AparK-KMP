@@ -4,39 +4,40 @@
 
 ## Reglas
 
-- [ ] Rama de `regulatedUntil` y validación en la de aparcar
-- [ ] `tools/test/regulated.rules.test.ts`
-- [ ] Desplegar a `apark-dev`
+- [x] Rama de `regulatedUntil` y validación en la de aparcar
+- [x] `tools/test/regulated.rules.test.ts`
+- [x] Desplegar a `apark-dev`
 
 ## Dominio y datos
 
-- [ ] `LocationModel.regulatedUntil` y `RegulatedParking.kt`
-- [ ] `setRegulatedUntil` y `SetRegulatedUntilUseCase`
-- [ ] `ParkingReminderStore`
-- [ ] Tests
+- [x] `LocationModel.regulatedUntil` y `RegulatedParking.kt`
+- [x] `setRegulatedUntil` y `SetRegulatedUntilUseCase`
+- [x] `ParkingReminderStore`
+- [x] Tests
 
 ## Avisos
 
-- [ ] `ParkingReminders` y `PendingVehicleOpen`
-- [ ] Android: `AlarmManager`, receptores, canales, manifiesto, `MainActivity`
-- [ ] iOS: `UNUserNotificationCenter`, `AlarmBridge.swift`, delegado, `NSAlarmKitUsageDescription`
-- [ ] `NotificationPermissionHandler`
-- [ ] `ParkingRemindersViewModel`: la reconciliación
+- [x] `ParkingReminders` y `PendingVehicleOpen`
+- [x] Android: `AlarmManager`, receptores, canales, manifiesto, `MainActivity`
+- [x] Android: la alarma como servicio, con «Detener», «Posponer» y pantalla completa
+- [x] iOS: `UNUserNotificationCenter`, `AlarmBridge.swift`, delegado, `NSAlarmKitUsageDescription`
+- [x] `NotificationPermissionHandler`
+- [x] `ParkingRemindersViewModel`: la reconciliación
 
 ## Interfaz
 
-- [ ] `RegulatedParkingSheet` y su ViewModel
-- [ ] La tarjeta y el detalle
-- [ ] Textos en es · en · fr
-- [ ] Siembra
+- [x] `RegulatedParkingSheet` y su ViewModel
+- [x] La tarjeta y el detalle
+- [x] Textos en es · en · fr
+- [x] Siembra
 
 ## Verificación
 
-- [ ] Tests de reglas, JVM e iOS; compilación de Android, iOS y Xcode
-- [ ] Emulador de Android y simulador de iOS con los emuladores de Firebase
-- [ ] Prueba de Alberto en su iPhone y su Xiaomi
+- [x] Tests de reglas, JVM e iOS; compilación de Android, iOS y Xcode
+- [x] Emulador de Android y simulador de iOS con los emuladores de Firebase
+- [x] Prueba de Alberto en su iPhone y su Xiaomi
 
 ## Cierre
 
-- [ ] DATA-MODEL, AGENTS y CHANGELOG
-- [ ] PR
+- [x] DATA-MODEL, AGENTS y CHANGELOG
+- [x] PR

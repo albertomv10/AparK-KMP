@@ -58,16 +58,23 @@ Lo que dijo la exploración:
 3. **La alarma:**
    - **iOS 26 o posterior:** AlarmKit, desde un puente en Swift. En iOS 18 a 25 la casilla no sale.
      Si se niega el permiso de alarmas, se avisa con una notificación normal, y la hoja lo dice.
-   - **Android:** una notificación propia en un **canal de alarma**:
-     - sonido con `AudioAttributes.USAGE_ALARM`, que suena aunque el móvil esté en silencio;
-     - `CATEGORY_ALARM`, porque «No molestar» deja pasar las alarmas por defecto;
-     - `FLAG_INSISTENT`, para que repita hasta que se toque;
+   - **Android:** suena desde la app, como la del Reloj. *Cambiado tras probarlo en el Xiaomi:* la
+     primera versión era una notificación en un canal con sonido de alarma, y HyperOS la callaba en
+     silencio, sin «Detener» ni «Posponer».
      - programada con `setAlarmClock`, así que exige el permiso de alarmas exactas. Sin él, la casilla
-       sale desactivada con el mismo botón.
+       sale desactivada con el mismo botón;
+     - al llegar la hora, el receptor arranca `ParkingAlarmService`, un servicio en primer plano de
+       tipo `systemExempted`, el que Android reserva a las alarmas de apps con alarmas exactas;
+     - el servicio reproduce el tono de alarma con `USAGE_ALARM` (suena en silencio), vibra, pide el
+       foco de audio y se calla solo a los 10 minutos, dejando una notificación normal;
+     - su notificación, en un canal sin sonido, lleva «Detener» y «Posponer 5 min», y abre
+       `ParkingAlarmActivity` sobre la pantalla de bloqueo con `setFullScreenIntent`;
+     - **la pantalla completa** (`USE_FULL_SCREEN_INTENT`) la concede la persona en Android 14+, porque
+       Play solo la da por defecto a apps de reloj y llamadas. Sin ella queda la notificación
+       emergente con sus botones, y la hoja ofrece abrir el ajuste. En Xiaomi hace falta además
+       «Mostrar en pantalla de bloqueo», que la app no puede comprobar.
    - **Se descarta la app de Reloj** (`ACTION_SET_ALARM`): no deja cancelar la alarma sin pasar por su
      pantalla, y el criterio 7 pide cancelarla al volver a aparcar.
-   - **No se usa la pantalla completa** (`USE_FULL_SCREEN_INTENT`): Android 14 la reserva a llamadas y
-     alarmas.
 4. **Cancelar al volver a aparcar.**
    - Cada móvil guarda en DataStore lo que ha programado: `vehicleId → {until, minutesBefore, asAlarm}`.
    - Un `ParkingRemindersViewModel`, en `TabShell` como `PendingCountViewModel`, escucha los
