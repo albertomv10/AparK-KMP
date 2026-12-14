@@ -1,0 +1,4 @@
+<resources>
+    <string name="parking_alarm_stop">Stop</string>
+    <string name="parking_alarm_snooze">Snooze 5 min</string>
+</resources>

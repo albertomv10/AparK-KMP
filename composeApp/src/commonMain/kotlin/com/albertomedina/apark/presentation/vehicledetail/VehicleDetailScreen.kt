@@ -52,6 +52,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import com.albertomedina.apark.presentation.regulated.RegulatedParkingSheet
+import com.albertomedina.apark.presentation.regulated.RegulatedRow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -124,6 +126,8 @@ fun VehicleDetailScreen(
     maintenanceViewModel: MaintenanceViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
+    // La hoja del aparcamiento regulado (spec 030).
+    var editingRegulated by remember { mutableStateOf(false) }
     val maintenance by maintenanceViewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var activeSnackbarMessage by remember { mutableStateOf<SnackbarMessage?>(null) }
@@ -230,8 +234,12 @@ fun VehicleDetailScreen(
                     vehicle,
                     state.currentUserId,
                     onShowOnMap = { onShowOnMap(vehicle.id) },
-                    onEditDefaultPlace = { onEditDefaultPlace(vehicle.id) }
+                    onEditDefaultPlace = { onEditDefaultPlace(vehicle.id) },
+                    onRegulated = { editingRegulated = true }
                 )
+                if (editingRegulated) {
+                    RegulatedParkingSheet(vehicle, onDismiss = { editingRegulated = false })
+                }
                 HorizontalDivider(Modifier.padding(top = 12.dp))
                 IncidentsSection(
                     vehicle = vehicle,
@@ -395,7 +403,8 @@ private fun LocationSection(
     vehicle: Vehicle,
     currentUserId: String?,
     onShowOnMap: () -> Unit,
-    onEditDefaultPlace: () -> Unit
+    onEditDefaultPlace: () -> Unit,
+    onRegulated: () -> Unit
 ) {
     SectionTitle(stringResource(Res.string.vehicle_detail_location_title))
     Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -416,6 +425,10 @@ private fun LocationSection(
                 Text(stringResource(Res.string.vehicle_detail_show_on_map))
             }
         }
+    }
+    // La hora de fin del aparcamiento regulado (spec 030), con el vehículo aparcado.
+    if ((vehicle.lastLocation?.timestamp ?: 0L) != 0L) {
+        RegulatedRow(vehicle.lastLocation?.regulatedUntil, onClick = onRegulated)
     }
     DefaultPlaceRow(vehicle.defaultPlace, onClick = onEditDefaultPlace)
 }

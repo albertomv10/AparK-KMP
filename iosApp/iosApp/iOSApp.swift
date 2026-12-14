@@ -54,6 +54,9 @@ struct iOSApp: App {
         #endif
 
         HelperKt.doInitKoinIos()
+
+        // Los avisos del aparcamiento regulado (spec 030): la alarma de AlarmKit y tocar la notificación.
+        ParkingAlarms.install()
         
         //Google SignIn
         GoogleAuthBridgeKt.iosGoogleSignInProvider = { onSuccess, onError in

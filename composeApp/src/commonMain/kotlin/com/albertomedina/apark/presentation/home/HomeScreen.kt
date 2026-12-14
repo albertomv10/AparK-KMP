@@ -1,5 +1,7 @@
 package com.albertomedina.apark.presentation.home
 
+import com.albertomedina.apark.presentation.regulated.RegulatedChip
+import com.albertomedina.apark.presentation.regulated.RegulatedParkingSheet
 import com.albertomedina.apark.presentation.vehicleform.VehicleAvatar
 import com.albertomedina.apark.presentation.navigation.TabShellDefaults
 import com.albertomedina.apark.presentation.vehicleform.hasAvatar
@@ -69,6 +71,8 @@ fun HomeScreen(
     var activeSnackbarMessage by remember { mutableStateOf<SnackbarMessage?>(null) }
     var pagerHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
+    // El vehículo cuya hora de fin se está poniendo (spec 030), por id: la hoja lee siempre el de la lista.
+    var regulatedVehicleId by remember { mutableStateOf<String?>(null) }
 
     var hasLocationPermission by remember { mutableStateOf(false) }
 
@@ -328,6 +332,7 @@ fun HomeScreen(
                                 isSpecificLoading = state.updatingVehicleId == vehicle.id,
                                 onClick = { onNavigateToDetails(vehicle.id) },
                                 onParkAtPlace = { viewModel.onEvent(HomeEvent.ParkAtPlaceClicked(vehicle.id)) },
+                                onRegulated = { regulatedVehicleId = vehicle.id },
                                 onUpdateLocation = {
                                     if (hasLocationPermission){
                                         viewModel.onEvent(HomeEvent.UpdateLocationClicked(vehicle.id))
@@ -341,6 +346,12 @@ fun HomeScreen(
                 }
             }
 
+        }
+    }
+
+    regulatedVehicleId?.let { id ->
+        state.vehicles.firstOrNull { it.id == id }?.let { vehicle ->
+            RegulatedParkingSheet(vehicle, onDismiss = { regulatedVehicleId = null })
         }
     }
 }
@@ -378,6 +389,8 @@ fun VehicleCard(
     onClick: () -> Unit,
     /** Aparcar en su ubicación predeterminada, si la tiene (spec 024). */
     onParkAtPlace: () -> Unit,
+    /** Poner, cambiar o quitar la hora de fin del aparcamiento regulado (spec 030). */
+    onRegulated: () -> Unit,
     onUpdateLocation: () -> Unit
 ) {
     val shape = CardDefaults.shape
@@ -428,6 +441,13 @@ fun VehicleCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
+                // La hora de fin del aparcamiento regulado (spec 030), solo con el vehículo aparcado.
+                // En esta fila y no en la del nombre, que tiene que verse entero; mide lo que los
+                // iconos, así que la tarjeta no crece. Lo que cede sitio es la frase, como con ellos.
+                if ((vehicle.lastLocation?.timestamp ?: 0L) != 0L) {
+                    Spacer(Modifier.width(8.dp))
+                    RegulatedChip(vehicle.lastLocation?.regulatedUntil, onClick = onRegulated)
+                }
                 if (incidents.isNotEmpty()) {
                     Spacer(Modifier.width(8.dp))
                     IncidentIcons(incidents)

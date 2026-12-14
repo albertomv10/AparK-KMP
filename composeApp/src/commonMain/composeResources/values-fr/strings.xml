@@ -456,4 +456,36 @@
     <string name="reminders_done_add_history">L'ajouter à l'historique d'entretien</string>
     <string name="decimal_separator">,</string>
     <string name="euro_format">%1$s €</string>
+
+    <!-- Aparcamiento regulado (spec 030) -->
+    <string name="regulated_title">Stationnement payant</string>
+    <string name="regulated_set_end">Définir l'heure de fin</string>
+    <string name="regulated_ends">Se termine</string>
+    <string name="regulated_today_at">aujourd'hui à %1$s</string>
+    <string name="regulated_tomorrow_at">demain à %1$s</string>
+    <string name="regulated_choose_end">Choisissez quand il se termine</string>
+    <string name="regulated_pick_time">Choisir l'heure</string>
+    <string name="regulated_plus_minutes">+%1$d min</string>
+    <string name="regulated_plus_hours">+%1$d h</string>
+    <string name="regulated_remind">Me prévenir</string>
+    <string name="regulated_minutes_before">%1$d min avant</string>
+    <string name="regulated_too_late">Il se termine trop tôt pour vous prévenir avant.</string>
+    <string name="regulated_as_alarm">Comme une alarme</string>
+    <string name="regulated_as_alarm_hint">Sonne même si le téléphone est en silencieux</string>
+    <string name="regulated_remove">Supprimer l'heure</string>
+    <string name="regulated_notifications_off">Les notifications sont désactivées : l'heure est enregistrée, mais vous ne serez pas prévenu.</string>
+    <string name="regulated_allow">Autoriser</string>
+    <string name="regulated_open_settings">Ouvrir les réglages</string>
+    <string name="regulated_inexact">Sans « Alarmes et rappels », le rappel peut arriver en retard.</string>
+    <string name="regulated_full_screen">Pour que l'alarme s'affiche en plein écran, comme celle de l'horloge, autorisez les notifications en plein écran.</string>
+    <string name="regulated_alarm_needs_exact">Pour sonner comme une alarme, « Alarmes et rappels » est nécessaire.</string>
+    <string name="regulated_alarm_fallback">Les alarmes ne sont pas autorisées : vous recevrez une notification.</string>
+    <string name="regulated_until_today">Jusqu'à %1$s</string>
+    <string name="regulated_until_tomorrow">Jusqu'à demain à %1$s</string>
+    <string name="regulated_ended_today">Terminé à %1$s</string>
+    <string name="regulated_ended_yesterday">Terminé hier à %1$s</string>
+    <string name="regulated_none">Pas d'heure de fin</string>
+    <string name="regulated_notification_text">Votre stationnement se termine à %1$s</string>
+    <string name="regulated_channel">Stationnement payant</string>
+    <string name="regulated_channel_alarm">Stationnement payant (alarme)</string>
 </resources>

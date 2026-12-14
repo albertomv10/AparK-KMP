@@ -87,6 +87,8 @@ import com.albertomedina.apark.presentation.account.ChangePasswordViewModel
 import com.albertomedina.apark.presentation.account.DeleteAccountViewModel
 import com.albertomedina.apark.presentation.navigation.SessionViewModel
 import com.albertomedina.apark.presentation.navigation.PendingCountViewModel
+import com.albertomedina.apark.presentation.regulated.ParkingRemindersViewModel
+import com.albertomedina.apark.presentation.regulated.RegulatedParkingViewModel
 import com.albertomedina.apark.presentation.defaultplace.DefaultPlaceViewModel
 import com.albertomedina.apark.presentation.splash.SplashViewModel
 import com.albertomedina.apark.presentation.vehicles.VehiclesViewModel
@@ -288,6 +290,20 @@ val sharedModule = module {
             locateUserUseCase = get(),
             setDefaultPlaceUseCase = get(),
             removeDefaultPlaceUseCase = get(),
+            crashReporter = get()
+        )
+    }
+
+    viewModel {
+        RegulatedParkingViewModel(setRegulatedUntil = get(), store = get(), reminders = get())
+    }
+
+    viewModel {
+        ParkingRemindersViewModel(
+            authRepository = get(),
+            getVehicleListUseCase = get(),
+            store = get(),
+            reminders = get(),
             crashReporter = get()
         )
     }

@@ -97,7 +97,9 @@ data class ScheduledReminder(
     val asAlarm: Boolean,
     /** El aviso ya hecho, con sus textos, para poder volver a programarlo tras reiniciar el móvil. */
     val title: String = "",
-    val text: String = ""
+    val text: String = "",
+    /** Cuándo se programó: la reconciliación deja en paz lo recién programado ([RECONCILE_GRACE_MS]). */
+    val createdAt: Long = 0L
 ) {
     val triggerAt: Long get() = until - minutesBefore * 60_000L
 }
@@ -106,9 +108,18 @@ data class ScheduledReminder(
  * Los avisos que hay que cancelar: los de vehículos que ya no están, y los de los que ya no tienen esa
  * hora de fin —porque alguien volvió a aparcar, o la cambió o la quitó desde otro móvil—.
  */
-fun remindersToCancel(scheduled: Collection<ScheduledReminder>, vehicles: List<Vehicle>): List<String> {
+fun remindersToCancel(
+    scheduled: Collection<ScheduledReminder>,
+    vehicles: List<Vehicle>,
+    nowMillis: Long = Long.MAX_VALUE
+): List<String> {
     val untilById = vehicles.associate { it.id to it.lastLocation?.regulatedUntil }
     return scheduled
+        // Lo recién programado puede llegar antes que la escritura a la lista de vehículos: no se toca.
+        .filter { nowMillis - it.createdAt > RECONCILE_GRACE_MS }
         .filter { !untilById.containsKey(it.vehicleId) || untilById[it.vehicleId] != it.until }
         .map { it.vehicleId }
 }
+
+/** Lo que tarda como mucho la hora recién escrita en volver por la escucha de los vehículos. */
+const val RECONCILE_GRACE_MS = 30_000L

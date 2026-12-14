@@ -1,7 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- Los avisos del aparcamiento regulado (spec 030): notificaciones, avisar a la hora exacta
+         («Alarmas y recordatorios», que se concede en los ajustes) y volver a programarlos al
+         encender el móvil. No USE_EXACT_ALARM: Google Play la reserva a apps de reloj y calendario. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- La alarma suena desde un servicio en primer plano, como la del Reloj: `systemExempted` es el
+         tipo que Android reserva a las alarmas de apps con alarmas exactas. La pantalla completa,
+         desde Android 14, la concede la persona en los ajustes; sin ella queda la notificación. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED"/>
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
 
     <application
         android:name=".AparkApp"
@@ -25,6 +39,31 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".reminders.ParkingAlarmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.AparK"
+            android:turnScreenOn="true"
+            tools:targetApi="27" />
+        <service
+            android:name=".reminders.ParkingAlarmService"
+            android:exported="false"
+            android:foregroundServiceType="systemExempted" />
+        <receiver
+            android:name=".reminders.ParkingReminderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".reminders.ParkingRemindersBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>
