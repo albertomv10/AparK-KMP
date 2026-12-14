@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import kotlin.time.Instant
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -26,3 +27,15 @@ fun todayFlow(
         delay(every)
     }
 }.distinctUntilChanged()
+
+/**
+ * La hora de ahora, al minuto (spec 030): «Hasta las 9:00» pasa a «Terminó a las 9:00» sin que cambie
+ * ningún dato. Emite al empezar y en cada cambio de minuto.
+ */
+fun nowFlow(clock: Clock = Clock.System): Flow<Instant> = flow {
+    while (true) {
+        val now = clock.now()
+        emit(now)
+        delay(60_000 - now.toEpochMilliseconds() % 60_000)
+    }
+}
