@@ -1,0 +1,351 @@
+# Design: El rediseño visual
+
+- **Spec**: [spec.md](spec.md) — aprobada
+- **Tareas**: [tasks.md](tasks.md)
+- **Rama**: `feature/redesign`, que sale de `main` con el #65.
+- **Referencia visual**: el lienzo https://claude.ai/artifact/ArCAPHMnTC35uq6kszz3xB. Sus tokens y la
+  medida de cada componente están en `project/tokens.css`.
+
+## Contexto
+
+La app es Material 3 de serie y parece una plantilla. Las fases 1 a 3 de la consultoría dejaron el
+diseño cerrado en el lienzo: la dirección «Señal», con el avatar de quien aparcó dentro del pin y
+radios suaves. Esta spec lo lleva a Compose en Android e iOS, sin tocar datos.
+
+Ya decidido con Alberto:
+- **un PR al final**, con un commit por fase según él las confirme;
+- **la versión pasa a 2.0.0**, con `versionCode` 8.
+
+Lo que dijo la exploración:
+- **El tema** son 674 líneas generadas por Material Theme Builder: `Color.kt` tiene seis esquemas, de
+  los que solo se usan dos; `Type.kt` usa la fuente del sistema. Hay `ExtraColors` como precedente de
+  colores propios en un `CompositionLocal`. En `presentation` **solo hay 22 colores escritos a mano**,
+  y están en `IncidentUi.kt` y `VehicleAttributeUi.kt`: casi todo pasa ya por el tema.
+- **Los pines no son iguales en las dos plataformas:**
+  - en Android se dibujan en `VehiclePin.kt` (`androidMain`, un `Canvas` dentro de `MarkerComposable`);
+  - en iOS, Swift usa `GMSMarker.markerImage(with:)` y `markerImageAtPlace`, dentro de
+    `iosMapUpdateMarkers` en `iOSApp.swift`.
+- **El estilo del mapa**: solo hay uno oscuro, `darkMapStyleJson` en `MapStyle.kt`; en claro sale el de
+  Google tal cual.
+- **El aparcamiento se confirma con un `Snackbar`** de «Deshacer», que sale de
+  `HomeUiState.locationUpdateSuccessData`.
+- **El detalle** es un `Column` con seis secciones seguidas: dónde está, incidencias, vencimientos,
+  mantenimiento, datos y miembros. «Ver todo» abre `MaintenanceHistory`, otro destino.
+- **El acceso**: `RootNavigation` arranca en `Splash` y va a `Login`; el cierre de sesión
+  (`goToLogin`) también va a `Login`.
+- **Las preferencias** están en el DataStore, con `DataStoreSettingsRepository` y la clave
+  `theme_mode`.
+- **Quién aparcó** está en `ParkedBy(uid, name, email)`. Los miembros son `memberIds`, el mismo array en
+  todos los móviles.
+- **Android admite desde la API 24**, así que el icono adaptable no basta: hacen falta también los PNG
+  en `mipmap-*`. iOS tiene un único `appstore.png` de 1024 y un `AdaptiveLogo` para la pantalla de
+  arranque.
+- **`AppleSignInButton` ya se muestra en iOS**, aunque el inicio con Apple no está activado.
+
+## Las preguntas abiertas de la spec
+
+1. **Un PR:** ya decidido.
+2. **Material 3 debajo, y lo que falte en un tema propio.**
+   - `AparKTheme` sigue siendo la entrada. Vuelca los tokens en el `ColorScheme`, la `Typography` y
+     las `Shapes` de Material, y además da `LocalAparkColors`, `LocalAparkType`, `LocalAparkSpacing` y
+     `LocalAparkElevation`, que se leen con `AparkTheme.colors`, `.type` y demás.
+   - **El reparto de colores en Material:**
+
+     | Material | Token |
+     |----------|-------|
+     | `primary` | `action`, el negro |
+     | `secondary` | `brand` |
+     | `tertiary` | `warn` |
+     | `error` | `danger` |
+     | `background` | `bg-base` |
+     | `surface` | `bg-surface` |
+     | `surfaceContainer*` y `surfaceVariant` | `bg-subtle` |
+     | `onSurfaceVariant` | `text-secondary` |
+     | `outline` | `border-strong` |
+     | `outlineVariant` | `border-subtle` |
+
+     Así lo que es de Material —hojas, diálogos, selectores de fecha y hora, accesibilidad— cambia de
+     aspecto solo.
+   - **`ExtraColors` desaparece** y su `success` pasa a `brand`.
+   - **Componentes propios solo donde Material no da la forma**, todos en `presentation/components`:
+     - los botones;
+     - el chip;
+     - el avatar;
+     - la matrícula;
+     - los mosaicos;
+     - el selector de secciones;
+     - la fila;
+     - el campo;
+     - la hoja;
+     - el botón redondo;
+     - el logo;
+     - el pin.
+3. **El color de cada persona sale de su posición en `memberIds`.**
+   - Hay 4 colores, que se repiten a partir del quinto miembro.
+   - Si quien aparcó ya no es miembro, va en gris.
+   - Es el mismo en todos los móviles, porque el array es el mismo, y no coinciden dos hasta el
+     quinto. Si alguien sale, los de detrás cambian de color: se acepta, porque pasa poco y no confunde.
+   - Va en funciones puras, en `domain/model/Person.kt`:
+     - `personSlot(uid, memberIds): Int?`;
+     - `initialOf(name, email): String`, con la primera letra del nombre, o si no del email, en
+       mayúscula, y «?» si no hay ninguna.
+4. **Que ya se vio el carrusel** se guarda en el DataStore con la clave `welcome_seen`, en
+   `SettingsRepository`, junto al tema.
+5. **Los tokens se copian a mano**, una vez, a `ui/theme/Tokens.kt`. Son unos 70 valores, y un generador
+   sería más código que ellos. `tokens.css` queda como la referencia, y un test de contraste protege
+   los pares de texto y fondo.
+6. **El pin se dibuja en Kotlin común, también para iOS.**
+   - `drawVehiclePin(spec, textMeasurer, painters)` es una función sobre `DrawScope`, en `commonMain`.
+   - **En Android** la llama un `Canvas` dentro de `MarkerComposable`, como hoy.
+   - **En iOS**, `AparKMap.ios.kt` la pinta sobre un `ImageBitmap`
+     (`CanvasDrawScope`), la convierte a PNG con Skia y crea el `UIImage` con la escala de la pantalla.
+     El marcador que recibe Swift trae ese `icon`.
+   - Swift pierde `markerImageAtPlace` y el `markerImage` de Google. `isOnMarker` pasa a usar el
+     tamaño de la imagen, e `isOnPin` el de las constantes nuevas.
+   - **Así es idéntico por construcción**: es el criterio 9.
+7. **Las fuentes van dentro de la app,** en `composeResources/font/`:
+   - Archivo 400, 500, 600, 700 y 800, estáticas;
+   - Inter 700, para la matrícula.
+
+   Las dos tienen licencia OFL y se bajan del repositorio oficial de Google Fonts. **Antes de bajarlas
+   te pediré permiso, con los nombres y el tamaño.**
+8. **2.0.0:** ya decidido. Se cambia a la vez en `gradle/libs.versions.toml` y en
+   `iosApp/Configuration/Config.xcconfig`.
+
+## Otras decisiones
+
+- **Los iconos son los Material Outlined**, que ya están en el proyecto (`materialIconsExtended`): son de
+  línea, como los del lienzo. No se añade ninguna librería.
+- **La chapita de la tarjeta del mapa pasa a «N pendientes»** (en ámbar), en lugar de un icono por tipo
+  de incidencia (spec 022).
+  - Suma las incidencias abiertas y los vencimientos que avisan, como la chapita de la pestaña.
+  - Lo calcula la misma función que ya usan *Vehículos* y la chapita (`pendingOf`), sobre los mismos
+    listeners, que Firestore comparte.
+  - Al tocarla se abre el detalle en «Estado».
+- **«Aparcado aquí»** es un estado de la tarjeta, no un aviso:
+  - **Lo activa** el mismo `locationUpdateSuccessData` que hoy abre el `Snackbar`.
+  - **Se cierra** al tocar «Deshacer», al cambiar de vehículo en el carrusel, al salir de la pestaña o
+    a los 15 segundos.
+  - **«Hora de fin»** abre `RegulatedParkingSheet`.
+  - **Los errores** siguen saliendo en un `Snackbar`, ya con el diseño nuevo.
+- **El mini mapa del detalle** es `expect fun MiniMap(location, pin)`, sin gestos y con el estilo
+  apagado:
+  - en Android, `GoogleMap` en *lite mode*, que es una imagen fija y no cuesta nada;
+  - en iOS, un `GMSMapView` pequeño sin delegado y sin gestos. Es independiente de los otros dos, y no
+    comparte referencia ni delegado, como pide `AGENTS.md`.
+- **El historial de mantenimiento entra en la sección «Historial»** del detalle, agrupado por año.
+  El destino `MaintenanceHistory` desaparece, y con él `MaintenanceHistoryScreen` como pantalla; su
+  lista se reutiliza.
+- **La ubicación propia** sigue siendo el punto azul del SDK: no se puede reestilizar en iOS sin
+  dibujarla a mano, y no aporta.
+- **El botón de Apple** solo se compone si `appleSignInEnabled` es `true`, una constante en `iosMain`
+  que hoy vale `false` y remite a la spec 012. Hoy se ve pero no funciona.
+- **El botón de Google** sigue las normas de marca de Google: su logo (`ic_google_24.svg`), el texto
+  «Continuar con Google», su contorno y su altura. Comparte la forma con el de Apple.
+
+## Fase 1 — Fundamentos y marca
+
+**El tema, en `ui/theme/`:**
+- **`Tokens.kt`**:
+  - las paletas clara y oscura de `tokens.css`;
+  - las 7 medidas de radio;
+  - el espaciado;
+  - las 5 sombras, como elevación y alfa.
+- **`AparkColors`**:
+  - todos los tokens;
+  - `person(slot)` y `personNeutral`.
+- **`Type.kt`**:
+  - `FontFamily` de Archivo con `Font(Res.font.…)`, que es `@Composable`, así que la tipografía se
+    construye dentro de `AparKTheme`;
+  - los 12 estilos del lienzo, repartidos en la `Typography` de Material;
+  - `AparkType` para los que Material no tiene, como la matrícula o la etiqueta.
+- **`Shapes.kt`**: `extraSmall` 8, `small` 12, `medium` 14, `large` 20, `extraLarge` 32; y
+  `AparkRadius`, con button 18 y media 26.
+- **`Theme.kt`**:
+  - solo dos esquemas;
+  - el mismo `LocalIsDarkTheme`.
+- **Se borran** `Color.kt` y `ExtraColors.kt`.
+
+**Los componentes, en `presentation/components/`:**
+- **`AparkButton`**:
+  - variantes Primary, Brand, Tonal, Outline, Danger y Ghost;
+  - 52 dp de alto y radio 18; la versión pequeña, 40 dp;
+  - una opción de ancho completo.
+
+  Sustituye a `StandardAparKButton` y a `StandardAparKTextButton`.
+- **`RoundIconButton`**: el botón redondo de 40 dp.
+- **`AparkChip`**: neutro, brand, warn, danger y seleccionable.
+- **`PersonAvatar`**, en 20, 24, 32 y 44.
+- **`Plate`**.
+- **`Tile`** y `TileRow`.
+- **`SegmentedControl`**.
+- **`AparkRow`** y `RowGroup`.
+- **`AparkSheet`**, que envuelve `ModalBottomSheet` con radio 32 y su asa.
+- **El estilo del campo**, que aplican `DraftTextField`, `PasswordField` y `DateField`:
+  - la etiqueta encima;
+  - fondo `bg-subtle`;
+  - el foco, en `brand`.
+- **El `Snackbar`**: oscuro, con la acción en `snack-action`.
+- **`AparkBottomNavigationBar`**, reestilizada. Las chapitas y su accesibilidad, como hoy.
+
+**La marca:**
+- **`AparkMark(size)`**:
+  - la K como tres trazos redondeados, viewBox 44×62 y trazo 14;
+  - sobre el cuadrado azul;
+  - con el filete blanco a 6,5 % del borde y 3,4 % de grosor.
+- **`AparkWordmark`**: «Apar» en Archivo 800, más la K.
+- **`tools/brand/`**:
+  - `apark-mark.svg` y `apark-icon.svg`, como fuente de la marca;
+  - `render-icons.swift`, que con AppKit genera los PNG de `mipmap-*` (48 a 192), el `appstore.png` de
+    1024 de iOS y el `AdaptiveLogo` en @1x, @2x y @3x. No tiene dependencias, y se vuelve a ejecutar
+    si cambia la marca.
+- **Android**:
+  - `ic_launcher_foreground.xml`, en vector: la K y el filete dentro de la zona segura de 66 dp;
+  - el fondo, azul;
+  - una capa `<monochrome>` para los iconos con tema de Android 13;
+  - `splash_logo.xml` redibujado, de 288 dp con la marca dentro del círculo de 192 (spec 018).
+- **iOS**: `appstore.png` a sangre, porque iOS recorta las esquinas, y `AdaptiveLogo` para
+  `Launch Screen.storyboard`.
+
+**La versión**: 2.0.0, con `versionCode` 8.
+
+Al terminar esta fase, todo lo que es de Material ya tiene el aspecto nuevo.
+
+## Fase 2 — Mapa y aparcar
+
+- **`MapStyle.kt`**:
+  - un `lightMapStyleJson` apagado, con los colores `map-*` y los puntos de interés apagados;
+  - el oscuro, alineado con los tokens.
+
+  Android pone siempre `mapStyleOptions`, y Swift siempre llama a `applyMapStyle`, sin quitar
+  `overrideUserInterfaceStyle`.
+- **`domain/model/Person.kt`**, con sus tests.
+- **El pin en común**, en `presentation/components/VehiclePin.kt`, que pasa de `androidMain` a
+  `commonMain`:
+  - **seleccionado**: cabeza de 50 con radio 19, azul, un anillo de superficie de 3 y el icono del tipo,
+    que sale de `VehicleAttributeUi`; el avatar de 20 abajo a la derecha, la punta y la sombra en
+    elipse; y la etiqueta con el nombre encima;
+  - **los demás**: 34 con radio 13, superficie y borde;
+  - **en la ubicación predeterminada**: superficie con anillo azul y la casa.
+
+  En iOS, `AparKMap.ios.kt` genera la imagen como se explica arriba, y `iOSApp.swift` asigna
+  `marker.icon` y `groundAnchor (0.5, 1)`.
+- **`VehicleCard`, en `HomeScreen`**:
+  - el nombre y «1 de 3»;
+  - `ShortParkedText` con el avatar;
+  - los chips de regulado y de «N pendientes»;
+  - «Aparcar aquí» en Primary y la ubicación predeterminada en Tonal;
+  - el estado «Aparcado aquí» descrito arriba.
+
+  `CardMinHeight` se vuelve a medir, contando 52 por cada botón.
+- **El logo flotante arriba a la izquierda del mapa**, que es solo decorativo (no se enfoca).
+- **`DefaultPlaceScreen` y `PlacePickerMap`**: el pin central es el nuevo de la casa.
+- **`ParkingAlarmActivity`**, que ya es Compose:
+  - envuelta en `AparKTheme`;
+  - fondo azul, la hora grande y el chip de quién aparcó;
+  - «Detener» en blanco y «Posponer 5 min» translúcido.
+
+## Fase 3 — Vehículos y detalle
+
+- **`VehiclesScreen`**: las filas con el avatar de quien aparcó, la matrícula y su estado.
+- **`PendingSection`**:
+  - agrupa con `groupPending(items): List<PendingGroup>`, una función pura con su test;
+  - la cabecera dice el vehículo y cuántas cosas tiene;
+  - debajo van las tres más urgentes: los vencimientos por fecha, y luego las incidencias;
+  - «Ver todo» abre el detalle;
+  - el truco de `requestScrollToItem(0)` se mantiene.
+- **`VehicleDetailScreen`**:
+  - **el resumen**: `MiniMap`, el nombre, la matrícula, `ParkedText` con el avatar, y mosaicos de
+    pendientes, regulado y kilómetros;
+  - **`SegmentedControl`**, con la sección guardada en `rememberSaveable`. El ViewModel no cambia;
+  - **Estado**: dónde está —ubicación predeterminada y regulado—, las incidencias y los vencimientos;
+  - **Historial**: la lista por años de `MaintenanceHistoryScreen`, más «Añadir»;
+  - **Datos**: `DataSection`;
+  - **Miembros**: `MembersSection`, invitar, y al final salir o borrar el vehículo.
+- **Fuera**: el destino `MaintenanceHistory`, su entrada en `TabShell` y la llamada `onOpenMaintenance`.
+
+## Fase 4 — Hojas, formularios y cuenta
+
+- **Todas las hojas pasan a `AparkSheet`**, con los componentes nuevos: incidencia, vencimiento,
+  intervención, regulado, invitar y cualquier otra hoja de mantenimiento o de vencimiento.
+- **Los diálogos**: `AparKConfirmDialog` y `InviteDialog`.
+- **Los formularios**: `VehicleForm`, que es compartido, `AddVehicleScreen` (crear y unirme) y
+  `EditVehicleScreen`.
+- **La cuenta**: `AccountScreen`, `ChangeEmail`, `ChangePassword` y `DeleteAccount`.
+- Es sobre todo cambiar componentes; los ViewModels no se tocan.
+
+## Fase 5 — Bienvenida y acceso
+
+- **Destinos nuevos en `Destiny.kt`**: `Welcome` y `Entry`.
+- **`SplashScreen`**: sin sesión, va a `Welcome` si `welcome_seen` es `false`, y a `Entry` en otro caso.
+- **`goToLogin`** pasa a ser `goToEntry`.
+- **`WelcomeScreen`**:
+  - un `HorizontalPager` de 3 páginas;
+  - las escenas se componen con el pin, las tarjetas y las filas del sistema, no son imágenes;
+  - «Saltar», «Siguiente» y «Empezar»;
+  - al salir guarda `welcome_seen`.
+- **`EntryScreen`**: el logo y el logotipo sobre azul, con las líneas del mapa al 9 %, «Crear cuenta» y
+  «Ya tengo cuenta».
+- **`LoginScreen` y `RegisterScreen`**:
+  - la flecha atrás vuelve a `Entry`;
+  - arriba los botones sociales, luego «o con tu email» y el formulario.
+- **`EmailVerificationScreen` y `ResetPasswordScreen`**, con el diseño nuevo.
+- **Los textos nuevos**, en `values`, `values-en` y `values-fr`, sin escapar apóstrofos.
+
+## Documentación (al final)
+
+- **La spec**: `design.md` (este plan) y `tasks.md`.
+- **`AGENTS.md`**:
+  - **reescribir los avisos que quedan obsoletos:**
+    - «Every Android vehicle pin is a `MarkerComposable`…»;
+    - el pin de iOS en Swift;
+    - «iOS map follows the system appearance…»;
+  - **añadir:**
+    - los tokens y `AparkTheme`;
+    - los componentes del sistema;
+    - el pin común convertido en `UIImage`;
+    - el color de persona;
+    - `welcome_seen`;
+    - `tools/brand`;
+  - **actualizar** la tabla de paquetes.
+- **`NAVIGATION.md`**: `Welcome` y `Entry`, y `MaintenanceHistory` fuera.
+- **`CHANGELOG.md`**: la sección 2.0.0.
+- **`ROADMAP.md`**: el rediseño, hecho.
+
+## Commits (en `feature/redesign`)
+
+1. `docs:` la spec, `design.md` y `tasks.md`.
+2. `feat:` **Fase 1.** Antes de commitearla, los tests de contraste y de persona los compruebo yo; **lo
+   visual, Alberto**.
+3. `feat:` **Fase 2**, después de que Alberto la pruebe.
+4. `feat:` **Fase 3**, igual.
+5. `feat:` **Fase 4**, igual.
+6. `feat:` **Fase 5**, igual.
+7. `docs:` el cierre. Después, **un único PR** a `main`, con squash.
+
+## Verificación
+
+**Lo que compruebo yo, en cada fase:**
+- `testDebugUnitTest` y `compileTestKotlinIosSimulatorArm64`, con tests nuevos en `commonTest`:
+  - **el contraste**: cada par de texto y fondo de los tokens, en los dos temas, da al menos 4,5:1, o
+    3:1 si es texto grande;
+  - `personSlot` e `initialOf`;
+  - `groupPending`;
+  - la decisión de arranque: `Welcome` o `Entry`.
+- `assembleDebug`, `compileKotlinIosSimulatorArm64` y `xcodebuild` en Debug.
+- **Capturas en el emulador y en el simulador**, contra el lienzo, en claro y en oscuro.
+  Además:
+  - cambiar el tema en *Cuenta* no mueve nada (spec 023);
+  - TalkBack y VoiceOver leen las chapitas y los botones.
+- **Con los emuladores de Firebase**, poniendo el host solo mientras pruebo:
+  - aparcar con dos usuarios, para ver el color de cada persona en los dos móviles;
+  - el estado «Aparcado aquí» y «Deshacer»;
+  - el carrusel, solo la primera vez;
+  - cerrar sesión lleva a la entrada.
+- **Un `grep` de `Color(0x` en `presentation`**, que no debe encontrar nada (criterio 2).
+
+**Lo que prueba Alberto**, en su Xiaomi y en su iPhone, con la build release:
+- el aspecto general;
+- el icono y el arranque;
+- los pines;
+- la alarma de Android.
