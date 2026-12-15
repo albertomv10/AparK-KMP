@@ -5,7 +5,6 @@ import com.albertomedina.apark.domain.model.OpenIncidents
 import com.albertomedina.apark.domain.model.Vehicle
 import com.albertomedina.apark.domain.model.VehicleReminders
 import com.albertomedina.apark.domain.model.pendingCount
-import com.albertomedina.apark.presentation.incidents.cardIncidents
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -85,34 +84,5 @@ class PendingIncidentsTest {
         )
         assertEquals(3, pendingCount(setOf("furgo", "ibiza", "roto"), open, noReminders, today))
         assertEquals(0, pendingCount(emptySet(), open, noReminders, today))
-    }
-
-    @Test
-    fun `la tarjeta enseña un icono por tipo y los de las más recientes`() {
-        val card = cardIncidents(
-            listOf(
-                open("limpieza-vieja", at = 1, type = "cleaning"),
-                open("gasolina", at = 5, type = "low_fuel"),
-                open("limpieza", at = 4, type = "cleaning"),
-                open("golpe", at = 3, type = "damage"),
-                open("ruido", at = 2, type = "strange_noise")
-            )
-        )
-        assertEquals(listOf("gasolina", "limpieza", "golpe"), card.shown.map { it.id })
-        assertEquals(1, card.more)
-    }
-
-    @Test
-    fun `con tres tipos o menos no sobra ninguno`() {
-        val card = cardIncidents(listOf(open("a", at = 1, type = "cleaning"), open("b", at = 2, type = "cleaning")))
-        assertEquals(listOf("b"), card.shown.map { it.id })
-        assertEquals(0, card.more)
-        assertEquals(0, cardIncidents(emptyList()).more)
-    }
-
-    @Test
-    fun `las personalizadas y los tipos desconocidos comparten icono`() {
-        val card = cardIncidents(listOf(open("silla", at = 2, type = "custom"), open("turbo", at = 1, type = "turbo")))
-        assertEquals(listOf("silla"), card.shown.map { it.id })
     }
 }

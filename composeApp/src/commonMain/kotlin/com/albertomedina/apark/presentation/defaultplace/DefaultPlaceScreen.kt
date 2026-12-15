@@ -1,5 +1,16 @@
 package com.albertomedina.apark.presentation.defaultplace
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import com.albertomedina.apark.presentation.components.AparkButton
+import com.albertomedina.apark.presentation.components.AparkButtonVariant
+import com.albertomedina.apark.presentation.components.AparkFieldDefaults
+import com.albertomedina.apark.presentation.components.VehiclePin
+import com.albertomedina.apark.presentation.components.VehiclePinSpec
+import com.albertomedina.apark.presentation.components.rememberVehiclePinPainter
+import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.ui.theme.AparkRadius
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,46 +103,57 @@ fun DefaultPlaceScreen(
                     }
                     CenterPin()
                     Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-                        tonalElevation = 2.dp,
+                        shape = RoundedCornerShape(AparkRadius.chip),
+                        color = AparKTheme.colors.bgSurface,
+                        contentColor = AparKTheme.colors.textPrimary,
+                        shadowElevation = AparKTheme.elevation.float,
                         modifier = Modifier.align(Alignment.TopCenter).padding(12.dp)
                     ) {
                         Text(
                             stringResource(Res.string.default_place_hint),
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            style = AparKTheme.type.chip,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                         )
                     }
                 }
             }
 
-            Column(
-                Modifier.fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            // El panel de abajo, como una hoja del sistema (spec 031): el nombre, y guardar o quitar.
+            Surface(
+                shape = RoundedCornerShape(topStart = AparkRadius.sheet, topEnd = AparkRadius.sheet),
+                color = AparKTheme.colors.bgSurface,
+                shadowElevation = AparKTheme.elevation.sheet
             ) {
-                val name = state.name ?: defaultName
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { onEvent(DefaultPlaceEvent.NameChanged(it)) },
-                    label = { Text(stringResource(Res.string.default_place_name)) },
-                    singleLine = true,
-                    supportingText = { Text("${name.length} / ${Vehicle.DefaultPlace.NAME_MAX_LENGTH}") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (state.existing != null) {
-                        OutlinedButton(
-                            onClick = { onEvent(DefaultPlaceEvent.RemoveClicked) },
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                Column(
+                    Modifier.fillMaxWidth().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    val name = state.name ?: defaultName
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { onEvent(DefaultPlaceEvent.NameChanged(it)) },
+                        label = { Text(stringResource(Res.string.default_place_name)) },
+                        singleLine = true,
+                        supportingText = { Text("${name.length} / ${Vehicle.DefaultPlace.NAME_MAX_LENGTH}") },
+                        shape = AparkFieldDefaults.shape,
+                        colors = AparkFieldDefaults.colors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (state.existing != null) {
+                            AparkButton(
+                                text = stringResource(Res.string.default_place_remove),
+                                onClick = { onEvent(DefaultPlaceEvent.RemoveClicked) },
+                                variant = AparkButtonVariant.Danger
+                            )
+                        }
+                        AparkButton(
+                            text = stringResource(Res.string.default_place_save),
+                            onClick = { onEvent(DefaultPlaceEvent.SaveClicked(defaultName)) },
+                            enabled = state.center != null,
                             modifier = Modifier.weight(1f)
-                        ) { Text(stringResource(Res.string.default_place_remove)) }
+                        )
                     }
-                    Button(
-                        onClick = { onEvent(DefaultPlaceEvent.SaveClicked(defaultName)) },
-                        enabled = state.center != null,
-                        modifier = Modifier.weight(1f)
-                    ) { Text(stringResource(Res.string.default_place_save)) }
                 }
             }
         }
@@ -139,16 +161,20 @@ fun DefaultPlaceScreen(
 }
 
 /**
- * El marcador fijo del centro. Dibujado aquí, encima del mapa, y no dentro de él: así es el mismo en
- * Android y en iOS. La punta del icono está a 22 de sus 24 unidades, 44 dp de 48, así que se sube 20
- * dp para que la punta, y no el centro del icono, caiga en el centro del mapa.
+ * El marcador fijo del centro: el pin de la ubicación predeterminada, el mismo dibujo que el del mapa
+ * (spec 031). Dibujado aquí, encima del mapa, y no dentro de él: así es el mismo en Android y en iOS.
+ * Se sube lo justo para que su punta, y no su centro, caiga en el centro del mapa.
  */
 @Composable
 private fun CenterPin() {
-    Icon(
-        Icons.Filled.Place,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.size(48.dp).offset(y = (-20).dp)
-    )
+    val painter = rememberVehiclePinPainter()
+    val density = LocalDensity.current
+    val spec = remember {
+        VehiclePinSpec(selected = true, atPlace = true, type = null, label = null, initial = null, personSlot = null)
+    }
+    val geometry = remember(painter, density) { painter.geometry(spec, density) }
+    val lift = with(density) { (geometry.anchor.y * geometry.size.height - geometry.size.height / 2).toDp() }
+    Box(Modifier.offset(y = -lift)) {
+        VehiclePin(spec, painter, geometry)
+    }
 }

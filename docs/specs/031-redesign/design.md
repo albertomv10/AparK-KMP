@@ -268,6 +268,26 @@ Al terminar esta fase, todo lo que es de Material ya tiene el aspecto nuevo.
   - fondo azul, la hora grande y el chip de quién aparcó;
   - «Detener» en blanco y «Posponer 5 min» translúcido.
 
+**Lo que se decidió al implementarla:**
+- **`HomeViewModel` también escucha los vencimientos** (`ObserveVehicleRemindersUseCase`), con
+  `todayFlow`. Para cada vehículo calcula con `pendingCount` lo mismo que la chapita de la pestaña, y lo
+  guarda en `HomeUiState.pendingCounts`.
+- **`cardIncidents` (spec 020) y sus tests desaparecen**, porque la tarjeta ya no pinta un icono por
+  tipo. `IncidentTypeIcon` se queda, porque lo usan las secciones del detalle.
+- **`JustParked` sustituye a `UndoLocationData`.** El aviso de éxito al aparcar se va, y con él el texto
+  `success_location_updated`.
+- **«Deshacer» ya no espera a la escritura**, como no espera aparcar en la ubicación predeterminada.
+  Antes desactivaba los botones hasta que el servidor confirmaba, y sin conexión no confirmaba nunca.
+  Con «Deshacer» a la vista en la tarjeta, se notaba más.
+- **El pin de la ubicación predeterminada** del mapa de elegir es el mismo dibujo, con la punta en el
+  centro.
+- **La alarma de Android** usa los colores fijos de la marca y el tema oscuro, este solo para que los
+  iconos de la barra de estado salgan blancos sobre el azul.
+- **Los mapas no pintan edificios** (`isBuildingsEnabled` en Swift, `isBuildingEnabled` en Android). En
+  iOS los dibuja el SDK sin hacer caso del estilo JSON, y en el centro de una ciudad teñían manzanas
+  enteras de crema en claro y de azul en oscuro. Se apagan en las dos plataformas para que el mapa sea
+  el mismo.
+
 ## Fase 3 — Vehículos y detalle
 
 - **`VehiclesScreen`**: las filas con el avatar de quien aparcó, la matrícula y su estado.

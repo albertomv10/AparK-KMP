@@ -62,6 +62,7 @@ import apark.composeapp.generated.resources.regulated_allow
 import apark.composeapp.generated.resources.regulated_as_alarm
 import apark.composeapp.generated.resources.regulated_as_alarm_hint
 import apark.composeapp.generated.resources.regulated_choose_end
+import apark.composeapp.generated.resources.regulated_end_time
 import apark.composeapp.generated.resources.regulated_ended_today
 import apark.composeapp.generated.resources.regulated_ended_yesterday
 import apark.composeapp.generated.resources.regulated_ends
@@ -91,6 +92,8 @@ import com.albertomedina.apark.domain.model.regulatedStatus
 import com.albertomedina.apark.domain.model.reminderOptions
 import com.albertomedina.apark.domain.reminders.openExactAlarmSettings
 import com.albertomedina.apark.domain.reminders.openFullScreenSettings
+import com.albertomedina.apark.presentation.components.AparkChip
+import com.albertomedina.apark.presentation.components.ChipTone
 import com.albertomedina.apark.presentation.components.rememberNotificationPermission
 import com.albertomedina.apark.utils.OpenAppSettingsHandler
 import com.albertomedina.apark.utils.nowFlow
@@ -341,49 +344,24 @@ fun regulatedLongText(status: RegulatedStatus): String {
 }
 
 /**
- * Lo de la tarjeta del mapa (spec 030): sin hora, un botón con un temporizador; con ella, una píldora
- * con la hora, en rojo si ya terminó. Solo la hora, para ocupar poco: «mañana» y la frase entera los
- * anuncia el lector de pantalla, y están en el detalle. Mide 24 dp, lo que los iconos de incidencias
- * de su misma fila, así que la tarjeta no crece; por eso no reserva los 48 dp de objetivo táctil.
+ * Lo de la tarjeta del mapa (spec 030, con el chip del lienzo desde la 031): sin hora, un chip con
+ * borde, «Hora de fin»; con ella, «Hasta las 9:00», y en rojo si ya terminó.
  */
 @Composable
 fun RegulatedChip(regulatedUntil: Long?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val now by rememberNow()
     val status = regulatedStatus(regulatedUntil, now, TimeZone.currentSystemDefault())
-    val ended = status is RegulatedStatus.Ended
-    val description = status?.let { regulatedLongText(it) } ?: stringResource(Res.string.regulated_set_end)
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        Surface(
-            onClick = onClick,
-            shape = CircleShape,
-            color = when {
-                ended -> MaterialTheme.colorScheme.errorContainer
-                status != null -> MaterialTheme.colorScheme.secondaryContainer
-                else -> Color.Transparent
-            },
-            contentColor = when {
-                ended -> MaterialTheme.colorScheme.onErrorContainer
-                status != null -> MaterialTheme.colorScheme.onSecondaryContainer
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            modifier = modifier.height(24.dp)
-        ) {
-            Row(
-                Modifier.padding(horizontal = if (status == null) 0.dp else 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Outlined.Timer,
-                    contentDescription = description,
-                    modifier = Modifier.size(if (status == null) 22.dp else 16.dp)
-                )
-                if (status != null) {
-                    Spacer(Modifier.width(4.dp))
-                    Text(clockText(status.time), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                }
-            }
-        }
-    }
+    AparkChip(
+        text = status?.let { regulatedLongText(it) } ?: stringResource(Res.string.regulated_end_time),
+        modifier = modifier,
+        tone = when (status) {
+            null -> ChipTone.Outline
+            is RegulatedStatus.Ended -> ChipTone.Danger
+            is RegulatedStatus.Until -> ChipTone.Neutral
+        },
+        icon = Icons.Outlined.Timer,
+        onClick = onClick
+    )
 }
 
 /** La fila de «Dónde está» en el detalle (spec 030), al estilo de la de la ubicación predeterminada. */

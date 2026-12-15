@@ -38,28 +38,33 @@ visual, cuando él lo confirma.
 - [x] `SystemBarsAppearance`: la barra de estado de Android, según el tema de la app.
 - [x] Compila en Android, iOS-Kotlin y Xcode; los tests pasan.
 - [x] Capturas en el emulador y el simulador, en claro y en oscuro.
-- [ ] **Alberto lo prueba** → commit.
+- [x] **Alberto lo prueba** → commit (`e461c60`).
 
 ## Fase 2 — Mapa y aparcar
 
-- [ ] `lightMapStyleJson` y el oscuro con los tokens, aplicados en las dos plataformas.
-- [ ] `domain/model/Person.kt`, con `personSlot` e `initialOf` y sus tests.
-- [ ] El pin, en común (`drawVehiclePin`): seleccionado, los demás y en la ubicación predeterminada.
-- [ ] Android: `MarkerComposable` con el pin común, e `isOnPin` con sus medidas.
-- [ ] iOS:
-  - [ ] el pin como `UIImage` desde Kotlin;
-  - [ ] Swift pierde `markerImageAtPlace`;
-  - [ ] `isOnMarker` usa el tamaño de la imagen.
-- [ ] `VehicleCard`:
-  - [ ] el avatar y los chips de regulado y de «N pendientes», sobre `pendingOf`;
-  - [ ] los botones nuevos;
-  - [ ] `CardMinHeight` medido de nuevo.
-- [ ] «Aparcado aquí» como estado de la tarjeta, con «Deshacer» y «Hora de fin».
-- [ ] El logo decorativo sobre el mapa.
-- [ ] `DefaultPlaceScreen` y el pin central de `PlacePickerMap`.
-- [ ] `ParkingAlarmActivity`, con el diseño nuevo.
-- [ ] Compila, los tests pasan y las capturas están hechas.
-- [ ] **Alberto lo prueba** → commit.
+- [x] `lightMapStyleJson` y el oscuro con los tokens, aplicados en las dos plataformas.
+- [x] `domain/model/Person.kt`, con `personSlot` e `initialOf` y sus tests.
+- [x] El pin, en común (`drawVehiclePin`): seleccionado, los demás y en la ubicación predeterminada.
+- [x] Android: `MarkerComposable` con el pin común, e `isOnPin` con sus medidas.
+- [x] iOS:
+  - [x] el pin como `UIImage` desde Kotlin;
+  - [x] Swift pierde `markerImageAtPlace`;
+  - [x] `isOnMarker` usa el tamaño de la imagen.
+- [x] `VehicleCard`:
+  - [x] el avatar y los chips de regulado y de «N pendientes», sobre `pendingOf`;
+  - [x] los botones nuevos;
+  - [x] `CardMinHeight` medido de nuevo.
+- [x] «Aparcado aquí» como estado de la tarjeta, con «Deshacer» y «Hora de fin».
+- [x] El logo decorativo sobre el mapa.
+- [x] Fuera `cardIncidents` (spec 020) y sus tests: la tarjeta ya no pinta un icono por tipo.
+- [x] Fuera los textos sin uso: `incidents_card_more`, `success_location_updated`, `home_park_here` y
+  `home_park_gps`.
+- [x] `DefaultPlaceScreen` y el pin central de `PlacePickerMap`.
+- [x] `ParkingAlarmActivity`, con el diseño nuevo.
+- [x] Sin edificios en los mapas, en las dos plataformas.
+- [x] «Deshacer» ya no espera a la escritura.
+- [x] Compila, los tests pasan y las capturas están hechas.
+- [x] **Alberto lo prueba** → commit.
 
 ## Fase 3 — Vehículos y detalle
 

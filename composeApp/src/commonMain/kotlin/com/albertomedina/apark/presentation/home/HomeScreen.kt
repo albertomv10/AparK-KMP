@@ -2,9 +2,7 @@ package com.albertomedina.apark.presentation.home
 
 import com.albertomedina.apark.presentation.regulated.RegulatedChip
 import com.albertomedina.apark.presentation.regulated.RegulatedParkingSheet
-import com.albertomedina.apark.presentation.vehicleform.VehicleAvatar
 import com.albertomedina.apark.presentation.navigation.TabShellDefaults
-import com.albertomedina.apark.presentation.vehicleform.hasAvatar
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,9 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
@@ -24,8 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -40,7 +33,6 @@ import kotlinx.coroutines.flow.drop
 import androidx.compose.ui.zIndex
 import apark.composeapp.generated.resources.Res
 import apark.composeapp.generated.resources.*
-import com.albertomedina.apark.domain.model.Incident
 import com.albertomedina.apark.domain.model.Vehicle
 import com.albertomedina.apark.domain.model.parkedAtPlace
 import com.albertomedina.apark.domain.model.VehicleType
@@ -48,14 +40,34 @@ import com.albertomedina.apark.presentation.components.AparKMap
 import com.albertomedina.apark.presentation.components.LocationPermissionHandler
 import com.albertomedina.apark.presentation.components.ShortParkedText
 import com.albertomedina.apark.presentation.components.mapLocation
-import com.albertomedina.apark.presentation.incidents.IncidentTypeIcon
-import com.albertomedina.apark.presentation.incidents.cardIncidents
-import com.albertomedina.apark.presentation.incidents.displayName
 import com.albertomedina.apark.presentation.vehicleform.icon
 import com.albertomedina.apark.utils.OpenAppSettingsHandler
 import com.albertomedina.apark.utils.SnackbarMessage
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import com.albertomedina.apark.domain.model.parkerInitial
+import com.albertomedina.apark.domain.model.parkerSlot
+import com.albertomedina.apark.presentation.components.AparkButton
+import com.albertomedina.apark.presentation.components.AparkButtonVariant
+import com.albertomedina.apark.presentation.components.AparkChip
+import com.albertomedina.apark.presentation.components.AparkMark
+import com.albertomedina.apark.presentation.components.AvatarSize
+import com.albertomedina.apark.presentation.components.ChipTone
+import com.albertomedina.apark.presentation.components.PersonAvatar
+import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.ui.theme.AparkRadius
+import org.jetbrains.compose.resources.pluralStringResource
 
 @Composable
 fun HomeScreen(
@@ -94,7 +106,6 @@ fun HomeScreen(
 
     // Traducción dinámica de mensajes del ViewModel
     val translatedText = when (state.snackbarMessage?.message) {
-        "success_location_updated" -> stringResource(Res.string.success_location_updated)
         "error_location_save" -> stringResource(Res.string.error_location_save)
         "error_gps_permissions" -> stringResource(Res.string.error_gps_permissions)
         "error_undo_failed" -> stringResource(Res.string.error_undo_failed)
@@ -102,28 +113,18 @@ fun HomeScreen(
         else -> state.snackbarMessage?.message
     }
 
-    val undoLabel = stringResource(Res.string.undo)
     val settingsLabel = stringResource(Res.string.open_settings)
 
     LaunchedEffect(state.snackbarMessage) {
         state.snackbarMessage?.let { msg ->
             activeSnackbarMessage = msg
             
-            // El permiso va primero: si llega mientras sigue en pantalla el aviso de «aparcado»,
-            // los datos para deshacer todavía están puestos, y con el orden al revés el aviso de
-            // GPS salía con el botón «Deshacer»... que abría los ajustes.
+            // Aparcar ya no saca aviso: lo dice la tarjeta (spec 031). Aquí quedan los errores, y el del
+            // permiso del GPS, que lleva a los ajustes.
             val result = if (msg.message == "error_gps_permissions") {
                 snackbarHostState.showSnackbar(
                     message = translatedText ?: msg.message,
                     actionLabel = settingsLabel,
-                    withDismissAction = false,
-                    duration = SnackbarDuration.Long
-                )
-            } else if (state.locationUpdateSuccessData != null) {
-                // Si hay datos para deshacer, mostramos el Snackbar con acción
-                snackbarHostState.showSnackbar(
-                    message = translatedText ?: msg.message,
-                    actionLabel = undoLabel,
                     withDismissAction = false,
                     duration = SnackbarDuration.Long
                 )
@@ -133,24 +134,10 @@ fun HomeScreen(
                     withDismissAction = true,
                     duration = SnackbarDuration.Long
                 )
-                SnackbarResult.Dismissed
             }
 
-            if (result == SnackbarResult.ActionPerformed) {
-
-                if (msg.message == "error_gps_permissions"){
-                    viewModel.onEvent(HomeEvent.OpenSettingsClicked)
-                }else{
-                    state.locationUpdateSuccessData?.let { undoData ->
-                        viewModel.onEvent(
-                            HomeEvent.UndoLocationClicked(
-                                undoData.vehicleId,
-                                undoData.previousLocation
-                            )
-                        )
-                    }
-
-                }
+            if (result == SnackbarResult.ActionPerformed && msg.message == "error_gps_permissions") {
+                viewModel.onEvent(HomeEvent.OpenSettingsClicked)
             }
             viewModel.onEvent(HomeEvent.SnackBarDismissed)
         }
@@ -237,6 +224,15 @@ fun HomeScreen(
                 }
             )
 
+            // La marca, arriba a la izquierda (spec 031). Solo decorativa: no se enfoca ni se anuncia.
+            AparkMark(
+                size = 40.dp,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = paddingValues.calculateTopPadding() + 12.dp, start = 20.dp)
+                    .shadow(AparKTheme.elevation.float, RoundedCornerShape(12.dp))
+            )
+
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -248,34 +244,23 @@ fun HomeScreen(
                 // confunda con el de centrar en ti, y del mismo tamaño: los dos se usan con una mano,
                 // a menudo en la calle. Sin aparcar, no hay adónde volver.
                 if (selectedVehicle?.mapLocation != null) {
-                    FloatingActionButton(
-                        onClick = { viewModel.onEvent(HomeEvent.GoToVehicleClicked) },
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.primary
-                    ) {
-                        Icon(
-                            imageVector = VehicleType.fromCode(selectedVehicle.type).icon,
-                            contentDescription = stringResource(Res.string.map_go_to_vehicle)
-                        )
-                    }
+                    MapFab(
+                        icon = VehicleType.fromCode(selectedVehicle.type).icon,
+                        contentDescription = stringResource(Res.string.map_go_to_vehicle),
+                        onClick = { viewModel.onEvent(HomeEvent.GoToVehicleClicked) }
+                    )
                 }
-
-                FloatingActionButton(
+                MapFab(
+                    icon = Icons.Outlined.MyLocation,
+                    contentDescription = stringResource(Res.string.home_center_map),
                     onClick = {
                         if (hasLocationPermission) {
                             viewModel.onEvent(HomeEvent.CenterMapOnUserClicked)
                         } else {
                             viewModel.onEvent(HomeEvent.PermisionsDenied)
                         }
-                    },
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.primary
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MyLocation,
-                        contentDescription = stringResource(Res.string.home_center_map)
-                    )
-                }
+                    }
+                )
             }
 
             SnackbarHost(
@@ -285,67 +270,70 @@ fun HomeScreen(
                     .padding(top = paddingValues.calculateTopPadding())
                     .zIndex(1f)
             ) { snackbarData ->
-                activeSnackbarMessage?.let { customMsg ->
-                    Snackbar(
-                        snackbarData = snackbarData,
-                        containerColor = customMsg.backgroundColor(),
-                        contentColor = customMsg.contentColor(),
-                        actionColor = customMsg.contentColor()
-                    )
-                } ?: Snackbar(snackbarData = snackbarData)
+                val customMsg = activeSnackbarMessage
+                Snackbar(
+                    snackbarData = snackbarData,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    containerColor = customMsg?.backgroundColor() ?: AparKTheme.colors.action,
+                    contentColor = customMsg?.contentColor() ?: AparKTheme.colors.onAction,
+                    actionColor = AparKTheme.colors.snackAction,
+                    dismissActionContentColor = customMsg?.contentColor() ?: AparKTheme.colors.onAction
+                )
             }
 
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.4f))
-                        )
-                    )
-                    .onGloballyPositioned{ coordinates ->
-                        pagerHeight = with(density){coordinates.size.height.toDp() }
+                    .onGloballyPositioned { coordinates ->
+                        pagerHeight = with(density) { coordinates.size.height.toDp() }
                     }
-                    .padding(bottom = paddingValues.calculateBottomPadding() + 24.dp)
+                    .padding(bottom = paddingValues.calculateBottomPadding() + 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    pageSpacing = 8.dp
+                ) { page ->
+                    // getOrNull: while the list shrinks after a delete, the pager can
+                    // briefly render a page index that no longer exists.
+                    val vehicle = state.vehicles.getOrNull(page)
 
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 48.dp),
-                        pageSpacing = 16.dp
-                    ) { page ->
-                        // getOrNull: while the list shrinks after a delete, the pager can
-                        // briefly render a page index that no longer exists.
-                        val vehicle = state.vehicles.getOrNull(page)
-
-                        if (vehicle == null) {
-                            AddVehicleCard(onClick = onNavigateToAddVehicle)
-                        } else {
-                            VehicleCard(
-                                vehicle = vehicle,
-                                incidents = state.openIncidentsOf(vehicle.id),
-                                currentUserId = state.currentUserId,
-                                isLoading = state.isLoading,
-                                isSpecificLoading = state.updatingVehicleId == vehicle.id,
-                                onClick = { onNavigateToDetails(vehicle.id) },
-                                onParkAtPlace = { viewModel.onEvent(HomeEvent.ParkAtPlaceClicked(vehicle.id)) },
-                                onRegulated = { regulatedVehicleId = vehicle.id },
-                                onUpdateLocation = {
-                                    if (hasLocationPermission){
-                                        viewModel.onEvent(HomeEvent.UpdateLocationClicked(vehicle.id))
-                                    }else{
-                                        viewModel.onEvent(HomeEvent.PermisionsDenied)
-                                    }
+                    if (vehicle == null) {
+                        AddVehicleCard(onClick = onNavigateToAddVehicle)
+                    } else {
+                        VehicleCard(
+                            vehicle = vehicle,
+                            position = page + 1,
+                            total = state.vehicles.size,
+                            pendingCount = state.pendingCountOf(vehicle.id),
+                            justParked = state.justParked?.takeIf { it.vehicleId == vehicle.id },
+                            currentUserId = state.currentUserId,
+                            isLoading = state.isLoading,
+                            isSpecificLoading = state.updatingVehicleId == vehicle.id,
+                            onClick = { onNavigateToDetails(vehicle.id) },
+                            onParkAtPlace = { viewModel.onEvent(HomeEvent.ParkAtPlaceClicked(vehicle.id)) },
+                            onRegulated = {
+                                viewModel.onEvent(HomeEvent.JustParkedDismissed)
+                                regulatedVehicleId = vehicle.id
+                            },
+                            onUndo = { previous -> viewModel.onEvent(HomeEvent.UndoLocationClicked(vehicle.id, previous)) },
+                            onUpdateLocation = {
+                                if (hasLocationPermission) {
+                                    viewModel.onEvent(HomeEvent.UpdateLocationClicked(vehicle.id))
+                                } else {
+                                    viewModel.onEvent(HomeEvent.PermisionsDenied)
                                 }
-                            )
-                        }
+                            }
+                        )
                     }
                 }
+                PageDots(count = state.vehicles.size + 1, current = pagerState.currentPage)
             }
-
         }
     }
 
@@ -357,30 +345,60 @@ fun HomeScreen(
 }
 
 /**
- * El alto mínimo de las tarjetas del carrusel (spec 016). Las de vehículo llegan a él por su propio
- * contenido, que es igual en todas —la fila del nombre, la del estado y el botón—, así que todas miden
- * lo mismo y el carrusel no cambia de alto al deslizar. La de «+» lo usa para igualarse con ellas. No
- * es una altura fija: con la letra grande, las tarjetas de vehículo crecen todas a la vez.
- *
- * 16 + 32 (nombre) + 12 + 24 (estado) + 12 + 48 (botón) + 16. La fila del estado mide 24 desde la spec
- * 022, lo que los iconos de las incidencias. El botón dibuja 40, pero ocupa 48: Material 3 le reserva
- * su zona táctil mínima. Antes se contaba con 40, y la tarjeta de «+» se quedaba 8 dp más baja.
+ * El alto mínimo de las tarjetas del carrusel (spec 016, rehecho en la 031), para que todas midan lo
+ * mismo y el carrusel no cambie de alto al deslizar: 20 de margen, el nombre (28) y la frase de quién
+ * aparcó (20) con 4 entre medias, 14, la fila de chips (32, aunque esté vacía), 14, los botones (52) y
+ * 20. No es una altura fija: con la letra grande, las tarjetas crecen todas a la vez.
  */
-private val CardMinHeight = 160.dp
+private val CardMinHeight = 204.dp
+
+private val CardShape = RoundedCornerShape(AparkRadius.media)
 
 /**
- * Lo que hace falta para el día a día, y nada más (spec 016), **una fila para cada cosa** (spec 022):
- * quién es, cómo está —cuándo y quién lo aparcó, y qué le pasa— y aparcarlo. Borrar y ordenar viven en
- * el detalle y en *Vehículos*.
+ * El contenedor de las tarjetas del carrusel: la superficie, el radio del lienzo y su sombra. El toque
+ * va dentro de la superficie, que ya recorta a su forma: recortar por fuera se llevaba la sombra.
+ */
+@Composable
+private fun CarouselCard(
+    onClick: () -> Unit,
+    onClickLabel: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().heightIn(min = CardMinHeight),
+        shape = CardShape,
+        color = AparKTheme.colors.bgSurface,
+        contentColor = AparKTheme.colors.textPrimary,
+        shadowElevation = AparKTheme.elevation.card
+    ) {
+        Column(
+            modifier = Modifier
+                .heightIn(min = CardMinHeight)
+                // La etiqueta es lo que anuncia el lector de pantalla al llegar a la tarjeta.
+                .clickable(onClickLabel = onClickLabel, onClick = onClick)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+            content = content
+        )
+    }
+}
+
+/**
+ * La tarjeta de un vehículo (spec 016, 022 y 031): quién es y quién lo aparcó, lo que tiene pendiente,
+ * y aparcarlo. Toda la tarjeta abre el detalle, y el lector de pantalla lo anuncia.
  *
- * Sin flecha: toda la tarjeta abre el detalle, y el lector de pantalla lo anuncia. Le quitaba al nombre
- * el sitio que necesitaba.
+ * Justo después de aparcar ([justParked]), la misma tarjeta pasa a «Aparcado aquí», con «Deshacer» y
+ * «Hora de fin», en lugar de un aviso aparte.
  */
 @Composable
 fun VehicleCard(
     vehicle: Vehicle,
-    /** Sus incidencias abiertas (spec 020): un icono por tipo, en la fila del estado (spec 022). */
-    incidents: List<Incident>,
+    /** Su posición en el carrusel, desde 1, y cuántos vehículos hay: «1 de 3». */
+    position: Int,
+    total: Int,
+    /** Sus incidencias abiertas y los vencimientos que avisan (spec 031). */
+    pendingCount: Int,
+    justParked: JustParked?,
     currentUserId: String?,
     /** Hay una operación en marcha, de este vehículo o de otro: aparcar queda deshabilitado. */
     isLoading: Boolean,
@@ -391,183 +409,249 @@ fun VehicleCard(
     onParkAtPlace: () -> Unit,
     /** Poner, cambiar o quitar la hora de fin del aparcamiento regulado (spec 030). */
     onRegulated: () -> Unit,
+    onUndo: (previous: Vehicle.LocationModel) -> Unit,
     onUpdateLocation: () -> Unit
 ) {
-    val shape = CardDefaults.shape
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = CardMinHeight)
-            .clip(shape)
-            // La etiqueta es lo que anuncia el lector de pantalla al llegar a la tarjeta.
-            .clickable(onClickLabel = stringResource(Res.string.vehicle_card_open_details), onClick = onClick),
-        shape = shape,
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Quién es: el avatar y el nombre, solos, para que el nombre se vea entero. Mide al menos lo
-            // que el avatar, para que con avatar y sin él las tarjetas midan igual.
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (vehicle.hasAvatar) {
-                    VehicleAvatar(vehicle, size = 32.dp)
-                    Spacer(Modifier.width(10.dp))
-                }
-                Text(
-                    text = vehicle.name,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // Cómo está: cuándo y quién, y lo que tiene pendiente. Si no cabe, se corta la frase, nunca
-            // los iconos. Mide al menos lo que ellos, así que con iconos y sin ellos mide lo mismo.
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ShortParkedText(
-                    location = vehicle.lastLocation,
-                    currentUserId = currentUserId,
-                    placeName = vehicle.parkedAtPlace?.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
-                // La hora de fin del aparcamiento regulado (spec 030), solo con el vehículo aparcado.
-                // En esta fila y no en la del nombre, que tiene que verse entero; mide lo que los
-                // iconos, así que la tarjeta no crece. Lo que cede sitio es la frase, como con ellos.
-                if ((vehicle.lastLocation?.timestamp ?: 0L) != 0L) {
-                    Spacer(Modifier.width(8.dp))
-                    RegulatedChip(vehicle.lastLocation?.regulatedUntil, onClick = onRegulated)
-                }
-                if (incidents.isNotEmpty()) {
-                    Spacer(Modifier.width(8.dp))
-                    IncidentIcons(incidents)
-                }
-            }
-
-            // Mientras aparca, el indicador va dentro del botón: cambiar el botón por un indicador
-            // suelto cambiaba el alto de la tarjeta.
-            val place = vehicle.defaultPlace
-            if (place == null) {
-                Button(
-                    onClick = onUpdateLocation,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isLoading
-                ) {
-                    if (isLoading && isSpecificLoading) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    } else {
-                        Text(stringResource(Res.string.home_park_here))
-                    }
-                }
-            } else {
-                // Con ubicación predeterminada (spec 024), dos botones del mismo tamaño, nombrados por
-                // el sitio: «Aquí», con el GPS, y el de la ubicación, sin él. La fila mide lo que uno.
-                val hereDescription = stringResource(Res.string.home_park_gps_description)
-                val placeDescription = stringResource(Res.string.home_park_at_place_description, place.name)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = onUpdateLocation,
-                        modifier = Modifier.weight(1f).semantics { contentDescription = hereDescription },
-                        enabled = !isLoading
-                    ) {
-                        if (isLoading && isSpecificLoading) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(Res.string.home_park_gps), maxLines = 1)
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = onParkAtPlace,
-                        modifier = Modifier.weight(1f).semantics { contentDescription = placeDescription },
-                        enabled = !isLoading
-                    ) {
-                        Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(place.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Lo que tiene pendiente un vehículo, en su tarjeta (spec 020): un icono por tipo, como mucho tres, y
- * «+N» con los tipos que no caben. Iconos y no un número, porque «⛽» dice qué le pasa sin abrir nada.
- * Para el lector de pantalla es una sola frase: «Poco combustible, Pinchazo y 2 más».
- */
-@Composable
-private fun IncidentIcons(incidents: List<Incident>, modifier: Modifier = Modifier) {
-    val card = cardIncidents(incidents)
-    val names = card.shown.map { it.displayName() }.joinToString(", ")
-    val description = if (card.more > 0) stringResource(Res.string.incidents_card_more, names, card.more) else names
-    Row(
-        modifier = modifier.clearAndSetSemantics { contentDescription = description },
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        card.shown.forEach { IncidentTypeIcon(it.kind, size = 24.dp, iconSize = 16.dp) }
-        if (card.more > 0) {
-            Text(
-                "+${card.more}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 2.dp)
+    CarouselCard(onClick = onClick, onClickLabel = stringResource(Res.string.vehicle_card_open_details)) {
+        if (justParked != null) {
+            JustParkedContent(vehicle, justParked, onRegulated, onUndo)
+        } else {
+            VehicleContent(
+                vehicle, position, total, pendingCount, currentUserId, isLoading, isSpecificLoading,
+                onClick, onParkAtPlace, onRegulated, onUpdateLocation
             )
         }
     }
 }
 
 @Composable
+private fun VehicleContent(
+    vehicle: Vehicle,
+    position: Int,
+    total: Int,
+    pendingCount: Int,
+    currentUserId: String?,
+    isLoading: Boolean,
+    isSpecificLoading: Boolean,
+    onOpenDetail: () -> Unit,
+    onParkAtPlace: () -> Unit,
+    onRegulated: () -> Unit,
+    onUpdateLocation: () -> Unit
+) {
+    val colors = AparKTheme.colors
+    // Quién es y quién lo aparcó, con su inicial en su color. «1 de 3» a la derecha, discreto.
+    Row(verticalAlignment = Alignment.Top) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = vehicle.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = AparKTheme.type.titleM
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                vehicle.parkerInitial?.let { initial ->
+                    PersonAvatar(initial, colors.person(vehicle.parkerSlot), size = AvatarSize.XS)
+                    Spacer(Modifier.width(6.dp))
+                }
+                ShortParkedText(
+                    location = vehicle.lastLocation,
+                    currentUserId = currentUserId,
+                    placeName = vehicle.parkedAtPlace?.name,
+                    style = AparKTheme.type.bodyS,
+                    color = colors.textSecondary,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            stringResource(Res.string.home_page_of, position, total),
+            style = AparKTheme.type.micro,
+            color = colors.textTertiary,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+    }
+
+    // Lo que hay que saber de él: hasta cuándo puede estar ahí y lo que tiene pendiente. La fila mide
+    // lo mismo con chips y sin ellos, para que todas las tarjetas midan igual.
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if ((vehicle.lastLocation?.timestamp ?: 0L) != 0L) {
+            RegulatedChip(vehicle.lastLocation?.regulatedUntil, onClick = onRegulated)
+        }
+        if (pendingCount > 0) {
+            AparkChip(
+                text = pluralStringResource(Res.plurals.home_pending, pendingCount, pendingCount),
+                tone = ChipTone.Warn,
+                icon = Icons.Outlined.ErrorOutline,
+                onClick = onOpenDetail
+            )
+        }
+    }
+
+    // Aparcar: con el GPS, y en su ubicación predeterminada si la tiene (spec 024). Mientras aparca, el
+    // indicador va dentro del botón, para que la tarjeta no cambie de alto.
+    val place = vehicle.defaultPlace
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val hereLabel = stringResource(Res.string.home_park_gps_description)
+        AparkButton(
+            onClick = onUpdateLocation,
+            modifier = Modifier.weight(1f),
+            enabled = !isLoading
+        ) {
+            if (isLoading && isSpecificLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = LocalContentColor.current
+                )
+            } else {
+                Icon(Icons.Outlined.MyLocation, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(hereLabel, maxLines = 1)
+            }
+        }
+        if (place != null) {
+            val placeDescription = stringResource(Res.string.home_park_at_place_description, place.name)
+            AparkButton(
+                text = place.name,
+                onClick = onParkAtPlace,
+                modifier = Modifier
+                    .widthIn(max = 160.dp)
+                    .semantics { contentDescription = placeDescription },
+                variant = AparkButtonVariant.Tonal,
+                icon = Icons.Outlined.Home,
+                enabled = !isLoading
+            )
+        }
+    }
+}
+
+/**
+ * «Aparcado aquí» (spec 031): la confirmación de aparcar, en la propia tarjeta. Se anuncia sola al
+ * aparecer, como lo hacía el aviso al que sustituye.
+ */
+@Composable
+private fun JustParkedContent(
+    vehicle: Vehicle,
+    justParked: JustParked,
+    onRegulated: () -> Unit,
+    onUndo: (previous: Vehicle.LocationModel) -> Unit
+) {
+    val colors = AparKTheme.colors
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).background(colors.brandFill),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Outlined.Check, contentDescription = null, tint = colors.onBrand, modifier = Modifier.size(24.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(Res.string.home_parked_title), style = AparKTheme.type.titleM)
+            Text(
+                stringResource(Res.string.home_parked_subtitle, vehicle.name),
+                style = AparKTheme.type.bodyS,
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        justParked.undo?.let { previous ->
+            AparkButton(
+                text = stringResource(Res.string.undo),
+                onClick = { onUndo(previous) },
+                modifier = Modifier.weight(1f),
+                variant = AparkButtonVariant.Outline,
+                icon = Icons.AutoMirrored.Outlined.Undo
+            )
+        }
+        AparkButton(
+            text = stringResource(Res.string.regulated_end_time),
+            onClick = onRegulated,
+            modifier = Modifier.weight(1f),
+            variant = AparkButtonVariant.Tonal,
+            icon = Icons.Outlined.Timer
+        )
+    }
+}
+
+@Composable
 fun AddVehicleCard(onClick: () -> Unit) {
-    Card(
+    val colors = AparKTheme.colors
+    Surface(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = CardMinHeight),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
-        ),
-        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+        modifier = Modifier.fillMaxWidth().heightIn(min = CardMinHeight),
+        shape = CardShape,
+        color = colors.bgSurface,
+        contentColor = colors.textPrimary,
+        border = BorderStroke(1.5.dp, colors.borderStrong),
+        shadowElevation = AparKTheme.elevation.card
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().heightIn(min = CardMinHeight).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = CardMinHeight).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(48.dp)
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(colors.brandSoft),
+                contentAlignment = Alignment.Center
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = colors.brand, modifier = Modifier.size(26.dp))
             }
-            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(Res.string.home_add_vehicle),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = AparKTheme.type.bodyStrong,
                 textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+/** Los botones redondos sobre el mapa: 44 dp, la superficie y la sombra de lo que flota. */
+@Composable
+private fun MapFab(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(48.dp).padding(2.dp),
+        shape = CircleShape,
+        color = AparKTheme.colors.bgSurface,
+        contentColor = AparKTheme.colors.textPrimary,
+        shadowElevation = AparKTheme.elevation.float
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+/**
+ * Por qué página va el carrusel: la actual, alargada. Es solo para la vista; el lector de pantalla ya
+ * oye «1 de 3» en la tarjeta.
+ */
+@Composable
+private fun PageDots(count: Int, current: Int) {
+    val colors = AparKTheme.colors
+    Row(
+        modifier = Modifier.clearAndSetSemantics { },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        repeat(count) { index ->
+            val active = index == current
+            Box(
+                Modifier
+                    .size(width = if (active) 18.dp else 6.dp, height = 6.dp)
+                    .clip(CircleShape)
+                    .background(if (active) colors.action else colors.textTertiary)
             )
         }
     }

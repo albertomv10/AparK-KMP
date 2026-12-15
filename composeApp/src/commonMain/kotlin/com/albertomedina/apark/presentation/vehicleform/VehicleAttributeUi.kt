@@ -6,11 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AirportShuttle
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Garage
-import androidx.compose.material.icons.filled.RvHookup
-import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -19,6 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.TwoWheeler
+import androidx.compose.material.icons.outlined.AirportShuttle
+import androidx.compose.material.icons.outlined.RvHookup
+import androidx.compose.material.icons.outlined.Garage
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,11 +49,11 @@ val VehicleType.label: StringResource
 
 val VehicleType?.icon: ImageVector
     get() = when (this) {
-        VehicleType.CAR -> Icons.Filled.DirectionsCar
-        VehicleType.MOTORCYCLE -> Icons.Filled.TwoWheeler
-        VehicleType.VAN -> Icons.Filled.AirportShuttle
-        VehicleType.MOTORHOME -> Icons.Filled.RvHookup
-        VehicleType.OTHER, null -> Icons.Filled.Garage
+        VehicleType.CAR -> Icons.Outlined.DirectionsCar
+        VehicleType.MOTORCYCLE -> Icons.Outlined.TwoWheeler
+        VehicleType.VAN -> Icons.Outlined.AirportShuttle
+        VehicleType.MOTORHOME -> Icons.Outlined.RvHookup
+        VehicleType.OTHER, null -> Icons.Outlined.Garage
     }
 
 val Powertrain.label: StringResource

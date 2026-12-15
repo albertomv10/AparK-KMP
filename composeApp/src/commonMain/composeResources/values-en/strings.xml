@@ -40,11 +40,9 @@
     <string name="email_verification_button_back">Back to Login</string>
 
     <!-- Home -->
-    <string name="home_park_here">Park</string>
     <string name="home_add_vehicle">Add new vehicle</string>
     <string name="home_center_map">Center on my location</string>
     <string name="map_go_to_vehicle">Go to vehicle</string>
-    <string name="success_location_updated">Location updated successfully</string>
 
     <!-- Time & Dates -->
     <string name="month_jan">Jan</string>
@@ -347,7 +345,6 @@
     <string name="time_today_at">today at %1$s</string>
     <string name="time_yesterday_at">yesterday at %1$s</string>
     <string name="time_on_date">on %1$s %2$s</string>
-    <string name="incidents_card_more">%1$s and %2$d more</string>
 
     <!-- Spec 022 -->
     <string name="card_time_just_now">Just now</string>
@@ -360,7 +357,6 @@
 
     <!-- Spec 024 -->
     <string name="parked_at_place">%1$s at %2$s</string>
-    <string name="home_park_gps">Here</string>
     <string name="home_park_gps_description">Park here</string>
     <string name="home_park_at_place_description">Park at %1$s</string>
     <string name="default_place_title">Default location</string>
@@ -485,6 +481,15 @@
     <string name="regulated_ended_today">Ended at %1$s</string>
     <string name="regulated_ended_yesterday">Ended yesterday at %1$s</string>
     <string name="regulated_none">No end time</string>
+    <string name="regulated_end_time">End time</string>
+    <!-- La tarjeta del mapa (spec 031) -->
+    <string name="home_parked_title">Parked here</string>
+    <string name="home_parked_subtitle">%1$s · just now</string>
+    <string name="home_page_of">%1$d of %2$d</string>
+    <plurals name="home_pending">
+        <item quantity="one">%1$d pending</item>
+        <item quantity="other">%1$d pending</item>
+    </plurals>
     <string name="regulated_notification_text">Your parking time ends at %1$s</string>
     <string name="regulated_channel">Paid parking</string>
     <string name="regulated_channel_alarm">Paid parking (alarm)</string>

@@ -11,11 +11,11 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import platform.UIKit.UIView
 
 /**
- * La fábrica del mapa de elegir el punto (spec 024): latitud, longitud, zoom y el JSON del estilo
- * oscuro, o `null` para el normal. La pone Swift (`iOSApp.swift`), con su propio controlador: el mapa
+ * La fábrica del mapa de elegir el punto (spec 024): latitud, longitud, zoom, el JSON del estilo y si
+ * es el oscuro. La pone Swift (`iOSApp.swift`), con su propio controlador: el mapa
  * del carrusel es único y vive en `MapLocationController.shared`, y no debe enterarse de este.
  */
-var iosPlacePickerFactory: ((Double, Double, Double, String?) -> UIView)? = null
+var iosPlacePickerFactory: ((Double, Double, Double, String, Boolean) -> UIView)? = null
 
 /** Swift avisa aquí del centro del mapa cada vez que la cámara se para. */
 var iosOnPickerCenterChanged: ((Double, Double) -> Unit)? = null
@@ -42,7 +42,8 @@ actual fun PlacePickerMap(
                 initial.latitude,
                 initial.longitude,
                 initialZoom.toDouble(),
-                if (isDarkTheme) darkMapStyleJson else null
+                mapStyleJson(isDarkTheme),
+                isDarkTheme
             ) ?: UIView()
         },
         modifier = modifier

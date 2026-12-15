@@ -355,6 +355,7 @@ val sharedModule = module {
             getVehicleListUseCase = get(),
             locateUserUseCase = get(),
             observeOpenIncidents = get(),
+            observeVehicleReminders = get(),
             crashReporter = get()
         )
     }
