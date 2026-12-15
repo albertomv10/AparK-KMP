@@ -2,22 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>GoogleMapsAPIKey</key>
-	<string>$(GOOGLE_MAPS_API_KEY)</string>
-	<!-- Direccion de los emuladores de Firebase, desde Secrets.xcconfig. La clave existe en los
-	     dos tipos de build, pero solo la lee codigo bajo #if DEBUG, asi que una release no puede
-	     encenderlos aunque el valor estuviera puesto. Ver docs/FIREBASE.md. -->
 	<key>AparkEmulatorHost</key>
 	<string>$(APARK_EMULATOR_HOST)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
-	<!-- Google Sign-In devuelve el control a la app por este esquema, y iOS lo lee del binario
-	     antes de que exista Firebase, asi que no puede salir del GoogleService-Info.plist en
-	     tiempo de ejecucion. Se registran los dos entornos: cada build solo usa el que casa con
-	     su configuracion de Firebase, y tener el otro registrado es inofensivo.
-	     El client ID en si NO se declara aqui: GIDClientID incrustado apuntaba siempre al mismo
-	     proyecto, de modo que la build de release venia usando el client de debug. Ahora se
-	     configura en iOSApp.swift desde FirebaseApp.options.clientID, que sigue al entorno. -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -25,12 +13,14 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<!-- apark-dev (debug) -->
 				<string>com.googleusercontent.apps.655637166597-l5s7mi1fcc3koht57h2bnk2o5nt0cas6</string>
-				<!-- apark-617fd (release) -->
 				<string>com.googleusercontent.apps.251452774471-bat844vm4tef1sglqlq0d3vm00ip0vqj</string>
 			</array>
 		</dict>
 	</array>
+	<key>GoogleMapsAPIKey</key>
+	<string>$(GOOGLE_MAPS_API_KEY)</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Para avisarte con una alarma antes de que termine el aparcamiento regulado.</string>
 </dict>
 </plist>

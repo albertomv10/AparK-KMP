@@ -456,4 +456,36 @@
     <string name="reminders_done_add_history">Apuntarlo en el historial de mantenimiento</string>
     <string name="decimal_separator">,</string>
     <string name="euro_format">%1$s €</string>
+
+    <!-- Aparcamiento regulado (spec 030) -->
+    <string name="regulated_title">Aparcamiento regulado</string>
+    <string name="regulated_set_end">Poner hora de fin</string>
+    <string name="regulated_ends">Termina</string>
+    <string name="regulated_today_at">hoy a las %1$s</string>
+    <string name="regulated_tomorrow_at">mañana a las %1$s</string>
+    <string name="regulated_choose_end">Elige cuándo termina</string>
+    <string name="regulated_pick_time">Elegir hora</string>
+    <string name="regulated_plus_minutes">+%1$d min</string>
+    <string name="regulated_plus_hours">+%1$d h</string>
+    <string name="regulated_remind">Avisar</string>
+    <string name="regulated_minutes_before">%1$d min antes</string>
+    <string name="regulated_too_late">Termina tan pronto que no da tiempo a avisar antes.</string>
+    <string name="regulated_as_alarm">Como alarma</string>
+    <string name="regulated_as_alarm_hint">Suena aunque el móvil esté en silencio</string>
+    <string name="regulated_remove">Quitar la hora</string>
+    <string name="regulated_notifications_off">Las notificaciones están desactivadas: la hora se guarda, pero no podrá avisarte.</string>
+    <string name="regulated_allow">Permitir</string>
+    <string name="regulated_open_settings">Abrir ajustes</string>
+    <string name="regulated_inexact">Sin «Alarmas y recordatorios», el aviso puede llegar con retraso.</string>
+    <string name="regulated_full_screen">Para que la alarma salga a pantalla completa, como la del reloj, permite las notificaciones a pantalla completa.</string>
+    <string name="regulated_alarm_needs_exact">Para sonar como alarma hace falta «Alarmas y recordatorios».</string>
+    <string name="regulated_alarm_fallback">No hay permiso para alarmas: te avisará con una notificación.</string>
+    <string name="regulated_until_today">Hasta las %1$s</string>
+    <string name="regulated_until_tomorrow">Hasta mañana a las %1$s</string>
+    <string name="regulated_ended_today">Terminó a las %1$s</string>
+    <string name="regulated_ended_yesterday">Terminó ayer a las %1$s</string>
+    <string name="regulated_none">Sin hora de fin</string>
+    <string name="regulated_notification_text">La zona regulada termina a las %1$s</string>
+    <string name="regulated_channel">Aparcamiento regulado</string>
+    <string name="regulated_channel_alarm">Aparcamiento regulado (alarma)</string>
 </resources>

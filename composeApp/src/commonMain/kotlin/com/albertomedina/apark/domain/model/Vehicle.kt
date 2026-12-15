@@ -48,7 +48,14 @@ data class Vehicle(
          * arrastrar el marcador o aparcar desde una versión anterior reescriben la ubicación entera, y
          * con ella se va la marca.
          */
-        val atDefaultPlace: Boolean = false
+        val atDefaultPlace: Boolean = false,
+        /**
+         * Hasta cuándo puede estar aparcado ahí, si es zona regulada (spec 030): un instante en
+         * milisegundos, o `null`. La pone o la quita cualquier miembro, sin tocar el resto de la
+         * ubicación. Como vive aquí dentro, volver a aparcar —que reescribe la ubicación entera— la
+         * borra, también desde una versión anterior.
+         */
+        val regulatedUntil: Long? = null
     )
 
     /**

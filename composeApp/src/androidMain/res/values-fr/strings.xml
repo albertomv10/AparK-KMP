@@ -1,0 +1,4 @@
+<resources>
+    <string name="parking_alarm_stop">Arrêter</string>
+    <string name="parking_alarm_snooze">Répéter dans 5 min</string>
+</resources>

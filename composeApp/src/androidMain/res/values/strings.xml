@@ -1,3 +1,7 @@
 <resources>
-    <string name="app_name">Apark</string>
+    <string name="app_name" translatable="false">Apark</string>
+    <!-- La alarma del aparcamiento regulado (spec 030). Son recursos de Android, no de Compose: los
+         usan la notificación y la pantalla de la alarma, que existen sin la app abierta. -->
+    <string name="parking_alarm_stop">Detener</string>
+    <string name="parking_alarm_snooze">Posponer 5 min</string>
 </resources>

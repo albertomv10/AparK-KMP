@@ -456,4 +456,36 @@
     <string name="reminders_done_add_history">Add it to the maintenance history</string>
     <string name="decimal_separator">.</string>
     <string name="euro_format">€%1$s</string>
+
+    <!-- Aparcamiento regulado (spec 030) -->
+    <string name="regulated_title">Paid parking</string>
+    <string name="regulated_set_end">Set end time</string>
+    <string name="regulated_ends">Ends</string>
+    <string name="regulated_today_at">today at %1$s</string>
+    <string name="regulated_tomorrow_at">tomorrow at %1$s</string>
+    <string name="regulated_choose_end">Choose when it ends</string>
+    <string name="regulated_pick_time">Pick a time</string>
+    <string name="regulated_plus_minutes">+%1$d min</string>
+    <string name="regulated_plus_hours">+%1$d h</string>
+    <string name="regulated_remind">Remind me</string>
+    <string name="regulated_minutes_before">%1$d min before</string>
+    <string name="regulated_too_late">It ends too soon to remind you beforehand.</string>
+    <string name="regulated_as_alarm">As an alarm</string>
+    <string name="regulated_as_alarm_hint">Rings even when your phone is on silent</string>
+    <string name="regulated_remove">Remove the time</string>
+    <string name="regulated_notifications_off">Notifications are off: the time is saved, but you won't be reminded.</string>
+    <string name="regulated_allow">Allow</string>
+    <string name="regulated_open_settings">Open settings</string>
+    <string name="regulated_inexact">Without “Alarms &amp; reminders”, the reminder may arrive late.</string>
+    <string name="regulated_full_screen">To show the alarm full screen, like the clock's, allow full-screen notifications.</string>
+    <string name="regulated_alarm_needs_exact">Ringing as an alarm needs “Alarms &amp; reminders”.</string>
+    <string name="regulated_alarm_fallback">Alarms aren't allowed: you'll get a notification instead.</string>
+    <string name="regulated_until_today">Until %1$s</string>
+    <string name="regulated_until_tomorrow">Until tomorrow at %1$s</string>
+    <string name="regulated_ended_today">Ended at %1$s</string>
+    <string name="regulated_ended_yesterday">Ended yesterday at %1$s</string>
+    <string name="regulated_none">No end time</string>
+    <string name="regulated_notification_text">Your parking time ends at %1$s</string>
+    <string name="regulated_channel">Paid parking</string>
+    <string name="regulated_channel_alarm">Paid parking (alarm)</string>
 </resources>

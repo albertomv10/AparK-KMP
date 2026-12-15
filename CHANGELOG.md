@@ -9,6 +9,14 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ## [Unreleased]
 
 ### Added
+- **El aparcamiento regulado** ([spec 030](docs/specs/030-regulated-parking/spec.md)): después de
+  aparcar, se pone a qué hora termina —con atajos de +30 min, +1 h y +2 h, o eligiendo la hora— desde
+  la tarjeta del mapa o el detalle.
+  - La hora la ven todos los miembros, y volver a aparcar la quita.
+  - Avisa 5, 10, 15 o 30 minutos antes, solo en el móvil que la puso, también con la app cerrada; al
+    tocar el aviso se abre el mapa en ese vehículo.
+  - «Como alarma» suena aunque el móvil esté en silencio, con pantalla propia, «Detener» y «Posponer»:
+    en Android, como la del Reloj; en iOS 26, con las alarmas del sistema.
 - **El historial de mantenimiento de un vehículo** ([spec 027](docs/specs/027-maintenance-history/spec.md)):
   qué se le hizo, cuándo y cuánto costó.
   - Ocho tipos —revisión, aceite, neumáticos, frenos, batería, ITV, reparación— y «Otro» con su

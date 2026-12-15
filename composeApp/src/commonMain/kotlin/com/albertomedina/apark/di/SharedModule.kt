@@ -27,6 +27,7 @@ import com.albertomedina.apark.data.repository.FirebaseAccountRepository
 import com.albertomedina.apark.domain.usecase.GetAccountDeletionImpactUseCase
 import com.albertomedina.apark.domain.usecase.DeleteAccountUseCase
 import com.albertomedina.apark.data.logging.FirebaseCrashReporter
+import com.albertomedina.apark.data.settings.DataStoreParkingReminderStore
 import com.albertomedina.apark.data.settings.DataStoreSettingsRepository
 import com.albertomedina.apark.data.settings.createSettingsDataStore
 import com.albertomedina.apark.data.repository.FirebaseAuthRepository
@@ -55,6 +56,8 @@ import com.albertomedina.apark.domain.usecase.GetUserUseCase
 import com.albertomedina.apark.domain.usecase.GetVehicleListUseCase
 import com.albertomedina.apark.domain.usecase.RemoveDefaultPlaceUseCase
 import com.albertomedina.apark.domain.usecase.SetDefaultPlaceUseCase
+import com.albertomedina.apark.domain.usecase.SetRegulatedUntilUseCase
+import com.albertomedina.apark.domain.repository.ParkingReminderStore
 import com.albertomedina.apark.domain.usecase.JoinVehicleWithCodeUseCase
 import com.albertomedina.apark.domain.usecase.LocateUserUseCase
 import com.albertomedina.apark.domain.usecase.LoginAppleUseCase
@@ -84,6 +87,8 @@ import com.albertomedina.apark.presentation.account.ChangePasswordViewModel
 import com.albertomedina.apark.presentation.account.DeleteAccountViewModel
 import com.albertomedina.apark.presentation.navigation.SessionViewModel
 import com.albertomedina.apark.presentation.navigation.PendingCountViewModel
+import com.albertomedina.apark.presentation.regulated.ParkingRemindersViewModel
+import com.albertomedina.apark.presentation.regulated.RegulatedParkingViewModel
 import com.albertomedina.apark.presentation.defaultplace.DefaultPlaceViewModel
 import com.albertomedina.apark.presentation.splash.SplashViewModel
 import com.albertomedina.apark.presentation.vehicles.VehiclesViewModel
@@ -138,6 +143,7 @@ val sharedModule = module {
     // Un único DataStore por proceso: abrir dos sobre el mismo fichero lanza en tiempo de ejecución.
     single { createSettingsDataStore() }
     single<SettingsRepository> { DataStoreSettingsRepository(dataStore = get()) }
+    single<ParkingReminderStore> { DataStoreParkingReminderStore(dataStore = get()) }
 
     single<VehicleRepository> { FirestoreVehicleRepository(firestore = get()) }
     single<UserRepository> { FirestoreUserRepository(firestore = get()) }
@@ -172,6 +178,7 @@ val sharedModule = module {
     factory { RemoveVehicleMemberUseCase(vehicleRepository = get()) }
     factory { TransferVehicleOwnershipUseCase(vehicleRepository = get()) }
     factory { SetDefaultPlaceUseCase(repository = get()) }
+    factory { SetRegulatedUntilUseCase(repository = get()) }
     factory { RemoveDefaultPlaceUseCase(repository = get()) }
     factory { GetVehicleMembersUseCase(memberRepository = get()) }
     factory { GetLastVehicleLocationUseCase(repository = get()) }
@@ -283,6 +290,20 @@ val sharedModule = module {
             locateUserUseCase = get(),
             setDefaultPlaceUseCase = get(),
             removeDefaultPlaceUseCase = get(),
+            crashReporter = get()
+        )
+    }
+
+    viewModel {
+        RegulatedParkingViewModel(setRegulatedUntil = get(), store = get(), reminders = get())
+    }
+
+    viewModel {
+        ParkingRemindersViewModel(
+            authRepository = get(),
+            getVehicleListUseCase = get(),
+            store = get(),
+            reminders = get(),
             crashReporter = get()
         )
     }

@@ -1,5 +1,9 @@
 package com.albertomedina.apark
 
+import android.content.Intent
+import com.albertomedina.apark.reminders.ParkingAlarmService
+import com.albertomedina.apark.utils.PendingVehicleOpen
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,9 +20,25 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        // Abierta desde un aviso del aparcamiento regulado (spec 030). Solo la primera vez: al girar
+        // la pantalla el intent es el mismo, y no hay que volver a llevar al vehículo.
+        if (savedInstanceState == null) openVehicleFrom(intent)
+
         setContent {
             App()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openVehicleFrom(intent)
+    }
+
+    private fun openVehicleFrom(intent: Intent?) {
+        val vehicleId = intent?.getStringExtra("vehicleId") ?: return
+        // Tocar la alarma mientras suena la calla, como «Detener».
+        if (ParkingAlarmService.ringing.value?.vehicleId == vehicleId) ParkingAlarmService.stop(this)
+        PendingVehicleOpen.open(vehicleId)
     }
 }
 

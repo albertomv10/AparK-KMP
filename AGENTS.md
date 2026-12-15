@@ -135,6 +135,7 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join, edit, and the detail: where it is, its incidents, its data, its members, transfer and remove |
 | `presentation.maintenance` | The maintenance section of the detail (spec 027): the three latest, «Ver todo (N)», the record sheet, the form, and each type's label and icon; and `MaintenanceHistoryScreen`, the whole history by year |
 | `presentation.reminders` | The due-dates section of the detail (spec 025): the list, the form sheet, «Hecho» with the proposed next date, and each kind's label, icon and colour |
+| `presentation.regulated` | The paid-parking end time (spec 030): `RegulatedParkingSheet` and its ViewModel — shortcuts, the time picker, how long before to remind, «Como alarma» and the permission notes —, `RegulatedChip` on the map card and `RegulatedRow` in the detail; and `ParkingRemindersViewModel`, which reconciles what this device scheduled against the vehicles |
 | `presentation.incidents` | The incidents section of the detail (spec 019): the list, the report sheet, resolve with «Deshacer», the folded resolved ones, and each code's label, icon, colour and `IncidentTypeIcon`; and `cardIncidents`, what the map card shows (spec 020) |
 | `presentation.vehicleform` | The form shared by create and edit, its pure reducer, and the labels, icons and swatches of each code; the type is required when creating (spec 026) |
 | `presentation.components` | Shared composables: map, buttons, dialog, permission handlers, `SectionTitle`, `DraftTextField` (every text field in a sheet or dialog, spec 029), the tab bar with its badges, and `ParkedText` — «Aparcado hace 5 min por Edu», the sentence the list and the detail share; the map card uses `ShortParkedText`, «Hace 5 min · Edu», and still announces the long one (spec 022) |
@@ -146,7 +147,7 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | Collection | Document ID | Key fields |
 |------------|-------------|------------|
 | `users` | `FirebaseAuth.uid` | `email`, `name` — **the only copy the client writes**; `userVehicles: List<String>` — **an ordering hint only**, never the source of the list |
-| `vehicles` | Auto-generated | `name`, `licensePlate`, `ownerId`, `memberIds: List<String>` (owner included), `lastLocation`, `createdAt`, `updatedAt`; and spec 015's `type`, `powertrain`, `fuel`, `make`, `model`, `color`, `emissionsLabel` — codes or text, `""` meaning no data; spec 024's `defaultPlace: {name, latitude, longitude}` (absent or `null` if none) and `lastLocation.atDefaultPlace`; spec 025's `registrationDate` (`AAAA-MM-DD` or `""`, owner only) |
+| `vehicles` | Auto-generated | `name`, `licensePlate`, `ownerId`, `memberIds: List<String>` (owner included), `lastLocation`, `createdAt`, `updatedAt`; and spec 015's `type`, `powertrain`, `fuel`, `make`, `model`, `color`, `emissionsLabel` — codes or text, `""` meaning no data; spec 024's `defaultPlace: {name, latitude, longitude}` (absent or `null` if none) and `lastLocation.atDefaultPlace`; spec 025's `registrationDate` (`AAAA-MM-DD` or `""`, owner only); spec 030's `lastLocation.regulatedUntil` (epoch milliseconds, absent or `null` if none — any member sets it) |
 | `invites` | The 8-character code | `vehicleId`, `createdBy`, `expiresAt`, `usedBy` — clients are denied all access |
 | `vehicles/{id}/incidents` | Auto-generated | `type` (one of 16 codes, or `custom`), `title` (a custom one's name, 1–40; `""` otherwise, always present), `note` (≤ 280), `status` (`open` · `resolved`), `reportedBy` (uid only), `createdAt`; once resolved, `resolvedBy`, `resolvedAt` and `expiresAt` — spec 019 |
 | `vehicles/{id}/reminders` | **The kind** for `itv`, `service`, `insurance`, `tax` — one of each per vehicle, by construction; auto-generated for `custom` | `kind`, `title` (a custom one's name, 1–40; `""` otherwise), `dueDate` (`AAAA-MM-DD`), `dueKm` (service only, absent if none), `note` (≤ 280), `lastDoneDate` (`""` or a date), `createdAt`, `updatedAt` — no author; any member writes them — spec 025 |
@@ -425,6 +426,38 @@ graphify path "A" "B" --undirected
 - **Parking at the default place does not wait for the write**, unlike parking by GPS: it is meant
   for underground garages, where there is no signal and the write never returns. `HomeViewModel`
   confirms at once, with «Deshacer», and reports a failure only if the write later fails.
+- **The paid-parking reminder is local, and only on the device that set it** (spec 030). Everyone
+  sees `lastLocation.regulatedUntil`; the reminder is scheduled by that phone alone, with no server,
+  and the phone remembers what it scheduled in DataStore (`ParkingReminderStore`).
+  `ParkingRemindersViewModel`, in `TabShell`, cancels an entry whose vehicle is gone or whose time
+  changed — so parking again, which rewrites `lastLocation`, cancels it, but **only with the app
+  open**: there is no push. It ignores entries younger than 30 s, because saving records the entry
+  before the Firestore write comes back, and the listener still showing the old time would cancel what
+  was just scheduled. A rules branch of its own lets any member change only that field, on a parked
+  vehicle, up to 8 days ahead.
+- **On Android, «Como alarma» is a service, not a notification sound.** The first version played the
+  alarm sound through the notification channel, `USAGE_ALARM` and all, and HyperOS silenced it on
+  silent mode, with no stop or snooze. Now `setAlarmClock` fires `ParkingReminderReceiver`, which
+  starts `ParkingAlarmService`: a foreground service of type `systemExempted` — the type Android
+  reserves for alarms of apps holding `SCHEDULE_EXACT_ALARM`, so it is only started with that
+  permission — that plays the alarm tone itself, vibrates and stops after 10 minutes. Its notification
+  has «Detener» and «Posponer 5 min» and a full-screen intent to `ParkingAlarmActivity`, over the lock
+  screen. Three things learnt testing it:
+  - **`NotificationCompat.setSilent(true)` kills the full-screen intent**: it puts the notification in
+    a group that alerts only through its summary, and Android then does not open it. The channel has
+    no sound instead.
+  - **`USE_FULL_SCREEN_INTENT` is user-granted on Android 14+**: Play grants it by default only to
+    clock and calling apps. Without it the notification shows as a heads-up with its buttons, and the
+    sheet offers the setting. A sideloaded debug build has it granted, so test the denied case with
+    `appops set … USE_FULL_SCREEN_INTENT deny`.
+  - **Xiaomi also needs «Mostrar en pantalla de bloqueo»** (Otros permisos), which the app cannot
+    read. Exact alarms reached the Xiaomi without enabling autostart.
+- **iOS alarms are AlarmKit, from iOS 26, through a Swift bridge** (`ParkingAlarms.swift`); below 26
+  the box does not appear. It needs no entitlement and works without the paid account, only
+  `NSAlarmKitUsageDescription` — **in `Info.plist`, not as `INFOPLIST_KEY_…`**: Xcode drops build
+  settings for keys it does not know, silently, and without the text iOS never offers the permission
+  and the app falls back to a plain notification. The notification path asks for permission and
+  waits for the answer before adding the request; adding it first loses it.
 - **Every Android vehicle pin is a `MarkerComposable`** (`VehiclePin`), not `defaultMarker`, since spec
   024: the SDK's pin is an opaque `BitmapDescriptor` nothing can be drawn on, and the garage pin needs
   a house inside. It is drawn on a `Canvas` with the SDK pin's shape and size (30 × 46 dp, a solid

@@ -79,6 +79,16 @@ service cloud.firestore {
           );
     }
 
+    // The end of a regulated parking (spec 030): absent or null for none, or an instant in epoch
+    // milliseconds, at most 8 days ahead. It lives inside lastLocation, so parking again — which
+    // rewrites the whole location — clears it, whoever parks and whatever version they run.
+    function regulatedUntilOk(loc) {
+      return loc.get('regulatedUntil', null) == null
+          || (loc.regulatedUntil is int
+              && loc.regulatedUntil > 0
+              && loc.regulatedUntil <= request.time.toMillis() + 8 * 24 * 60 * 60 * 1000);
+    }
+
     // A calendar date with no time, as text: 'YYYY-MM-DD' (spec 025). Text, not a timestamp, so
     // that the 3rd of March is the 3rd of March in every time zone, and so that dates still compare
     // in order as plain strings.
@@ -145,8 +155,8 @@ service cloud.firestore {
       allow delete: if request.auth != null
                     && request.auth.uid == resource.data.ownerId;
 
-      // Update: the owner may change anything; a member may park the vehicle, set its default
-      // place, or leave it.
+      // Update: the owner may change anything; a member may park the vehicle, set the end of its
+      // regulated parking, set its default place, or leave it.
       allow update: if request.auth != null && (
         (
           // The owner may change anything except their own membership. Without that second
@@ -173,6 +183,22 @@ service cloud.firestore {
               .hasOnly(['lastLocation', 'updatedAt'])
           && request.resource.data.lastLocation.user.email == request.auth.token.email
           && request.resource.data.lastLocation.get('atDefaultPlace', false) is bool
+          && regulatedUntilOk(request.resource.data.lastLocation)
+        )
+        ||
+        (
+          // The end of a regulated parking (spec 030): any member may set, change or remove it on
+          // the current parking, whoever parked — and touch nothing else, inside the location or
+          // out of it. The parking branch above cannot do this: it signs the location as the caller.
+          request.auth.uid in resource.data.memberIds
+          && resource.data.get('lastLocation', null) != null
+          && resource.data.lastLocation.get('timestamp', 0) > 0
+          && request.resource.data.get('lastLocation', null) != null
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['lastLocation', 'updatedAt'])
+          && request.resource.data.lastLocation.diff(resource.data.lastLocation).affectedKeys()
+              .hasOnly(['regulatedUntil'])
+          && regulatedUntilOk(request.resource.data.lastLocation)
         )
         ||
         (

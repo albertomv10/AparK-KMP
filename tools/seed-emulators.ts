@@ -68,6 +68,8 @@ export interface SeedVehicle {
         user: { uid: string; name: string; email: string } | null;
         /** Se aparcó con el botón de su ubicación predeterminada (spec 024). */
         atDefaultPlace?: boolean;
+        /** Hasta cuándo, en zona regulada: milisegundos (spec 030). */
+        regulatedUntil?: number;
     } | null;
     /** Su ubicación predeterminada (spec 024): el garaje. */
     defaultPlace?: { name: string; latitude: number; longitude: number };
@@ -145,6 +147,9 @@ export function buildVehicles(): SeedVehicle[] {
                 longitude: -3.7074,
                 timestamp: T0,
                 user: { uid: EDU.uid, name: EDU.name, email: EDU.email },
+                // En zona regulada hasta mañana a las 9:00 (spec 030): la píldora de la tarjeta y la
+                // fila del detalle.
+                regulatedUntil: tomorrowAt(9),
             },
             defaultPlace: { name: "Plaza 23", latitude: 40.4149, longitude: -3.7065 },
             // Seis años antes de su ITV sembrada (spec 025): así la propuesta de la siguiente, al
@@ -154,6 +159,14 @@ export function buildVehicles(): SeedVehicle[] {
             updatedAt: T0,
         },
     ];
+}
+
+/** Mañana a esa hora, en la hora local de quien siembra: la de los móviles con los que se prueba. */
+function tomorrowAt(hour: number): number {
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+    date.setHours(hour, 0, 0, 0);
+    return date.getTime();
 }
 
 /**

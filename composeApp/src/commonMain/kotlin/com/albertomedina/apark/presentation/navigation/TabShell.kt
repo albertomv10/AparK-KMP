@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
+import com.albertomedina.apark.presentation.regulated.ParkingRemindersViewModel
+import com.albertomedina.apark.utils.PendingVehicleOpen
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,7 +68,9 @@ import org.koin.compose.viewmodel.koinViewModel
 fun TabShell(
     onSignedOut: () -> Unit,
     session: SessionViewModel = koinViewModel(),
-    pendingCount: PendingCountViewModel = koinViewModel()
+    pendingCount: PendingCountViewModel = koinViewModel(),
+    /** Cancela los avisos del aparcamiento regulado que ya no valen (spec 030). Solo hace falta crearlo. */
+    @Suppress("UNUSED_PARAMETER") parkingReminders: ParkingRemindersViewModel = koinViewModel()
 ) {
     // La única salida: el botón de cerrar sesión, una sesión revocada o una cuenta deshabilitada
     // pasan todos por aquí. Ver `SessionViewModel`.
@@ -105,6 +109,15 @@ fun TabShell(
         isTabSwitch = false
         while (mapStack.size > 1) mapStack.removeLastOrNull()
         if (currentTab != Tab.MAP) goToTab(Tab.MAP)
+    }
+
+    // Abrir la app desde un aviso del aparcamiento regulado (spec 030): el vehículo, en el mapa.
+    val vehicleToOpen by PendingVehicleOpen.vehicleId.collectAsState()
+    LaunchedEffect(vehicleToOpen) {
+        vehicleToOpen?.let {
+            showOnMap(it)
+            PendingVehicleOpen.handled()
+        }
     }
 
     val stack = when (currentTab) {

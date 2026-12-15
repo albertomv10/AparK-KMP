@@ -221,6 +221,19 @@ class FirestoreVehicleRepository(
         Result.failure(e)
     }
 
+    override suspend fun setRegulatedUntil(vehicleId: String, until: Long?): Result<Unit> = try {
+        firestore.collection(FirestoreConstants.CARS_COLLECTION)
+            .document(vehicleId)
+            .update(
+                FirestoreConstants.REGULATED_UNTIL_PATH to (until ?: FieldValue.delete),
+                FirestoreConstants.UPDATED_AT_FIELD to Clock.System.now().toEpochMilliseconds()
+            )
+        Result.success(Unit)
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        Result.failure(e)
+    }
+
     override suspend fun transferVehicleOwnership(vehicleId: String, newOwnerId: String): Result<Unit> {
         return try {
             firestore.collection(FirestoreConstants.CARS_COLLECTION)
