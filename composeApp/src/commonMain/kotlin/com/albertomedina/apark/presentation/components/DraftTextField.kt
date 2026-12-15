@@ -58,6 +58,8 @@ fun DraftTextField(
         },
         modifier = modifier,
         label = label,
+        shape = AparkFieldDefaults.shape,
+        colors = AparkFieldDefaults.colors(),
         supportingText = supportingText?.let { counter -> { counter(field.text) } },
         isError = isError,
         enabled = enabled,

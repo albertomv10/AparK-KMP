@@ -48,7 +48,8 @@ Lo que dijo la exploración:
 2. **Material 3 debajo, y lo que falte en un tema propio.**
    - `AparKTheme` sigue siendo la entrada. Vuelca los tokens en el `ColorScheme`, la `Typography` y
      las `Shapes` de Material, y además da `LocalAparkColors`, `LocalAparkType`, `LocalAparkSpacing` y
-     `LocalAparkElevation`, que se leen con `AparkTheme.colors`, `.type` y demás.
+     `LocalAparkElevation`. Como `MaterialTheme`, es a la vez la función y el objeto con el que se
+     leen: `AparKTheme.colors`, `.type`, `.spacing` y `.elevation`.
    - **El reparto de colores en Material:**
 
      | Material | Token |
@@ -153,14 +154,24 @@ Lo que dijo la exploración:
   - las 5 sombras, como elevación y alfa.
 - **`AparkColors`**:
   - todos los tokens;
-  - `person(slot)` y `personNeutral`.
+  - `person(slot)` y `personNeutral`;
+  - **`brandFill`**, nuevo: en oscuro, el azul que se lee sobre negro (`#4D7EFF`) no sirve de fondo para
+    un texto blanco (3,7:1), así que los rellenos azules —el botón de guardar, la cabeza del pin— usan
+    `#2E68FF`.
+- **Seis colores del lienzo se ajustan** para llegar a 4,5:1 sin cambiar el tono:
+  - en claro, el terciario (`#9AA0A8` → `#6E7580`), el azul suave (`#E6EDFF` → `#EAF0FF`) y la
+    persona 2 (`#0D9488` → `#0C8378`);
+  - en oscuro, el terciario (`#6E727A` → `#7D828A`) y el azul suave (`#14204A` → `#111A3D`).
+
+  El lienzo se actualizó con ellos. `ContrastTest` los protege.
 - **`Type.kt`**:
   - `FontFamily` de Archivo con `Font(Res.font.…)`, que es `@Composable`, así que la tipografía se
     construye dentro de `AparKTheme`;
   - los 12 estilos del lienzo, repartidos en la `Typography` de Material;
   - `AparkType` para los que Material no tiene, como la matrícula o la etiqueta.
-- **`Shapes.kt`**: `extraSmall` 8, `small` 12, `medium` 14, `large` 20, `extraLarge` 32; y
-  `AparkRadius`, con button 18 y media 26.
+- **Las `Shapes` de Material**, según qué componente usa cada hueco: `extraSmall` 8 (menús), `small`
+  14 (chips), `medium` 20 (tarjetas), `large` 26, `extraLarge` 32 (hojas y diálogos). `AparkRadius`
+  tiene los ocho radios del lienzo, con el del campo, 16.
 - **`Theme.kt`**:
   - solo dos esquemas;
   - el mismo `LocalIsDarkTheme`.
@@ -181,10 +192,16 @@ Lo que dijo la exploración:
 - **`SegmentedControl`**.
 - **`AparkRow`** y `RowGroup`.
 - **`AparkSheet`**, que envuelve `ModalBottomSheet` con radio 32 y su asa.
-- **El estilo del campo**, que aplican `DraftTextField`, `PasswordField` y `DateField`:
-  - la etiqueta encima;
-  - fondo `bg-subtle`;
-  - el foco, en `brand`.
+- **El estilo del campo** (`AparkFieldDefaults`), que aplican `DraftTextField`, `PasswordField` y
+  `DateField`: radio 16, fondo de superficie, borde gris y el foco en `brand`.
+  - **La etiqueta se queda dentro**, la de Material, y no encima como en el lienzo. Encima, fuera del
+    campo, TalkBack ya no la lee con él: el campo es un nodo aparte y se queda sin nombre (comprobado
+    con `uiautomator dump`: dentro es hija del `EditText`, encima es un nodo suelto). Material solo
+    pone la etiqueta encima como suya (`labelPosition = TextFieldLabelPosition.Above()`) en la
+    variante con `TextFieldState`, y estos campos usan `TextFieldValue` por la spec 029.
+  - **El arreglo de raíz** es pasar los campos a `TextFieldState`, la API pensada justo para el
+    problema del teclado de iOS de la 029. Se decide en la fase 4: tocar ese arreglo solo se puede
+    comprobar en el iPhone de Alberto, porque el simulador pega el texto en vez de teclearlo.
 - **El `Snackbar`**: oscuro, con la acción en `snack-action`.
 - **`AparkBottomNavigationBar`**, reestilizada. Las chapitas y su accesibilidad, como hoy.
 
@@ -206,6 +223,12 @@ Lo que dijo la exploración:
   - `splash_logo.xml` redibujado, de 288 dp con la marca dentro del círculo de 192 (spec 018).
 - **iOS**: `appstore.png` a sangre, porque iOS recorta las esquinas, y `AdaptiveLogo` para
   `Launch Screen.storyboard`.
+
+**La barra de estado de Android**: `SystemBarsAppearance(darkTheme)`, un `expect` que `AparKTheme`
+llama con su tema. En Android pone los iconos de las barras según el tema de la app: hasta ahora
+`enableEdgeToEdge()` los ponía según el del sistema, y con el móvil en oscuro y la app en claro salían
+blancos sobre blanco. Venía de antes, desde que existe el selector de tema. En iOS no hace nada, porque
+Compose ya lo hace bien.
 
 **La versión**: 2.0.0, con `versionCode` 8.
 

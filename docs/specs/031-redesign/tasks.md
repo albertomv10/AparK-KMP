@@ -8,32 +8,36 @@ visual, cuando él lo confirma.
 
 ## Fase 1 — Fundamentos y marca
 
-- [ ] Las fuentes, en `composeResources/font/`: Archivo 400–800 e Inter 700. Se bajan con permiso.
-- [ ] `ui/theme/Tokens.kt`: las paletas clara y oscura, los radios, el espaciado y las sombras.
-- [ ] `AparkColors`, `AparkType`, `AparkSpacing` y `AparkElevation`, y el acceso `AparkTheme.*`.
-- [ ] `ColorScheme`, `Typography` y `Shapes` de Material a partir de los tokens.
-- [ ] Borrar `Color.kt` y `ExtraColors.kt`, y su `success` pasa a `brand`.
-- [ ] Test de contraste de los pares de texto y fondo, en los dos temas.
-- [ ] Los componentes:
-  - [ ] `AparkButton`, que sustituye a `StandardAparKButton` y `StandardAparKTextButton`;
-  - [ ] `RoundIconButton` y `AparkChip`;
-  - [ ] `PersonAvatar` y `Plate`;
-  - [ ] `Tile` y `SegmentedControl`;
-  - [ ] `AparkRow` y `RowGroup`;
-  - [ ] `AparkSheet`;
-  - [ ] el estilo de campo de `DraftTextField`, `PasswordField` y `DateField`;
-  - [ ] el `Snackbar`;
-  - [ ] la barra de pestañas.
-- [ ] `AparkMark` y `AparkWordmark`.
-- [ ] `tools/brand/`: los SVG de la marca y `render-icons.swift`.
-- [ ] Android:
-  - [ ] el icono adaptable, con capa monocroma;
-  - [ ] los PNG de `mipmap-*`;
-  - [ ] `splash_logo.xml`.
-- [ ] iOS: `appstore.png` y `AdaptiveLogo`.
-- [ ] Versión 2.0.0 (8), en `libs.versions.toml` y `Config.xcconfig`.
-- [ ] Compila en Android, iOS-Kotlin y Xcode; los tests pasan.
-- [ ] Capturas en el emulador y el simulador, en claro y en oscuro.
+- [x] Las fuentes, en `composeResources/font/`: Archivo 400–800 e Inter 700. Se bajan con permiso.
+- [x] `ui/theme/Tokens.kt`: las paletas clara y oscura, los radios, el espaciado y las sombras.
+- [x] `AparkColors`, `AparkType`, `AparkSpacing` y `AparkElevation`, y el acceso `AparKTheme.*`.
+- [x] `ColorScheme`, `Typography` y `Shapes` de Material a partir de los tokens.
+- [x] Borrar `Color.kt` y `ExtraColors.kt`; los avisos pasan al estilo del lienzo.
+- [x] Seis colores ajustados para el contraste, más `brandFill`; también en el lienzo.
+- [x] Test de contraste de los pares de texto y fondo, en los dos temas.
+- [x] Los componentes:
+  - [x] `AparkButton`. `StandardAparKButton` y `StandardAparKTextButton` quedan como envoltorios con el
+    aspecto nuevo, y cada fase los cambia por `AparkButton` en sus pantallas;
+  - [x] `RoundIconButton` y `AparkChip`;
+  - [x] `PersonAvatar` y `Plate`;
+  - [x] `Tile` y `SegmentedControl`;
+  - [x] `AparkRow` y `RowGroup`;
+  - [x] `AparkSheet`;
+  - [x] el estilo de campo de `DraftTextField`, `PasswordField` y `DateField`, con la etiqueta dentro
+    (ver `design.md`: encima se perdía el nombre accesible);
+  - [x] el `Snackbar`;
+  - [x] la barra de pestañas.
+- [x] `AparkMark` y `AparkWordmark`.
+- [x] `tools/brand/render-brand.swift`, que genera los PNG y el SVG de referencia desde una sola geometría.
+- [x] Android:
+  - [x] el icono adaptable, con capa monocroma;
+  - [x] los PNG de `mipmap-*`;
+  - [x] `splash_logo.xml`.
+- [x] iOS: `appstore.png` y `AdaptiveLogo`.
+- [x] Versión 2.0.0 (8), en `libs.versions.toml` y `Config.xcconfig`.
+- [x] `SystemBarsAppearance`: la barra de estado de Android, según el tema de la app.
+- [x] Compila en Android, iOS-Kotlin y Xcode; los tests pasan.
+- [x] Capturas en el emulador y el simulador, en claro y en oscuro.
 - [ ] **Alberto lo prueba** → commit.
 
 ## Fase 2 — Mapa y aparcar
@@ -70,6 +74,9 @@ visual, cuando él lo confirma.
 
 ## Fase 4 — Hojas, formularios y cuenta
 
+- [ ] Decidir con Alberto si los campos pasan a `TextFieldState` para llevar la etiqueta encima (riesgo:
+  el arreglo del teclado de iOS de la spec 029; se prueba en su iPhone).
+
 - [ ] Las hojas, en `AparkSheet`: incidencia, vencimiento, intervención, regulado e invitar.
 - [ ] Los diálogos: `AparKConfirmDialog` e `InviteDialog`.
 - [ ] `VehicleForm`, `AddVehicleScreen` y `EditVehicleScreen`.
@@ -94,6 +101,11 @@ visual, cuando él lo confirma.
 
 ## Cierre
 
-- [ ] `AGENTS.md`, `NAVIGATION.md`, `ROADMAP.md` y `CHANGELOG.md` (2.0.0).
+- [ ] `AGENTS.md`, `NAVIGATION.md`, `ROADMAP.md` y `CHANGELOG.md` (2.0.0). En `AGENTS.md`, además de lo
+  del diseño:
+  - mover un recurso de Android de carpeta conservando el nombre (`drawable-v24/` → `drawable/`) deja
+    anticuada la fusión incremental, y el enlazado dice que no existe: `mergeDebugResources --rerun`;
+  - `uiautomator dump` sirve para comprobar la accesibilidad de un campo: su etiqueta tiene que salir
+    como hija del `EditText`.
 - [ ] La spec, marcada como implementada.
 - [ ] El PR a `main`.

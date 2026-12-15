@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  La capa de delante del icono adaptable (spec 031): el filete y la K, en blanco, sobre el azul del
+  fondo (`ic_launcher_background`). Es también la capa monocroma de los iconos con tema de Android 13,
+  que la tiñe el sistema.
+
+  Lienzo de 108 dp. El filete mide 54 dp por fuera y sus esquinas quedan dentro del círculo seguro de
+  66 dp, así que ninguna máscara del fabricante —círculo, squircle, cuadrado redondeado— lo corta. La
+  geometría la genera `tools/brand/render-brand.swift`.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.11"
+        android:pathData="M40.50,28.06 H67.50 A12.44,12.44 0 0 1 79.94,40.50 V67.50 A12.44,12.44 0 0 1 67.50,79.94 H40.50 A12.44,12.44 0 0 1 28.06,67.50 V40.50 A12.44,12.44 0 0 1 40.50,28.06 Z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6.87"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M46.64,42.22 L46.64,65.78 M46.64,57.44 L61.36,42.22 M52.53,52.04 L61.36,65.78" />
+</vector>

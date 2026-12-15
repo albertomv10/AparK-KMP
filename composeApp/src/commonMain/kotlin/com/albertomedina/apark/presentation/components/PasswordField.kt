@@ -52,6 +52,8 @@ fun PasswordField(
         onValueChange = onValueChange,
         label = { Text(label) },
         modifier = modifier,
+        shape = AparkFieldDefaults.shape,
+        colors = AparkFieldDefaults.colors(),
         enabled = enabled,
         singleLine = true,
         isError = errorKey != null,

@@ -29,6 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 import apark.composeapp.generated.resources.Res
 import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.presentation.components.StandardAparKButton
+import com.albertomedina.apark.presentation.components.AparkButtonVariant
 import com.albertomedina.apark.utils.SnackbarMessage
 import io.github.alexzhirkevich.compottie.Compottie
 import io.github.alexzhirkevich.compottie.LottieCompositionSpec
@@ -164,7 +165,7 @@ fun EmailVerificationScreen(
 
                 StandardAparKButton(
                     onClick = { viewModel.onEvent(EmailVerificationEvent.ResendEmailClicked) },
-                    color = MaterialTheme.colorScheme.inversePrimary
+                    variant = AparkButtonVariant.Tonal
                 ) {
                     Text(
                         stringResource(Res.string.email_verification_button_resend),
@@ -176,7 +177,7 @@ fun EmailVerificationScreen(
 
                 StandardAparKButton(
                     onClick = { viewModel.onEvent(EmailVerificationEvent.BackToLoginClicked) },
-                    color = MaterialTheme.colorScheme.inversePrimary
+                    variant = AparkButtonVariant.Tonal
                 ) {
                     Text(stringResource(Res.string.email_verification_button_back))
                 }
