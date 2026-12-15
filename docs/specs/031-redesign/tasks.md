@@ -68,14 +68,14 @@ visual, cuando él lo confirma.
 
 ## Fase 3 — Vehículos y detalle
 
-- [ ] Las filas de `VehiclesScreen`.
-- [ ] `groupPending` y su test; `PendingSection` agrupada por vehículo.
-- [ ] `MiniMap`, con `expect` y `actual`: *lite mode* en Android y `GMSMapView` sin gestos en iOS.
-- [ ] El resumen del detalle y `SegmentedControl`.
-- [ ] Las secciones Estado, Historial (con la lista por años), Datos y Miembros.
-- [ ] Fuera el destino `MaintenanceHistory` y `onOpenMaintenance`.
-- [ ] Compila, los tests pasan y las capturas están hechas.
-- [ ] **Alberto lo prueba** → commit.
+- [x] Las filas de `VehiclesScreen`.
+- [x] `groupPending` y su test; `PendingSection` agrupada por vehículo.
+- [x] `MiniMap`, con `expect` y `actual`: *lite mode* en Android y `GMSMapView` sin gestos en iOS.
+- [x] El resumen del detalle y `SegmentedControl`.
+- [x] Las secciones Estado, Historial (con la lista por años), Datos y Miembros.
+- [x] Fuera el destino `MaintenanceHistory` y `onOpenMaintenance`.
+- [x] Compila, los tests pasan y las capturas están hechas.
+- [x] **Alberto lo prueba** → commit.
 
 ## Fase 4 — Hojas, formularios y cuenta
 

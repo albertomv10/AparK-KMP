@@ -1,5 +1,7 @@
 package com.albertomedina.apark.presentation.components
 
+import androidx.compose.ui.text.font.FontWeight
+import com.albertomedina.apark.ui.theme.AparKTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,8 +32,8 @@ fun SectionTitle(text: String, start: Dp = 24.dp, action: (@Composable RowScope.
     if (action == null) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
+            style = AparKTheme.type.label.copy(fontWeight = FontWeight.Bold),
+            color = AparKTheme.colors.textSecondary,
             modifier = Modifier
                 .padding(start = start, top = 20.dp, bottom = 4.dp)
                 .semantics { heading() }
@@ -47,8 +49,8 @@ fun SectionTitle(text: String, start: Dp = 24.dp, action: (@Composable RowScope.
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
+            style = AparKTheme.type.label.copy(fontWeight = FontWeight.Bold),
+            color = AparKTheme.colors.textSecondary,
             modifier = Modifier.weight(1f).semantics { heading() }
         )
         action()

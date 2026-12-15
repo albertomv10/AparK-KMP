@@ -1,5 +1,17 @@
 package com.albertomedina.apark.presentation.maintenance
 
+import androidx.compose.material.icons.outlined.Add
+import com.albertomedina.apark.presentation.components.AparkButton
+import com.albertomedina.apark.presentation.components.AparkButtonVariant
+import com.albertomedina.apark.presentation.components.AparkRow
+import com.albertomedina.apark.presentation.components.RowGroup
+import com.albertomedina.apark.presentation.components.SectionTitle
+import com.albertomedina.apark.presentation.components.Tile
+import com.albertomedina.apark.presentation.components.TileRow
+import com.albertomedina.apark.presentation.components.dayText
+import com.albertomedina.apark.presentation.components.euroText
+import com.albertomedina.apark.presentation.components.groupedNumber
+import com.albertomedina.apark.ui.theme.AparKTheme
 import com.albertomedina.apark.presentation.components.DraftTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -72,55 +84,54 @@ import com.albertomedina.apark.utils.SnackbarMessage
 import com.albertomedina.apark.utils.sheetShrinksAboveKeyboard
 import org.jetbrains.compose.resources.stringResource
 
-/** Las que se ven en el detalle; las demás, en el historial completo. */
-const val MAINTENANCE_DETAIL_LIMIT = 3
-
 /**
- * La sección «Mantenimiento» del detalle (spec 027): las [MAINTENANCE_DETAIL_LIMIT] más recientes,
- * «Ver todo (N)» si hay más, y el botón de añadir. El ViewModel lo crea el detalle, porque «Hecho» en
- * un vencimiento también le abre el formulario.
+ * La sección «Historial» del detalle (spec 027, rehecha en la 031): lo gastado este año y los últimos
+ * kilómetros, «Añadir intervención», y todas las intervenciones, por años y la más reciente primero. Ya
+ * no hay una pantalla aparte con el historial completo: está aquí.
  *
- * @param showSnackbar el aviso lo pinta el `Scaffold` del detalle, que es el que tiene el hueco.
+ * Arrancar la escucha, los avisos y las hojas no van aquí, sino en el detalle: «Hecho» en un
+ * vencimiento abre el formulario desde otra sección, y tiene que poder hacerlo esté donde esté.
  */
 @Composable
-fun ColumnScope.MaintenanceSection(
-    vehicleId: String,
-    state: MaintenanceUiState,
-    onEvent: (MaintenanceEvent) -> Unit,
-    names: Map<String, String>,
-    currentUserId: String?,
-    memberIds: Set<String>,
-    title: @Composable () -> Unit,
-    showSnackbar: suspend (SnackbarMessage) -> SnackbarResult,
-    onSeeAll: () -> Unit
-) {
-    LaunchedEffect(vehicleId) { onEvent(MaintenanceEvent.Started(vehicleId)) }
-    MaintenanceMessages(state, onEvent, memberIds, showSnackbar)
-
-    title()
+fun ColumnScope.MaintenanceHistory(state: MaintenanceUiState, onEvent: (MaintenanceEvent) -> Unit) {
+    val colors = AparKTheme.colors
+    val year = state.today?.year
+    val spent = state.records.filter { it.day?.year == year }.sumOf { it.costCents ?: 0 }
+    val km = state.knownKm
+    if (year != null && (spent > 0 || km != null)) {
+        TileRow(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            if (spent > 0) {
+                Tile(euroText(spent), stringResource(Res.string.maintenance_spent_in, year), Modifier.weight(1f))
+            }
+            km?.let { Tile(groupedNumber(it.km), stringResource(Res.string.vehicle_detail_km), Modifier.weight(1f)) }
+        }
+    }
+    AparkButton(
+        text = stringResource(Res.string.maintenance_add),
+        onClick = { onEvent(MaintenanceEvent.AddOpened()) },
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        variant = AparkButtonVariant.Tonal,
+        icon = Icons.Outlined.Add,
+        enabled = state.today != null,
+        fullWidth = true
+    )
     if (state.loadFailed) {
-        StatusText(stringResource(Res.string.maintenance_load_error), MaterialTheme.colorScheme.error)
+        StatusText(stringResource(Res.string.maintenance_load_error), colors.danger)
     } else if (state.records.isEmpty()) {
-        StatusText(stringResource(Res.string.maintenance_none), MaterialTheme.colorScheme.onSurfaceVariant)
+        StatusText(stringResource(Res.string.maintenance_none), colors.textSecondary)
     }
-    state.records.take(MAINTENANCE_DETAIL_LIMIT).forEach { record ->
-        MaintenanceItem(record, onClick = { onEvent(MaintenanceEvent.Viewed(record)) })
-    }
-    if (state.records.size > MAINTENANCE_DETAIL_LIMIT) {
-        TextButton(onClick = onSeeAll, modifier = Modifier.padding(horizontal = 16.dp)) {
-            Text(stringResource(Res.string.maintenance_see_all, state.records.size))
+    state.records.groupBy { it.day?.year }.forEach { (recordsYear, records) ->
+        SectionTitle(recordsYear?.toString() ?: "—", start = 20.dp)
+        RowGroup(Modifier.padding(horizontal = 16.dp)) {
+            records.forEachIndexed { index, record ->
+                MaintenanceItem(
+                    record,
+                    divider = index < records.lastIndex,
+                    onClick = { onEvent(MaintenanceEvent.Viewed(record)) }
+                )
+            }
         }
     }
-
-    Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
-        OutlinedButton(onClick = { onEvent(MaintenanceEvent.AddOpened()) }, enabled = state.today != null) {
-            Icon(Icons.Default.Add, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.maintenance_add))
-        }
-    }
-
-    MaintenanceSheets(state, onEvent, names, currentUserId)
 }
 
 /** Los avisos: borrada, con «Deshacer», o el error de una escritura. */
@@ -162,32 +173,37 @@ fun MaintenanceSheets(
 private fun StatusText(text: String, color: Color) {
     Text(
         text,
-        style = MaterialTheme.typography.bodyLarge,
+        style = AparKTheme.type.body,
         color = color,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
     )
 }
 
-/** Una intervención: su icono, su nombre, la fecha, los kilómetros y el coste, y el taller debajo. */
+/**
+ * Una intervención, como fila del lienzo (spec 031): el icono de su tipo, su nombre, la fecha, los
+ * kilómetros y el taller debajo, y el coste a la derecha («—» si no lo tiene).
+ */
 @Composable
-fun MaintenanceItem(record: MaintenanceRecord, onClick: () -> Unit) {
-    val dimmed = MaterialTheme.colorScheme.onSurfaceVariant
-    ListItem(
-        headlineContent = {
-            Text(record.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-        },
-        supportingContent = {
-            Column {
-                Text(record.summary(), style = MaterialTheme.typography.bodyMedium, color = dimmed)
-                if (record.workshop.isNotBlank()) {
-                    Text(record.workshop, style = MaterialTheme.typography.bodySmall, color = dimmed)
-                }
-            }
-        },
-        leadingContent = { MaintenanceTypeIcon(record.maintenanceType) },
-        modifier = Modifier
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 8.dp)
+fun MaintenanceItem(record: MaintenanceRecord, divider: Boolean, onClick: () -> Unit) {
+    val details = listOfNotNull(
+        record.day?.let { dayText(it) },
+        record.km?.let { stringResource(Res.string.maintenance_km, groupedNumber(it)) },
+        record.workshop.takeIf { it.isNotBlank() }
+    ).joinToString(" · ")
+    AparkRow(
+        title = record.displayName(),
+        subtitle = details.ifEmpty { null },
+        icon = record.maintenanceType.icon,
+        divider = divider,
+        onClick = onClick,
+        trailing = {
+            Text(
+                record.costCents?.let { euroText(it) } ?: "—",
+                style = AparKTheme.type.body,
+                color = AparKTheme.colors.textSecondary,
+                maxLines = 1
+            )
+        }
     )
 }
 

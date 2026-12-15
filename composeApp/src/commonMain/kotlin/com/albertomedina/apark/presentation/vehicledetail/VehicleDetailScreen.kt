@@ -1,5 +1,62 @@
 package com.albertomedina.apark.presentation.vehicledetail
 
+import com.albertomedina.apark.presentation.components.StandardAparKTextButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.heading
+import com.albertomedina.apark.domain.model.Incident
+import com.albertomedina.apark.domain.model.RegulatedStatus
+import com.albertomedina.apark.domain.model.Reminder
+import com.albertomedina.apark.domain.model.daysLeft
+import com.albertomedina.apark.domain.model.initialOf
+import com.albertomedina.apark.domain.model.parkerInitial
+import com.albertomedina.apark.domain.model.parkerSlot
+import com.albertomedina.apark.domain.model.personSlot
+import com.albertomedina.apark.domain.model.regulatedStatus
+import com.albertomedina.apark.presentation.components.AparkButton
+import com.albertomedina.apark.presentation.components.AparkChip
+import com.albertomedina.apark.presentation.components.AparkRow
+import com.albertomedina.apark.presentation.components.AvatarSize
+import com.albertomedina.apark.presentation.components.CenteredVehiclePin
+import com.albertomedina.apark.presentation.components.ChipTone
+import com.albertomedina.apark.presentation.components.MiniMap
+import com.albertomedina.apark.presentation.components.PersonAvatar
+import com.albertomedina.apark.presentation.components.Plate
+import com.albertomedina.apark.presentation.components.RoundIconButton
+import com.albertomedina.apark.presentation.components.RowGroup
+import com.albertomedina.apark.presentation.components.SegmentedControl
+import com.albertomedina.apark.presentation.components.Tile
+import com.albertomedina.apark.presentation.components.TileRow
+import com.albertomedina.apark.presentation.components.TileTone
+import com.albertomedina.apark.presentation.components.VehiclePinSpec
+import com.albertomedina.apark.presentation.components.mapLocation
+import com.albertomedina.apark.presentation.incidents.IncidentsEvent
+import com.albertomedina.apark.presentation.incidents.IncidentsViewModel
+import com.albertomedina.apark.presentation.maintenance.MaintenanceHistory
+import com.albertomedina.apark.presentation.maintenance.MaintenanceMessages
+import com.albertomedina.apark.presentation.maintenance.MaintenanceSheets
+import com.albertomedina.apark.presentation.regulated.clockText
+import com.albertomedina.apark.presentation.regulated.rememberNow
+import com.albertomedina.apark.presentation.reminders.RemindersEvent
+import com.albertomedina.apark.presentation.reminders.RemindersViewModel
+import com.albertomedina.apark.presentation.reminders.displayName
+import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.ui.theme.AparkRadius
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -80,10 +137,8 @@ import com.albertomedina.apark.domain.model.VehicleColor
 import com.albertomedina.apark.domain.model.VehicleType
 import com.albertomedina.apark.domain.model.hasDetails
 import com.albertomedina.apark.domain.model.parkedAtPlace
-import com.albertomedina.apark.presentation.vehicleform.VehicleAvatar
 import com.albertomedina.apark.presentation.navigation.TabShellDefaults
 import com.albertomedina.apark.presentation.vehicleform.badgeColor
-import com.albertomedina.apark.presentation.vehicleform.hasAvatar
 import com.albertomedina.apark.presentation.vehicleform.label
 import com.albertomedina.apark.presentation.vehicleform.swatch
 import com.albertomedina.apark.presentation.components.SectionTitle
@@ -93,7 +148,6 @@ import com.albertomedina.apark.presentation.components.StandardAparKButton
 import com.albertomedina.apark.presentation.incidents.IncidentsSection
 import com.albertomedina.apark.presentation.reminders.RemindersSection
 import com.albertomedina.apark.presentation.maintenance.MaintenanceEvent
-import com.albertomedina.apark.presentation.maintenance.MaintenanceSection
 import com.albertomedina.apark.presentation.maintenance.MaintenanceViewModel
 import com.albertomedina.apark.domain.model.KnownKm
 import com.albertomedina.apark.presentation.components.groupedNumber
@@ -106,9 +160,14 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * El detalle de un vehículo (spec 014), por secciones: dónde está, qué le pasa (spec 019), quién lo
- * comparte y, al final, lo que saca de él. La fase 3 añadirá las suyas —ITV, mantenimiento— entre
- * medias, sin tocar estas.
+ * El detalle de un vehículo (spec 014, reordenado en la 031): arriba, un resumen —dónde está, quién lo
+ * aparcó y lo que hay que saber de un vistazo—, y debajo cuatro secciones: **Estado** (vencimientos e
+ * incidencias), **Historial** (el mantenimiento), **Datos** (la ficha y la ubicación predeterminada) y
+ * **Miembros** (quién lo comparte, y lo que saca de él).
+ *
+ * Las escuchas de incidencias, vencimientos y mantenimiento las arranca la pantalla, no su sección: el
+ * resumen las necesita se vea la sección que se vea. Por eso también los avisos y las hojas del
+ * mantenimiento están aquí: «Hecho» en un vencimiento abre su formulario desde «Estado».
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,8 +179,6 @@ fun VehicleDetailScreen(
     onEdit: (String) -> Unit,
     /** Abrir la ubicación predeterminada del vehículo, para ponerla, cambiarla o quitarla (spec 024). */
     onEditDefaultPlace: (String) -> Unit,
-    /** Abrir el historial de mantenimiento completo (spec 027). */
-    onOpenMaintenance: (String) -> Unit,
     /** Lo crea el detalle y no la sección: «Hecho» en un vencimiento también le abre el formulario. */
     maintenanceViewModel: MaintenanceViewModel = koinViewModel()
 ) {
@@ -129,6 +186,12 @@ fun VehicleDetailScreen(
     // La hoja del aparcamiento regulado (spec 030).
     var editingRegulated by remember { mutableStateOf(false) }
     val maintenance by maintenanceViewModel.uiState.collectAsState()
+    // Los de las secciones: los mismos que piden ellas, porque son de la misma entrada de navegación.
+    val incidentsViewModel: IncidentsViewModel = koinViewModel()
+    val remindersViewModel: RemindersViewModel = koinViewModel()
+    val incidents by incidentsViewModel.uiState.collectAsState()
+    val reminders by remindersViewModel.uiState.collectAsState()
+    var section by rememberSaveable { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
     var activeSnackbarMessage by remember { mutableStateOf<SnackbarMessage?>(null) }
 
@@ -139,6 +202,9 @@ fun VehicleDetailScreen(
 
     LaunchedEffect(vehicleId) {
         viewModel.onEvent(VehicleDetailEvent.Load(vehicleId))
+        incidentsViewModel.onEvent(IncidentsEvent.Started(vehicleId))
+        remindersViewModel.onEvent(RemindersEvent.Started(vehicleId))
+        maintenanceViewModel.onEvent(MaintenanceEvent.Started(vehicleId))
     }
 
     // Las incidencias (spec 019) sacan sus avisos por el mismo hueco, y el de resolver lleva «Deshacer».
@@ -153,6 +219,8 @@ fun VehicleDetailScreen(
     }
     // El nombre de quien reportó o resolvió sale de aquí: si ya no es miembro, no está (spec 019).
     val memberNames = (state.members as? MembersState.Loaded)?.members.orEmpty().associate { it.uid to it.displayName }
+    MaintenanceMessages(maintenance, maintenanceViewModel::onEvent, state.vehicle?.memberIds.orEmpty().toSet(), showSnackbar)
+    MaintenanceSheets(maintenance, maintenanceViewModel::onEvent, memberNames, state.currentUserId)
 
     LaunchedEffect(state.closeRequested) {
         if (state.closeRequested) onBack()
@@ -187,24 +255,28 @@ fun VehicleDetailScreen(
                 } ?: Snackbar(snackbarData = data)
             }
         },
+        // Solo los dos botones redondos (spec 031): el nombre va grande en el resumen.
         topBar = {
-            TopAppBar(
-                title = { Text(state.vehicleName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                    }
-                },
-                actions = {
-                    // Solo el dueño edita (spec 015); al resto ni se le ofrece.
-                    val vehicle = state.vehicle
-                    if (state.isOwner && vehicle != null) {
-                        IconButton(onClick = { onEdit(vehicle.id) }, enabled = !state.isWorking) {
-                            Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.edit_vehicle_title))
-                        }
-                    }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RoundIconButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(Res.string.back), onBack)
+                Spacer(Modifier.weight(1f))
+                // Solo el dueño edita (spec 015); al resto ni se le ofrece.
+                val vehicle = state.vehicle
+                if (state.isOwner && vehicle != null) {
+                    RoundIconButton(
+                        Icons.Outlined.Edit,
+                        stringResource(Res.string.edit_vehicle_title),
+                        onClick = { onEdit(vehicle.id) },
+                        enabled = !state.isWorking
+                    )
                 }
-            )
+            }
         }
     ) { padding ->
         // Consumir `padding` le cuenta a lo de dentro el alto de la barra superior. El indicador de
@@ -229,61 +301,65 @@ fun VehicleDetailScreen(
             }
             else -> Column(contentModifier.verticalScroll(rememberScrollState())) {
                 if (state.isWorking) LinearProgressIndicator(Modifier.fillMaxWidth())
-                Header(vehicle)
-                LocationSection(
-                    vehicle,
-                    state.currentUserId,
+                Summary(
+                    vehicle = vehicle,
+                    currentUserId = state.currentUserId,
+                    openIncidents = incidents.incidents.count { it.status == Incident.STATUS_OPEN },
+                    nextDue = reminders.today?.let { today -> nextDueOf(reminders.reminders, today) },
                     onShowOnMap = { onShowOnMap(vehicle.id) },
-                    onEditDefaultPlace = { onEditDefaultPlace(vehicle.id) },
                     onRegulated = { editingRegulated = true }
                 )
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(Res.string.vehicle_detail_section_status),
+                        stringResource(Res.string.vehicle_detail_section_history),
+                        stringResource(Res.string.vehicle_detail_section_data),
+                        stringResource(Res.string.vehicle_detail_section_members)
+                    ),
+                    selected = section,
+                    onSelect = { section = it },
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
+                )
+                when (section) {
+                    SECTION_STATUS -> {
+                        RemindersSection(
+                            vehicle = vehicle,
+                            title = { SectionTitle(stringResource(Res.string.reminders_title), start = 20.dp) },
+                            showSnackbar = showSnackbar,
+                            onAddToHistory = { type, date -> maintenanceViewModel.onEvent(MaintenanceEvent.AddOpened(type, date)) },
+                            viewModel = remindersViewModel
+                        )
+                        IncidentsSection(
+                            vehicle = vehicle,
+                            isOwner = state.isOwner,
+                            names = memberNames,
+                            title = { SectionTitle(stringResource(Res.string.incidents_title), start = 20.dp) },
+                            showSnackbar = showSnackbar,
+                            viewModel = incidentsViewModel
+                        )
+                    }
+                    SECTION_HISTORY -> MaintenanceHistory(maintenance, maintenanceViewModel::onEvent)
+                    SECTION_DATA -> {
+                        DefaultPlaceRow(vehicle.defaultPlace, onClick = { onEditDefaultPlace(vehicle.id) })
+                        DataSection(vehicle, isOwner = state.isOwner, knownKm = maintenance.knownKm, onEdit = { onEdit(vehicle.id) })
+                    }
+                    else -> {
+                        MembersSection(state, viewModel::onEvent)
+                        if (state.isOwner) {
+                            DestructiveRow(Icons.Outlined.DeleteForever, stringResource(Res.string.delete_vehicle_action), enabled = !state.isWorking) {
+                                viewModel.onEvent(VehicleDetailEvent.ActionRequested(DetailAction.DeleteVehicle))
+                            }
+                        } else {
+                            DestructiveRow(Icons.AutoMirrored.Filled.Logout, stringResource(Res.string.remove_vehicle_action), enabled = !state.isWorking) {
+                                viewModel.onEvent(VehicleDetailEvent.ActionRequested(DetailAction.Leave))
+                            }
+                        }
+                    }
+                }
                 if (editingRegulated) {
                     RegulatedParkingSheet(vehicle, onDismiss = { editingRegulated = false })
                 }
-                HorizontalDivider(Modifier.padding(top = 12.dp))
-                IncidentsSection(
-                    vehicle = vehicle,
-                    isOwner = state.isOwner,
-                    names = memberNames,
-                    title = { SectionTitle(stringResource(Res.string.incidents_title)) },
-                    showSnackbar = showSnackbar
-                )
-                HorizontalDivider(Modifier.padding(top = 12.dp))
-                RemindersSection(
-                    vehicle = vehicle,
-                    title = { SectionTitle(stringResource(Res.string.reminders_title)) },
-                    showSnackbar = showSnackbar,
-                    onAddToHistory = { type, date -> maintenanceViewModel.onEvent(MaintenanceEvent.AddOpened(type, date)) }
-                )
-                HorizontalDivider(Modifier.padding(top = 12.dp))
-                MaintenanceSection(
-                    vehicleId = vehicle.id,
-                    state = maintenance,
-                    onEvent = maintenanceViewModel::onEvent,
-                    names = memberNames,
-                    currentUserId = state.currentUserId,
-                    memberIds = vehicle.memberIds.toSet(),
-                    title = { SectionTitle(stringResource(Res.string.maintenance_title)) },
-                    showSnackbar = showSnackbar,
-                    onSeeAll = { onOpenMaintenance(vehicle.id) }
-                )
-                val knownKm = maintenance.knownKm
-                if (vehicle.hasDetails || state.isOwner || knownKm != null) {
-                    HorizontalDivider(Modifier.padding(top = 12.dp))
-                    DataSection(vehicle, isOwner = state.isOwner, knownKm = knownKm, onEdit = { onEdit(vehicle.id) })
-                }
-                HorizontalDivider(Modifier.padding(top = 12.dp))
-                MembersSection(state, viewModel::onEvent)
-                HorizontalDivider(Modifier.padding(top = 12.dp))
-                if (state.isOwner) {
-                    DestructiveRow(Icons.Outlined.DeleteForever, stringResource(Res.string.delete_vehicle_action), enabled = !state.isWorking) {
-                        viewModel.onEvent(VehicleDetailEvent.ActionRequested(DetailAction.DeleteVehicle))
-                    }
-                } else {
-                    DestructiveRow(Icons.AutoMirrored.Filled.Logout, stringResource(Res.string.remove_vehicle_action), enabled = !state.isWorking) {
-                        viewModel.onEvent(VehicleDetailEvent.ActionRequested(DetailAction.Leave))
-                    }
-                }
+                Spacer(Modifier.height(24.dp))
             }
         }
     }
@@ -292,145 +368,226 @@ fun VehicleDetailScreen(
     state.invite?.let { invite -> InviteDialog(invite.code, state.vehicleName, viewModel::onEvent) }
 }
 
+private const val SECTION_STATUS = 0
+private const val SECTION_HISTORY = 1
+private const val SECTION_DATA = 2
+
+/** El vencimiento más próximo, el que ya venció primero; `null` si no hay ninguno con fecha. */
+internal fun nextDueOf(reminders: List<Reminder>, today: LocalDate): Pair<Reminder, Int>? =
+    reminders.mapNotNull { reminder -> reminder.daysLeft(today)?.let { reminder to it } }.minByOrNull { it.second }
+
 /**
- * El nombre ya va en la barra, que sigue a la vista al desplazarse: aquí, el tipo y el color —como en
- * la tarjeta del mapa— y la matrícula. Lo que no hay no deja hueco.
+ * El resumen del detalle (spec 031): el mini mapa —tocarlo lleva al mapa—, el nombre y la matrícula,
+ * quién lo aparcó, y tres mosaicos con lo que hay que saber de un vistazo: hasta cuándo puede estar
+ * ahí, cuántas incidencias tiene abiertas y cuánto falta para el próximo vencimiento.
  */
 @Composable
-private fun Header(vehicle: Vehicle) {
-    if (vehicle.licensePlate.isBlank() && !vehicle.hasAvatar) return
-    Row(
-        Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (vehicle.hasAvatar) {
-            VehicleAvatar(vehicle, size = 48.dp)
-            if (vehicle.licensePlate.isNotBlank()) Spacer(Modifier.width(16.dp))
+private fun Summary(
+    vehicle: Vehicle,
+    currentUserId: String?,
+    openIncidents: Int,
+    nextDue: Pair<Reminder, Int>?,
+    onShowOnMap: () -> Unit,
+    onRegulated: () -> Unit
+) {
+    val colors = AparKTheme.colors
+    val parked = (vehicle.lastLocation?.timestamp ?: 0L) != 0L
+    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        vehicle.mapLocation?.let { point ->
+            val showOnMap = stringResource(Res.string.vehicle_detail_show_on_map)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .clip(RoundedCornerShape(AparkRadius.media))
+                    .clickable(onClickLabel = showOnMap, role = Role.Button, onClick = onShowOnMap)
+            ) {
+                MiniMap(point, Modifier.fillMaxSize())
+                CenteredVehiclePin(
+                    VehiclePinSpec(
+                        selected = true,
+                        atPlace = vehicle.parkedAtPlace != null,
+                        type = VehicleType.fromCode(vehicle.type),
+                        label = null,
+                        initial = vehicle.parkerInitial,
+                        personSlot = vehicle.parkerSlot
+                    ),
+                    Modifier.align(Alignment.Center)
+                )
+                AparkChip(
+                    text = showOnMap,
+                    tone = ChipTone.Neutral,
+                    icon = Icons.Outlined.Map,
+                    // A la derecha: abajo a la izquierda va el logo de Google, que tiene que verse.
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp)
+                )
+            }
         }
-        if (vehicle.licensePlate.isNotBlank()) {
-            Text(
-                vehicle.licensePlate,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(vehicle.name, style = AparKTheme.type.titleL, modifier = Modifier.semantics { heading() })
+            val details = vehicleDetailsLine(vehicle)
+            if (vehicle.licensePlate.isNotBlank() || details.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (vehicle.licensePlate.isNotBlank()) Plate(vehicle.licensePlate)
+                    if (details.isNotEmpty()) {
+                        Text(details, style = AparKTheme.type.bodyS, color = colors.textSecondary, maxLines = 2)
+                    }
+                }
+            }
+        }
+
+        // La misma frase que la lista (spec 016), con el sitio si está en su ubicación predeterminada
+        // (spec 024); aquí puede ocupar dos líneas.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            vehicle.parkerInitial?.let { initial ->
+                PersonAvatar(initial, colors.person(vehicle.parkerSlot), size = AvatarSize.M)
+            }
+            ParkedText(
+                vehicle.lastLocation,
+                currentUserId,
+                placeName = vehicle.parkedAtPlace?.name,
+                style = AparKTheme.type.bodyStrong,
+                maxLines = 2
             )
+        }
+
+        TileRow {
+            if (parked) {
+                val now by rememberNow()
+                val status = regulatedStatus(vehicle.lastLocation?.regulatedUntil, now, TimeZone.currentSystemDefault())
+                Tile(
+                    value = status?.let { clockText(it.time) } ?: "—",
+                    label = stringResource(Res.string.vehicle_detail_tile_regulated),
+                    tone = if (status is RegulatedStatus.Ended) TileTone.Danger else TileTone.Neutral,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(AparkRadius.card))
+                        .clickable(role = Role.Button, onClick = onRegulated)
+                )
+            }
+            Tile(
+                value = openIncidents.toString(),
+                label = stringResource(Res.string.incidents_title),
+                tone = if (openIncidents > 0) TileTone.Warn else TileTone.Neutral,
+                modifier = Modifier.weight(1f)
+            )
+            nextDue?.let { (reminder, daysLeft) ->
+                Tile(
+                    value = when {
+                        daysLeft < 0 -> stringResource(Res.string.vehicle_detail_tile_overdue)
+                        daysLeft == 0 -> stringResource(Res.string.vehicle_detail_tile_today)
+                        else -> pluralStringResource(Res.plurals.vehicle_detail_tile_days, daysLeft, daysLeft)
+                    },
+                    label = reminder.displayName(),
+                    tone = when {
+                        daysLeft < 0 -> TileTone.Danger
+                        daysLeft <= Reminder.WARNING_DAYS -> TileTone.Warn
+                        else -> TileTone.Neutral
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
 
+/** «Seat Ibiza · Rojo · Híbrido»: lo que hay de la marca, el modelo, el color y el motor. */
+@Composable
+private fun vehicleDetailsLine(vehicle: Vehicle): String = listOfNotNull(
+    listOf(vehicle.make, vehicle.model).filter { it.isNotBlank() }.joinToString(" ").ifBlank { null },
+    VehicleColor.fromCode(vehicle.color)?.let { stringResource(it.label) },
+    Powertrain.fromCode(vehicle.powertrain)?.let { stringResource(it.label) }
+).joinToString(" · ")
+
 /**
- * Los datos del vehículo (spec 015), como una ficha: solo las filas que tienen algo (criterio 9). Sin
- * ninguno, el dueño ve cómo añadirlos; los demás, nada, y la sección ni aparece.
+ * Los datos del vehículo (spec 015), como una ficha en un grupo (spec 031): solo las filas que tienen
+ * algo (criterio 9). Sin ninguno, el dueño ve cómo añadirlos; los demás, nada, y la sección ni aparece.
  */
 @Composable
 private fun DataSection(vehicle: Vehicle, isOwner: Boolean, knownKm: KnownKm?, onEdit: () -> Unit) {
-    SectionTitle(stringResource(Res.string.vehicle_detail_data_title))
+    SectionTitle(stringResource(Res.string.vehicle_detail_data_title), start = 20.dp)
     // Los kilómetros no son un dato del vehículo: salen del historial (spec 027), así que se ven
     // aunque no haya ningún otro, y no cuentan para «añadir los datos».
-    val kmRow: @Composable () -> Unit = {
-        knownKm?.let {
-            DataRow(
-                stringResource(Res.string.vehicle_detail_km),
-                stringResource(Res.string.vehicle_detail_km_value, groupedNumber(it.km), dayText(it.date))
-            )
+    val rows = buildList<@Composable () -> Unit> {
+        VehicleType.fromCode(vehicle.type)?.let { add { DataRow(stringResource(Res.string.vehicle_form_type), stringResource(it.label)) } }
+        vehicle.make.takeIf { it.isNotBlank() }?.let { add { DataRow(stringResource(Res.string.vehicle_form_make), it) } }
+        vehicle.model.takeIf { it.isNotBlank() }?.let { add { DataRow(stringResource(Res.string.vehicle_form_model), it) } }
+        if (vehicle.licensePlate.isNotBlank()) {
+            add { DataRow(stringResource(Res.string.vehicle_detail_plate)) { Plate(vehicle.licensePlate) } }
         }
-    }
-    if (!vehicle.hasDetails) {
-        if (knownKm != null) {
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) { kmRow() }
-        }
-        if (!isOwner) return
-        ListItem(
-            headlineContent = { Text(stringResource(Res.string.vehicle_detail_add_data)) },
-            supportingContent = { Text(stringResource(Res.string.vehicle_detail_add_data_hint)) },
-            leadingContent = { Icon(Icons.Default.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            modifier = Modifier
-                .padding(horizontal = 8.dp)
-                .selectable(selected = false, enabled = isOwner, onClick = onEdit, role = Role.Button)
-        )
-        return
-    }
-
-    Column(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        VehicleType.fromCode(vehicle.type)?.let { DataRow(stringResource(Res.string.vehicle_form_type), stringResource(it.label)) }
-        vehicle.make.takeIf { it.isNotBlank() }?.let { DataRow(stringResource(Res.string.vehicle_form_make), it) }
-        vehicle.model.takeIf { it.isNotBlank() }?.let { DataRow(stringResource(Res.string.vehicle_form_model), it) }
         VehicleColor.fromCode(vehicle.color)?.let { color ->
-            DataRow(stringResource(Res.string.vehicle_form_color), stringResource(color.label)) {
-                Box(
-                    Modifier
-                        .size(14.dp)
-                        .background(color.swatch, CircleShape)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            add {
+                DataRow(stringResource(Res.string.vehicle_form_color), stringResource(color.label)) {
+                    Box(
+                        Modifier
+                            .size(14.dp)
+                            .background(color.swatch, CircleShape)
+                            .border(1.dp, AparKTheme.colors.borderStrong, CircleShape)
+                    )
+                }
+            }
+        }
+        Powertrain.fromCode(vehicle.powertrain)?.let { add { DataRow(stringResource(Res.string.vehicle_form_powertrain), stringResource(it.label)) } }
+        Fuel.fromCode(vehicle.fuel)?.let { add { DataRow(stringResource(Res.string.vehicle_form_fuel), stringResource(it.label)) } }
+        EmissionsLabel.fromCode(vehicle.emissionsLabel)?.let { label ->
+            add {
+                DataRow(stringResource(Res.string.vehicle_form_emissions), stringResource(label.label)) {
+                    label.badgeColor?.let { Box(Modifier.size(14.dp).background(it, CircleShape)) }
+                }
+            }
+        }
+        parseDay(vehicle.registrationDate)?.let { add { DataRow(stringResource(Res.string.vehicle_form_registration), dayText(it)) } }
+        knownKm?.let {
+            add {
+                DataRow(
+                    stringResource(Res.string.vehicle_detail_km),
+                    stringResource(Res.string.vehicle_detail_km_value, groupedNumber(it.km), dayText(it.date))
                 )
             }
         }
-        Powertrain.fromCode(vehicle.powertrain)?.let { DataRow(stringResource(Res.string.vehicle_form_powertrain), stringResource(it.label)) }
-        Fuel.fromCode(vehicle.fuel)?.let { DataRow(stringResource(Res.string.vehicle_form_fuel), stringResource(it.label)) }
-        EmissionsLabel.fromCode(vehicle.emissionsLabel)?.let { label ->
-            DataRow(stringResource(Res.string.vehicle_form_emissions), stringResource(label.label)) {
-                label.badgeColor?.let { Box(Modifier.size(14.dp).background(it, CircleShape)) }
+    }
+    if (rows.isNotEmpty()) {
+        RowGroup(Modifier.padding(horizontal = 16.dp)) {
+            rows.forEachIndexed { index, row ->
+                row()
+                if (index < rows.lastIndex) HorizontalDivider(color = AparKTheme.colors.borderSubtle)
             }
         }
-        parseDay(vehicle.registrationDate)?.let { DataRow(stringResource(Res.string.vehicle_form_registration), dayText(it)) }
-        kmRow()
+    }
+    if (!vehicle.hasDetails && isOwner) {
+        RowGroup(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            AparkRow(
+                title = stringResource(Res.string.vehicle_detail_add_data),
+                subtitle = stringResource(Res.string.vehicle_detail_add_data_hint),
+                icon = Icons.Outlined.Edit,
+                onClick = onEdit
+            )
+        }
     }
 }
 
 /** Una fila de la ficha: qué es a la izquierda, su valor a la derecha, con su muestra si la tiene. */
 @Composable
-private fun DataRow(label: String, value: String, marker: (@Composable () -> Unit)? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun DataRow(label: String, value: String? = null, marker: (@Composable () -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = AparKTheme.type.bodyS,
+            color = AparKTheme.colors.textSecondary,
             // Un hueco entre las dos columnas: una etiqueta que ocupa justo su ancho quedaba pegada al
             // valor («Fecha de matriculación21 dic 2020»).
             modifier = Modifier.weight(0.45f).padding(end = 12.dp)
         )
-        Row(Modifier.weight(0.55f), verticalAlignment = Alignment.CenterVertically) {
-            if (marker != null) {
-                marker()
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(value, style = MaterialTheme.typography.bodyLarge)
+        Row(
+            Modifier.weight(0.55f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+        ) {
+            marker?.invoke()
+            if (value != null) Text(value, style = AparKTheme.type.body, textAlign = TextAlign.End)
         }
     }
-}
-
-@Composable
-private fun LocationSection(
-    vehicle: Vehicle,
-    currentUserId: String?,
-    onShowOnMap: () -> Unit,
-    onEditDefaultPlace: () -> Unit,
-    onRegulated: () -> Unit
-) {
-    SectionTitle(stringResource(Res.string.vehicle_detail_location_title))
-    Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        val location = vehicle.lastLocation
-        // La misma frase que la lista (spec 016), con el sitio si está en su ubicación predeterminada
-        // (spec 024); aquí puede ocupar dos líneas.
-        ParkedText(
-            location,
-            currentUserId,
-            placeName = vehicle.parkedAtPlace?.name,
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = 2
-        )
-        if (location != null && location.timestamp != 0L) {
-            OutlinedButton(onClick = onShowOnMap, modifier = Modifier.padding(top = 8.dp)) {
-                Icon(Icons.Default.Map, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.vehicle_detail_show_on_map))
-            }
-        }
-    }
-    // La hora de fin del aparcamiento regulado (spec 030), con el vehículo aparcado.
-    if ((vehicle.lastLocation?.timestamp ?: 0L) != 0L) {
-        RegulatedRow(vehicle.lastLocation?.regulatedUntil, onClick = onRegulated)
-    }
-    DefaultPlaceRow(vehicle.defaultPlace, onClick = onEditDefaultPlace)
 }
 
 /**
@@ -439,85 +596,113 @@ private fun LocationSection(
  */
 @Composable
 private fun DefaultPlaceRow(place: Vehicle.DefaultPlace?, onClick: () -> Unit) {
-    ListItem(
-        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp),
-        leadingContent = { Icon(Icons.Default.Home, contentDescription = null) },
-        headlineContent = { Text(stringResource(Res.string.default_place_title)) },
-        supportingContent = {
-            Text(
-                place?.name ?: stringResource(Res.string.default_place_add),
-                color = if (place == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        },
-        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) }
-    )
+    RowGroup(Modifier.padding(horizontal = 16.dp)) {
+        AparkRow(
+            title = stringResource(Res.string.default_place_title),
+            subtitle = place?.name ?: stringResource(Res.string.default_place_add),
+            icon = Icons.Outlined.Home,
+            onClick = onClick,
+            trailing = {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = AparKTheme.colors.textTertiary
+                )
+            }
+        )
+    }
 }
 
 @Composable
 private fun ColumnScope.MembersSection(state: VehicleDetailUiState, onEvent: (VehicleDetailEvent) -> Unit) {
-    SectionTitle(stringResource(Res.string.vehicle_detail_members_title))
     when (val members = state.members) {
         MembersState.Loading -> CircularProgressIndicator(Modifier.padding(16.dp).align(Alignment.CenterHorizontally))
         MembersState.Error -> Row(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 stringResource(Res.string.vehicle_detail_members_error),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                style = AparKTheme.type.bodyS,
+                color = AparKTheme.colors.danger,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = { onEvent(VehicleDetailEvent.RetryMembers) }) { Text(stringResource(Res.string.retry)) }
+            StandardAparKTextButton(text = stringResource(Res.string.retry), onClick = { onEvent(VehicleDetailEvent.RetryMembers) })
         }
         is MembersState.Loaded -> {
             val ownerId = state.vehicle?.ownerId.orEmpty()
-            memberRows(members.members, ownerId, state.currentUserId).forEach { row ->
-                MemberItem(row, canManage = state.isOwner && !row.isMe && !state.isWorking, onEvent = onEvent)
+            val memberIds = state.vehicle?.memberIds.orEmpty()
+            val rows = memberRows(members.members, ownerId, state.currentUserId)
+            RowGroup(Modifier.padding(horizontal = 16.dp)) {
+                rows.forEachIndexed { index, row ->
+                    MemberItem(
+                        row,
+                        slot = personSlot(row.member.uid, memberIds),
+                        canManage = state.isOwner && !row.isMe && !state.isWorking,
+                        divider = index < rows.lastIndex,
+                        onEvent = onEvent
+                    )
+                }
             }
         }
     }
 
     if (state.isOwner) {
-        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), contentAlignment = Alignment.Center) {
             if (state.isCreatingInvite) {
                 CircularProgressIndicator()
             } else {
-                StandardAparKButton(onClick = { onEvent(VehicleDetailEvent.ShareClicked) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(imageVector = Icons.Default.Share, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.share_vehicle_action))
-                    }
-                }
+                AparkButton(
+                    text = stringResource(Res.string.share_vehicle_action),
+                    onClick = { onEvent(VehicleDetailEvent.ShareClicked) },
+                    icon = Icons.Outlined.PersonAdd,
+                    fullWidth = true
+                )
             }
         }
     }
 }
 
+/**
+ * Un miembro: su inicial en su color —el mismo que en el pin—, su nombre, y si es el dueño o tú. El
+ * dueño puede pasarle la propiedad o quitarlo, desde el menú.
+ */
 @Composable
-private fun MemberItem(row: MemberRow, canManage: Boolean, onEvent: (VehicleDetailEvent) -> Unit) {
+private fun MemberItem(
+    row: MemberRow,
+    slot: Int?,
+    canManage: Boolean,
+    divider: Boolean,
+    onEvent: (VehicleDetailEvent) -> Unit
+) {
+    val colors = AparKTheme.colors
     val name = row.member.displayName.ifBlank { stringResource(Res.string.vehicle_detail_member_unnamed) }
     val badges = listOfNotNull(
-        stringResource(Res.string.vehicle_detail_member_owner).takeIf { row.isOwner },
-        stringResource(Res.string.vehicle_detail_member_you).takeIf { row.isMe }
+        stringResource(Res.string.vehicle_detail_member_you).takeIf { row.isMe },
+        stringResource(Res.string.vehicle_detail_member_owner).takeIf { row.isOwner }
     )
     var menuOpen by remember { mutableStateOf(false) }
 
-    ListItem(
-        headlineContent = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = if (badges.isEmpty()) null else {
-            { Text(badges.joinToString(" · "), color = MaterialTheme.colorScheme.primary) }
-        },
-        trailingContent = if (!canManage) null else {
-            {
+    Column {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            PersonAvatar(initialOf(row.member.displayName, ""), colors.person(slot), size = AvatarSize.L)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(name, style = AparKTheme.type.bodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (badges.isNotEmpty()) {
+                    Text(badges.joinToString(" · "), style = AparKTheme.type.rowSub, color = colors.textSecondary)
+                }
+            }
+            if (canManage) {
                 Box {
-                    IconButton(onClick = { menuOpen = true }) {
-                        Icon(
-                            Icons.Default.MoreVert,
-                            contentDescription = stringResource(Res.string.vehicle_detail_member_options, name)
-                        )
-                    }
+                    RoundIconButton(
+                        Icons.Outlined.MoreHoriz,
+                        stringResource(Res.string.vehicle_detail_member_options, name),
+                        onClick = { menuOpen = true }
+                    )
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
                             text = { Text(stringResource(Res.string.vehicle_detail_make_owner)) },
@@ -527,7 +712,7 @@ private fun MemberItem(row: MemberRow, canManage: Boolean, onEvent: (VehicleDeta
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text(stringResource(Res.string.vehicle_detail_remove_member), color = MaterialTheme.colorScheme.error) },
+                            text = { Text(stringResource(Res.string.vehicle_detail_remove_member), color = colors.danger) },
                             onClick = {
                                 menuOpen = false
                                 onEvent(VehicleDetailEvent.ActionRequested(DetailAction.RemoveMember(row.member)))
@@ -536,9 +721,9 @@ private fun MemberItem(row: MemberRow, canManage: Boolean, onEvent: (VehicleDeta
                     }
                 }
             }
-        },
-        modifier = Modifier.padding(horizontal = 8.dp)
-    )
+        }
+        if (divider) HorizontalDivider(color = colors.borderSubtle)
+    }
 }
 
 @Composable
@@ -603,23 +788,27 @@ private fun Message(title: String, body: String?, onBack: () -> Unit, modifier: 
             )
         }
         Spacer(Modifier.height(24.dp))
-        StandardAparKButton(onClick = onBack) { Text(stringResource(Res.string.back)) }
+        AparkButton(text = stringResource(Res.string.back), onClick = onBack)
     }
 }
 
-/** Lo que saca de algo: en rojo, con su icono, como en *Cuenta*. */
+/** Lo que saca de algo: en rojo, con su icono, en su propio grupo, como en el lienzo. */
 @Composable
 private fun DestructiveRow(icon: ImageVector, text: String, enabled: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .selectable(selected = false, enabled = enabled, onClick = onClick, role = Role.Button)
-            .padding(24.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-        Spacer(Modifier.width(16.dp))
-        Text(text, color = MaterialTheme.colorScheme.error)
+    val colors = AparKTheme.colors
+    RowGroup(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .selectable(selected = false, enabled = enabled, onClick = onClick, role = Role.Button)
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(icon, contentDescription = null, tint = colors.danger)
+            Text(text, style = AparKTheme.type.bodyStrong, color = colors.danger)
+        }
     }
 }
 

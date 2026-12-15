@@ -1,5 +1,6 @@
 package com.albertomedina.apark.presentation.reminders
 
+import com.albertomedina.apark.ui.theme.AparKTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -56,15 +57,16 @@ fun Reminder.displayName(): String = when (val kind = reminderKind) {
 }
 
 /**
- * El color de un vencimiento según lo que falta: el de error si ya venció, el terciario si avisa, y el
- * primario si queda tiempo.
+ * El color de un vencimiento según lo que falta (spec 031): el de peligro si ya venció, el del aviso si
+ * avisa, y el secundario si queda tiempo. Son colores de texto: el ámbar de la chapita, como texto sobre
+ * blanco, no se leía.
  */
 @Composable
 fun reminderColor(daysLeft: Int?): Color = when {
-    daysLeft == null -> MaterialTheme.colorScheme.onSurfaceVariant
-    daysLeft < 0 -> MaterialTheme.colorScheme.error
-    daysLeft <= Reminder.WARNING_DAYS -> MaterialTheme.colorScheme.tertiary
-    else -> MaterialTheme.colorScheme.primary
+    daysLeft == null -> AparKTheme.colors.textSecondary
+    daysLeft < 0 -> AparKTheme.colors.danger
+    daysLeft <= Reminder.WARNING_DAYS -> AparKTheme.colors.warnText
+    else -> AparKTheme.colors.textSecondary
 }
 
 /** El icono de un tipo en un círculo de su color, como el de las incidencias. Decorativo. */

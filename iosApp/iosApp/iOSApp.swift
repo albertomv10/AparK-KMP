@@ -144,6 +144,23 @@ struct iOSApp: App {
             return mapView
         }
 
+        // El mini mapa del detalle (spec 031): otro mapa, quieto y sin delegado, que nace donde dice
+        // Kotlin y con su estilo. No se guarda en ningún sitio: Compose lo suelta al irse.
+        MiniMap_iosKt.iosMiniMapFactory = { lat, lng, styleJson, dark in
+            let options = GMSMapViewOptions()
+            options.camera = GMSCameraPosition.camera(
+                withLatitude: lat.doubleValue,
+                longitude: lng.doubleValue,
+                zoom: 16
+            )
+            let mapView = GMSMapView(options: options)
+            mapView.isBuildingsEnabled = false
+            mapView.settings.setAllGesturesEnabled(false)
+            mapView.isUserInteractionEnabled = false
+            applyMapStyle(mapView, json: styleJson, dark: dark.boolValue)
+            return mapView
+        }
+
         // El mapa se va de la pantalla: se suelta, para que una orden de cámara no vaya a él (spec 017).
         AparKMap_iosKt.iosOnMapReleased = { view in
             if MapLocationController.shared.mapView === view {

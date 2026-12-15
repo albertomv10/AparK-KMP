@@ -48,13 +48,6 @@ data object Account : Destiny
 @Serializable
 data class VehicleDetail(val vehicleId: String) : Destiny
 
-/**
- * El historial de mantenimiento completo de un vehículo (spec 027): gestión ocasional, un nivel más
- * abajo que el detalle, y con la barra, como él.
- */
-@Serializable
-data class MaintenanceHistory(val vehicleId: String) : Destiny
-
 /** Tarea de pantalla completa, con principio y fin: sin barra. */
 @Serializable
 data object AddVehicle : Destiny {
@@ -113,7 +106,6 @@ internal val navigationConfig = SavedStateConfiguration {
             subclass(VehicleDetail::class, VehicleDetail.serializer())
             subclass(EditVehicle::class, EditVehicle.serializer())
             subclass(DefaultPlaceEditor::class, DefaultPlaceEditor.serializer())
-            subclass(MaintenanceHistory::class, MaintenanceHistory.serializer())
             subclass(ChangeEmail::class, ChangeEmail.serializer())
             subclass(ChangePassword::class, ChangePassword.serializer())
             subclass(DeleteAccount::class, DeleteAccount.serializer())

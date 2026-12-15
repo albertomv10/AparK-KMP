@@ -2,13 +2,11 @@ package com.albertomedina.apark.presentation.defaultplace
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalDensity
 import com.albertomedina.apark.presentation.components.AparkButton
 import com.albertomedina.apark.presentation.components.AparkButtonVariant
 import com.albertomedina.apark.presentation.components.AparkFieldDefaults
-import com.albertomedina.apark.presentation.components.VehiclePin
+import com.albertomedina.apark.presentation.components.CenteredVehiclePin
 import com.albertomedina.apark.presentation.components.VehiclePinSpec
-import com.albertomedina.apark.presentation.components.rememberVehiclePinPainter
 import com.albertomedina.apark.ui.theme.AparKTheme
 import com.albertomedina.apark.ui.theme.AparkRadius
 import androidx.compose.foundation.layout.Arrangement
@@ -163,18 +161,10 @@ fun DefaultPlaceScreen(
 /**
  * El marcador fijo del centro: el pin de la ubicación predeterminada, el mismo dibujo que el del mapa
  * (spec 031). Dibujado aquí, encima del mapa, y no dentro de él: así es el mismo en Android y en iOS.
- * Se sube lo justo para que su punta, y no su centro, caiga en el centro del mapa.
  */
 @Composable
 private fun CenterPin() {
-    val painter = rememberVehiclePinPainter()
-    val density = LocalDensity.current
-    val spec = remember {
-        VehiclePinSpec(selected = true, atPlace = true, type = null, label = null, initial = null, personSlot = null)
-    }
-    val geometry = remember(painter, density) { painter.geometry(spec, density) }
-    val lift = with(density) { (geometry.anchor.y * geometry.size.height - geometry.size.height / 2).toDp() }
-    Box(Modifier.offset(y = -lift)) {
-        VehiclePin(spec, painter, geometry)
-    }
+    CenteredVehiclePin(
+        remember { VehiclePinSpec(selected = true, atPlace = true, type = null, label = null, initial = null, personSlot = null) }
+    )
 }

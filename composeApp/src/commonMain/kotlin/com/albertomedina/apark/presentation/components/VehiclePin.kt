@@ -1,6 +1,8 @@
 package com.albertomedina.apark.presentation.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
@@ -299,4 +301,19 @@ fun isOnPin(tipX: Float, tipY: Float, x: Float, y: Float, density: Float): Boole
     val height = (PinDp.SMALL_HEAD + 2 * PinDp.SMALL_RING + PinDp.TIP_GAP + PinDp.SMALL_TIP_H) * density
     val margin = 8 * density
     return x in (tipX - half - margin)..(tipX + half + margin) && y in (tipY - height - margin)..(tipY + margin)
+}
+
+/**
+ * Un pin encima de un mapa, con **su punta** en el centro de lo que tenga debajo, y no su centro: se
+ * sube lo justo. Lo usan el mapa de elegir la ubicación predeterminada y el mini mapa del detalle.
+ */
+@Composable
+fun CenteredVehiclePin(spec: VehiclePinSpec, modifier: Modifier = Modifier) {
+    val painter = rememberVehiclePinPainter()
+    val density = LocalDensity.current
+    val geometry = remember(spec, painter, density) { painter.geometry(spec, density) }
+    val lift = with(density) { (geometry.anchor.y * geometry.size.height - geometry.size.height / 2).toDp() }
+    Box(modifier.offset(y = -lift)) {
+        VehiclePin(spec, painter, geometry)
+    }
 }

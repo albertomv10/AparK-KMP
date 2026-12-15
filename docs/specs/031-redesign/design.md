@@ -307,6 +307,28 @@ Al terminar esta fase, todo lo que es de Material ya tiene el aspecto nuevo.
   - **Miembros**: `MembersSection`, invitar, y al final salir o borrar el vehículo.
 - **Fuera**: el destino `MaintenanceHistory`, su entrada en `TabShell` y la llamada `onOpenMaintenance`.
 
+**Lo que se decidió al implementarla:**
+- **Las escuchas de incidencias, vencimientos y mantenimiento las arranca el detalle**, no su sección,
+  porque los mosaicos del resumen las necesitan se vea la sección que se vea. Los tres `Started` ignoran
+  un segundo aviso para el mismo vehículo, así que no se duplican. Los ViewModels son los mismos que
+  piden las secciones, porque son de la misma entrada de navegación.
+- **Los avisos y las hojas del mantenimiento** (`MaintenanceMessages`, `MaintenanceSheets`) también
+  viven en la pantalla: «Hecho» en un vencimiento abre el formulario desde «Estado».
+- **«Estado» mantiene los vencimientos y las incidencias en dos bloques**, como hasta ahora, y no
+  mezclados en una lista como en el lienzo. Mezclarlos habría tocado dos secciones con sus propias hojas
+  y acciones («Hecho», «Resolver», «Deshacer»), sin cambiar lo que se ve de un vistazo, que ya lo da el
+  resumen.
+- **La ubicación predeterminada pasa a «Datos»**, como en el lienzo. «Ver en el mapa» es el propio mini
+  mapa.
+- **Los mosaicos del resumen**: la hora de fin del regulado, que al tocarla abre su hoja; las
+  incidencias abiertas, en ámbar si hay; y el próximo vencimiento, en rojo si venció.
+- **«Pendiente», en *Vehículos***, se agrupa con `groupPending`, en `domain/model/PendingIncidents.kt`,
+  junto a `pendingOf`.
+- **La lista de vehículos** va en un grupo; al ordenar, cada vehículo vuelve a ser un elemento suelto
+  de la lista, que es lo que necesita la librería para arrastrarlos.
+- **`reminderColor` y `SectionTitle` usan los tokens**: el ámbar como texto sobre blanco no se leía, y
+  los títulos son el `.sec-t` del lienzo.
+
 ## Fase 4 — Hojas, formularios y cuenta
 
 - **Todas las hojas pasan a `AparkSheet`**, con los componentes nuevos: incidencia, vencimiento,

@@ -338,6 +338,7 @@
     <!-- Spec 020 -->
     <string name="pending_title">En attente</string>
     <string name="pending_all_clear">Tout est en ordre</string>
+    <string name="pending_more">Et %1$d de plus</string>
     <string name="vehicles_list_title">Vos véhicules</string>
     <string name="time_just_now">à l'instant</string>
     <string name="time_minutes_ago">il y a %1$d min</string>
@@ -424,9 +425,21 @@
     <!-- Historial de mantenimiento (spec 027) -->
     <string name="maintenance_title">Entretien</string>
     <string name="maintenance_none">Aucune intervention</string>
+    <string name="maintenance_spent_in">Dépensé en %1$d</string>
+    <!-- El detalle por secciones (spec 031) -->
+    <string name="vehicle_detail_section_status">État</string>
+    <string name="vehicle_detail_section_history">Historique</string>
+    <string name="vehicle_detail_section_data">Données</string>
+    <string name="vehicle_detail_section_members">Membres</string>
+    <string name="vehicle_detail_plate">Plaque</string>
+    <string name="vehicle_detail_tile_regulated">Fin du stationnement payant</string>
+    <string name="vehicle_detail_tile_today">Aujourd'hui</string>
+    <string name="vehicle_detail_tile_overdue">Échu</string>
+    <plurals name="vehicle_detail_tile_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
     <string name="maintenance_add">Ajouter une intervention</string>
-    <string name="maintenance_see_all">Tout voir (%1$d)</string>
-    <string name="maintenance_history_title">Historique d'entretien</string>
     <string name="maintenance_load_error">Impossible de charger l'historique d'entretien</string>
     <string name="maintenance_error">Impossible d'enregistrer l'intervention</string>
     <string name="maintenance_deleted_snackbar">Intervention supprimée</string>
