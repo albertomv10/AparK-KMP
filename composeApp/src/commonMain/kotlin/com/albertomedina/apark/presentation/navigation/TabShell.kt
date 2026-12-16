@@ -190,6 +190,7 @@ fun TabShell(
                         HomeScreen(
                             onNavigateToDetails = { push(VehicleDetail(it)) },
                             onNavigateToAddVehicle = { push(AddVehicle) },
+                            onAddDefaultPlace = { push(DefaultPlaceEditor(it)) },
                             focusVehicleId = mapFocusVehicleId,
                             onFocusHandled = { mapFocusVehicleId = null }
                         )
@@ -232,7 +233,11 @@ fun TabShell(
                         EditVehicleScreen(vehicleId = key.vehicleId, onBack = { pop() })
                     }
                     is AddVehicle -> NavEntry(key) {
-                        AddVehicleScreen(onBack = { pop() })
+                        AddVehicleScreen(
+                            onBack = { pop() },
+                            // En su lugar, no encima: atrás desde la plaza vuelve adonde se empezó.
+                            onPickDefaultPlace = { pop(); push(DefaultPlaceEditor(it)) }
+                        )
                     }
                     else -> error("Destino inesperado dentro de las pestañas: $key")
                 }

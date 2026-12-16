@@ -66,6 +66,7 @@ import com.albertomedina.apark.presentation.components.AvatarSize
 import com.albertomedina.apark.presentation.components.ChipTone
 import com.albertomedina.apark.presentation.components.PersonAvatar
 import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.presentation.components.textName
 import com.albertomedina.apark.ui.theme.AparkRadius
 import org.jetbrains.compose.resources.pluralStringResource
 
@@ -74,6 +75,8 @@ fun HomeScreen(
     viewModel: HomeViewModel = koinViewModel(),
     onNavigateToDetails: (String) -> Unit,
     onNavigateToAddVehicle: () -> Unit,
+    /** Poner la ubicación predeterminada de un vehículo que aún no la tiene (spec 031). */
+    onAddDefaultPlace: (String) -> Unit,
     /** «Ver en el mapa» desde el detalle (spec 014): el vehículo que hay que poner delante. */
     focusVehicleId: String? = null,
     onFocusHandled: () -> Unit = {}
@@ -317,6 +320,7 @@ fun HomeScreen(
                             isSpecificLoading = state.updatingVehicleId == vehicle.id,
                             onClick = { onNavigateToDetails(vehicle.id) },
                             onParkAtPlace = { viewModel.onEvent(HomeEvent.ParkAtPlaceClicked(vehicle.id)) },
+                            onAddPlace = { onAddDefaultPlace(vehicle.id) },
                             onRegulated = {
                                 viewModel.onEvent(HomeEvent.JustParkedDismissed)
                                 regulatedVehicleId = vehicle.id
@@ -407,6 +411,8 @@ fun VehicleCard(
     onClick: () -> Unit,
     /** Aparcar en su ubicación predeterminada, si la tiene (spec 024). */
     onParkAtPlace: () -> Unit,
+    /** Ponerla, si no la tiene (spec 031). */
+    onAddPlace: () -> Unit,
     /** Poner, cambiar o quitar la hora de fin del aparcamiento regulado (spec 030). */
     onRegulated: () -> Unit,
     onUndo: (previous: Vehicle.LocationModel) -> Unit,
@@ -418,7 +424,7 @@ fun VehicleCard(
         } else {
             VehicleContent(
                 vehicle, position, total, pendingCount, currentUserId, isLoading, isSpecificLoading,
-                onClick, onParkAtPlace, onRegulated, onUpdateLocation
+                onClick, onParkAtPlace, onAddPlace, onRegulated, onUpdateLocation
             )
         }
     }
@@ -435,6 +441,7 @@ private fun VehicleContent(
     isSpecificLoading: Boolean,
     onOpenDetail: () -> Unit,
     onParkAtPlace: () -> Unit,
+    onAddPlace: () -> Unit,
     onRegulated: () -> Unit,
     onUpdateLocation: () -> Unit
 ) {
@@ -456,7 +463,7 @@ private fun VehicleContent(
                 ShortParkedText(
                     location = vehicle.lastLocation,
                     currentUserId = currentUserId,
-                    placeName = vehicle.parkedAtPlace?.name,
+                    placeName = vehicle.parkedAtPlace?.textName(),
                     style = AparKTheme.type.bodyS,
                     color = colors.textSecondary,
                     modifier = Modifier.weight(1f, fill = false)
@@ -514,7 +521,7 @@ private fun VehicleContent(
                 Text(hereLabel, maxLines = 1)
             }
         }
-        if (place != null) {
+        if (place != null && place.name.isNotBlank()) {
             val placeDescription = stringResource(Res.string.home_park_at_place_description, place.name)
             AparkButton(
                 text = place.name,
@@ -526,6 +533,29 @@ private fun VehicleContent(
                 icon = Icons.Outlined.Home,
                 enabled = !isLoading
             )
+        } else if (place != null) {
+            // Guardada sin nombre (spec 031): la casa sola, como cuando aún no la hay, pero aparca.
+            val placeDescription = stringResource(Res.string.home_park_at_place_unnamed)
+            AparkButton(
+                onClick = onParkAtPlace,
+                modifier = Modifier.semantics { contentDescription = placeDescription },
+                variant = AparkButtonVariant.Tonal,
+                enabled = !isLoading
+            ) {
+                Icon(Icons.Outlined.Home, contentDescription = null, modifier = Modifier.size(22.dp))
+            }
+        } else {
+            // Sin ubicación predeterminada, el mismo hueco invita a ponerla, solo con la casa: es aquí
+            // donde sirve, y al ponerla este botón pasa a ser el de aparcar allí (spec 031).
+            val addDescription = stringResource(Res.string.home_add_place_description)
+            AparkButton(
+                onClick = onAddPlace,
+                modifier = Modifier.semantics { contentDescription = addDescription },
+                variant = AparkButtonVariant.Tonal,
+                enabled = !isLoading
+            ) {
+                Icon(Icons.Outlined.Home, contentDescription = null, modifier = Modifier.size(22.dp))
+            }
         }
     }
 }

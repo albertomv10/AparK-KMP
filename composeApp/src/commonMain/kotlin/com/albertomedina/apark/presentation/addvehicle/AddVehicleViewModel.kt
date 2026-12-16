@@ -82,8 +82,9 @@ class AddVehicleViewModel(
             _uiState.update { it.copy(isLoading = false) }
 
             result.fold(
-                onSuccess = {
-                    _uiState.update { it.copy(shouldNavigateBack = true) }
+                // Creado: antes de volver, se ofrece su ubicación predeterminada (spec 031).
+                onSuccess = { vehicleId ->
+                    _uiState.update { it.copy(createdVehicleId = vehicleId) }
                 },
                 onFailure = {
                     _uiState.update {
@@ -150,6 +151,8 @@ data class AddVehicleUiState(
     val catalog: VehicleCatalog = VehicleCatalog.EMPTY,
     val isLoading: Boolean = false,
     val shouldNavigateBack: Boolean = false,
+    /** El vehículo recién creado, mientras se pregunta dónde se deja normalmente. */
+    val createdVehicleId: String? = null,
     val snackbarMessage: SnackbarMessage? = null,
     val selectedTab: Int = 0,
     val code: String = "",

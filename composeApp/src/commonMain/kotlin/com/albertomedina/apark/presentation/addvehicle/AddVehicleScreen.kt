@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.GroupAdd
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -61,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.presentation.components.AparkButton
+import com.albertomedina.apark.presentation.components.AparkButtonVariant
+import com.albertomedina.apark.presentation.components.AparkFormSheet
 import com.albertomedina.apark.presentation.components.AparkSnackbar
 import com.albertomedina.apark.presentation.components.AparkTopBar
 import com.albertomedina.apark.presentation.components.SegmentedControl
@@ -76,7 +79,9 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun AddVehicleScreen(
     viewModel: AddVehicleViewModel = koinViewModel(),
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    /** Recién creado, a elegir su ubicación predeterminada, con su id. */
+    onPickDefaultPlace: (String) -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -118,6 +123,14 @@ fun AddVehicleScreen(
             )
             viewModel.onEvent(AddVehicleEvent.SnackBarDismissed)
         }
+    }
+
+    state.createdVehicleId?.let { vehicleId ->
+        DefaultPlacePrompt(
+            vehicleName = state.form.details.name,
+            onChoose = { onPickDefaultPlace(vehicleId) },
+            onLater = onBack
+        )
     }
 
     Scaffold(
@@ -201,6 +214,36 @@ fun AddVehicleScreen(
                 )
             }
             Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+/**
+ * Recién creado el vehículo, dónde se deja normalmente (spec 031): es el momento natural de poner la
+ * ubicación predeterminada, que si no se queda escondida en «Datos». «Ahora no», o cerrar la hoja,
+ * vuelve como antes.
+ */
+@Composable
+private fun DefaultPlacePrompt(vehicleName: String, onChoose: () -> Unit, onLater: () -> Unit) {
+    AparkFormSheet(
+        onDismissRequest = onLater,
+        title = stringResource(Res.string.place_prompt_title),
+        subtitle = vehicleName
+    ) {
+        Text(stringResource(Res.string.place_prompt_body), style = AparKTheme.type.bodyL, color = AparKTheme.colors.textSecondary)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            AparkButton(
+                text = stringResource(Res.string.place_prompt_choose),
+                onClick = onChoose,
+                icon = Icons.Outlined.Home,
+                fullWidth = true
+            )
+            AparkButton(
+                text = stringResource(Res.string.place_prompt_later),
+                onClick = onLater,
+                variant = AparkButtonVariant.Ghost,
+                fullWidth = true
+            )
         }
     }
 }

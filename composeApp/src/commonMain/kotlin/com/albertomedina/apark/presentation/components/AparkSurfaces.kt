@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -47,7 +49,11 @@ import com.albertomedina.apark.ui.theme.AparkRadius
 /** El tono de un mosaico: normal, o en el color del aviso o del peligro. */
 enum class TileTone { Neutral, Warn, Danger }
 
-/** Un dato grande con su etiqueta debajo: «4 · pendientes», «9:00 · regulado». */
+/**
+ * Un dato grande con su etiqueta debajo: «4 · pendientes», «9:00 · regulado». La etiqueta puede ocupar
+ * dos líneas —«Estacionamiento regulado» no cabe en un tercio de pantalla— y [TileRow] iguala la
+ * altura de todos.
+ */
 @Composable
 fun Tile(value: String, label: String, modifier: Modifier = Modifier, tone: TileTone = TileTone.Neutral) {
     val c = AparKTheme.colors
@@ -58,20 +64,22 @@ fun Tile(value: String, label: String, modifier: Modifier = Modifier, tone: Tile
     }
     Column(
         modifier
+            .fillMaxHeight()
             .clip(RoundedCornerShape(AparkRadius.card))
             .background(bg)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(value, style = AparKTheme.type.tileValue, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(label, style = AparKTheme.type.caption, color = labelColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = AparKTheme.type.caption, color = labelColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /** Mosaicos en fila, del mismo ancho. */
 @Composable
 fun TileRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    // Con la altura del más alto: si una etiqueta ocupa dos líneas, los demás mosaicos no se quedan cortos.
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
 /**

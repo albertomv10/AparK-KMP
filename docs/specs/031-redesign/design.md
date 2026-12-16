@@ -396,6 +396,48 @@ Al terminar esta fase, todo lo que es de Material ya tiene el aspecto nuevo.
 - **`EmailVerificationScreen` y `ResetPasswordScreen`**, con el diseño nuevo.
 - **Los textos nuevos**, en `values`, `values-en` y `values-fr`, sin escapar apóstrofos.
 
+**Lo que se decidió al implementarla:**
+- **Google y Apple salen de `LoginViewModel` a `SocialLoginViewModel`**, para que «Crear cuenta» lleve
+  los mismos botones sin repetir la lógica. Con una cuenta social, entrar y registrarse son lo mismo.
+  Los dos botones son `SocialButton`: con borde, el logo de su marca y su texto.
+- **La decisión de arranque es `startDestination`**, una función pura con su test: con sesión y el
+  email verificado, a la app; si no, al carrusel la primera vez y a la entrada las demás.
+- **`welcome_seen` se escribe antes de navegar**, esperando a que termine: al salir del carrusel la
+  pila se vacía y su ViewModel se destruye, y con él una escritura lanzada en `viewModelScope`.
+- **Las escenas del carrusel se dibujan con el pin, las filas y `MapSketch`**, las calles del lienzo
+  en un `Canvas`; son decorativas para el lector de pantalla. Los puntos se anuncian como «Paso 1 de 3».
+- **Sobre el azul, los iconos de la barra de estado van en blanco** en Android (`LightStatusBarIcons`),
+  también con el tema claro. En iOS el estilo lo decide Compose, y el texto oscuro se lee.
+- **«Usar otro email»** deja la pila en entrada → iniciar sesión: atrás ya no vuelve a la verificación,
+  con la sesión ya cerrada.
+- **Crear cuenta mantiene la confirmación de la contraseña**, que el lienzo no dibuja: quitarla cambia
+  lo que valida el ViewModel. Y no lleva la línea de las condiciones y la privacidad: aún no hay
+  política publicada a la que enlazar (`ROADMAP.md`). En su lugar, «¿Ya tienes cuenta? Inicia sesión».
+- **La verificación pierde la animación Lottie** por el sobre con el isotipo del lienzo, y con ella se
+  van Compottie y `email_animation.json`, que no usaba nadie más.
+- **`StandardAparKButton` desaparece**; `StandardAparKTextButton` se queda para «Ordenar», «Hecho» y
+  «Reintentar», al tamaño del texto.
+
+**Ajustes de Alberto tras probar la fase 5:**
+- **Las tarjetas del mapa se quedan como tarjetas**, aunque el lienzo las dibuja como una hoja pegada
+  abajo. Fue un descuido del plan de la fase 2, y Alberto prefirió dejarlas así.
+- **La ubicación predeterminada se descubre donde sirve, no en el detalle.** Ponerla arriba de «Estado»
+  quitaba sitio a lo que más se mira, así que su fila sigue en «Datos» (y sin ella dice para qué sirve),
+  y además:
+  - **la tarjeta del mapa**, si el vehículo no la tiene, ocupa el hueco de su botón con un botón con
+    solo la casa —«Añadir la ubicación predeterminada» para el lector de pantalla—, que lleva a
+    elegirla; al ponerla, ese botón pasa a ser el de aparcar allí, con su nombre;
+  - **puede quedarse sin nombre**: el campo empieza vacío, «Garaje» solo se sugiere, y vacío se guarda
+    vacío. Entonces el botón de la tarjeta se queda con la casa sola, la fila de «Datos» dice «Sin
+    nombre» y los textos la llaman «su plaza» («Su plaza · hace 5 min»). **Las reglas cambian** para
+    admitir `name == ''` (solo espacios, no), con sus tests;
+  - **al crear un vehículo**, antes de volver, una hoja pregunta «¿Dónde lo dejas normalmente?», con
+    «Elegir en el mapa» y «Ahora no». Para eso `createVehicle` devuelve el id del vehículo nuevo.
+- **Invitar también está arriba, junto a editar**, con el icono de compartir, solo para el dueño. El
+  botón de «Miembros» se queda.
+- **El mosaico del regulado dice «Estacionamiento regulado»**, no «Fin del regulado». Las etiquetas de
+  los mosaicos pueden ocupar dos líneas, y `TileRow` iguala la altura de todos.
+
 ## Documentación (al final)
 
 - **La spec**: `design.md` (este plan) y `tasks.md`.

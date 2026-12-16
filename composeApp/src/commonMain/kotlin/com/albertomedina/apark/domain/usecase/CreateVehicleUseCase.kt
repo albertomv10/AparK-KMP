@@ -6,6 +6,6 @@ import com.albertomedina.apark.domain.repository.VehicleRepository
 class CreateVehicleUseCase(
     private val repository: VehicleRepository
 ) {
-    suspend operator fun invoke(userId: String, details: VehicleDetails): Result<Unit> =
+    suspend operator fun invoke(userId: String, details: VehicleDetails): Result<String> =
         repository.createVehicle(userId, details)
 }

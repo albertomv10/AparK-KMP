@@ -23,6 +23,12 @@ sealed interface Destiny : NavKey {
 // --- Capa de fuera: autenticación, y el shell ---
 @Serializable
 data object Splash : Destiny
+/** El carrusel de tres pasos, solo la primera vez en cada móvil (spec 031). */
+@Serializable
+data object Welcome : Destiny
+/** La entrada: crear cuenta o iniciar sesión. Aquí se vuelve al cerrar sesión (spec 031). */
+@Serializable
+data object Entry : Destiny
 @Serializable
 data object Login : Destiny
 @Serializable
@@ -94,6 +100,8 @@ internal val navigationConfig = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(Splash::class, Splash.serializer())
+            subclass(Welcome::class, Welcome.serializer())
+            subclass(Entry::class, Entry.serializer())
             subclass(Login::class, Login.serializer())
             subclass(Register::class, Register.serializer())
             subclass(ResetPassword::class, ResetPassword.serializer())

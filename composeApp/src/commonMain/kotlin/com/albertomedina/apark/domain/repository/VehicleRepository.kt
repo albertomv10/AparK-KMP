@@ -9,7 +9,8 @@ interface VehicleRepository {
     fun getVehiclesForUser(userId: String): Flow<List<Vehicle>>
     suspend fun getLastVehicleLocation(vehicleId: String): LocationModel?
     suspend fun updateVehicleLocation(vehicleId: String, location: LocationModel): Result<Unit>
-    suspend fun createVehicle(userId: String, details: VehicleDetails): Result<Unit>
+    /** Crea el vehículo y devuelve su id, para poder ofrecer después su ubicación predeterminada. */
+    suspend fun createVehicle(userId: String, details: VehicleDetails): Result<String>
     suspend fun deleteVehicle(vehicleId: String, userId: String): Result<Unit>
     /** Solo los datos editables y `updatedAt`: nunca el dueño, los miembros ni la ubicación. */
     suspend fun updateVehicle(vehicleId: String, details: VehicleDetails): Result<Unit>

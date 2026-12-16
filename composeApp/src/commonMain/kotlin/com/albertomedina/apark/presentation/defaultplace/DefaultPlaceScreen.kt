@@ -122,11 +122,13 @@ fun DefaultPlaceScreen(
                     Modifier.fillMaxWidth().padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    val name = state.name ?: defaultName
+                    // Vacío de partida: «Garaje» solo se sugiere, y sin nombre se guarda sin nombre (spec 031).
+                    val name = state.name.orEmpty()
                     AparkTextField(
                         value = name,
                         onValueChange = { onEvent(DefaultPlaceEvent.NameChanged(it)) },
                         label = stringResource(Res.string.default_place_name),
+                        placeholder = defaultName,
                         supportingText = "${name.length} / ${Vehicle.DefaultPlace.NAME_MAX_LENGTH}",
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -140,7 +142,7 @@ fun DefaultPlaceScreen(
                         }
                         AparkButton(
                             text = stringResource(Res.string.default_place_save),
-                            onClick = { onEvent(DefaultPlaceEvent.SaveClicked(defaultName)) },
+                            onClick = { onEvent(DefaultPlaceEvent.SaveClicked) },
                             enabled = state.center != null,
                             modifier = Modifier.weight(1f)
                         )

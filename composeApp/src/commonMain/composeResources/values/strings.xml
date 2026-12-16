@@ -4,40 +4,37 @@
     <string name="app_name">AparK</string>
     <string name="email_label">Email</string>
     <string name="password_label">Contraseña</string>
-    <string name="confirm_password_label">Confirmar Contraseña</string>
+    <string name="confirm_password_label">Confirmar contraseña</string>
     <string name="show_password">Mostrar contraseña</string>
     <string name="hide_password">Ocultar contraseña</string>
     <string name="undo">Deshacer</string>
     <string name="open_settings">Ajustes</string>
 
     <!-- Login -->
-    <string name="login_welcome">Bienvenido/a</string>
-    <string name="login_subtitle">Inicia sesión o crea una cuenta para empezar</string>
-    <string name="forgot_password">Olvidé mi contraseña</string>
-    <string name="login_button">Iniciar Sesión</string>
+    <string name="forgot_password">¿Olvidaste la contraseña?</string>
+    <string name="login_button">Iniciar sesión</string>
     <string name="google_login">Continuar con Google</string>
     <string name="apple_login">Continuar con Apple</string>
-    <string name="no_account_register">¿No tienes una cuenta? Regístrate</string>
 
     <!-- Register -->
-    <string name="register_title">Crear Cuenta</string>
-    <string name="register_subtitle">Regístrate para empezar a aparcar con inteligencia</string>
-    <string name="register_button">Registrarse</string>
+    <string name="register_title">Crea tu cuenta</string>
+    <string name="register_subtitle">Guarda dónde está tu coche y compártelo con quien lo use.</string>
+    <string name="register_button">Crear cuenta</string>
 
     <!-- Reset Password -->
-    <string name="reset_password_title">Recuperar la contraseña</string>
-    <string name="reset_password_description">Introduce la dirección de correo de tu cuenta para recibir el email de recuperación</string>
-    <string name="reset_password_description_success">Revisa tu bandeja de entrada y en la carpeta de Spam</string>
-    <string name="reset_password_send_button">Enviar</string>
+    <string name="reset_password_title">Recupera tu contraseña</string>
+    <string name="reset_password_description">Escribe el email de tu cuenta y te mandamos un enlace para elegir otra.</string>
+    <string name="reset_password_description_success">Te lo hemos enviado. Si no llega, mira también en la carpeta de spam.</string>
+    <string name="reset_password_send_button">Enviar el enlace</string>
     <string name="reset_password_resend_button">Volver a enviar</string>
     <string name="success_reset_password_sent">Email de recuperación enviado</string>
 
     <!-- Email Verification -->
-    <string name="email_verification_title">Verifica tu cuenta</string>
-    <string name="email_verification_description">Hemos enviado un correo de verificación a %1$s. Por favor, revisa tu bandeja de entrada.</string>
-    <string name="email_verification_button_check">Ya he verificado</string>
-    <string name="email_verification_button_resend">Reenviar correo</string>
-    <string name="email_verification_button_back">Volver a Login</string>
+    <string name="email_verification_title">Revisa tu correo</string>
+    <string name="email_verification_description">Te hemos enviado un enlace a %1$s. Ábrelo y vuelve aquí para entrar.</string>
+    <string name="email_verification_button_check">Ya lo he abierto</string>
+    <string name="email_verification_button_resend">Reenviar el correo</string>
+    <string name="email_verification_button_back">Usar otro email</string>
 
     <!-- Home -->
     <string name="home_add_vehicle">Añadir nuevo vehículo</string>
@@ -361,8 +358,7 @@
     <string name="home_park_gps_description">Aparcar aquí</string>
     <string name="home_park_at_place_description">Aparcar en %1$s</string>
     <string name="default_place_title">Ubicación predeterminada</string>
-    <string name="default_place_add">Añadir</string>
-    <string name="default_place_name">Nombre</string>
+    <string name="default_place_name">Nombre (opcional)</string>
     <string name="default_place_default_name">Garaje</string>
     <string name="default_place_hint">Mueve el mapa hasta la plaza</string>
     <string name="default_place_save">Guardar</string>
@@ -432,7 +428,7 @@
     <string name="vehicle_detail_section_data">Datos</string>
     <string name="vehicle_detail_section_members">Miembros</string>
     <string name="vehicle_detail_plate">Matrícula</string>
-    <string name="vehicle_detail_tile_regulated">Fin del regulado</string>
+    <string name="vehicle_detail_tile_regulated">Estacionamiento regulado</string>
     <string name="vehicle_detail_tile_today">Hoy</string>
     <string name="vehicle_detail_tile_overdue">Vencido</string>
     <plurals name="vehicle_detail_tile_days">
@@ -523,4 +519,44 @@
     <string name="vehicle_form_more_hint">Motor, combustible, color y etiqueta</string>
     <string name="add_vehicle_create">Crear vehículo</string>
     <string name="account_delete_hint">Borra tus datos; tus vehículos compartidos pasan a otro miembro</string>
+    <!-- Spec 031, fase 5 -->
+    <string name="welcome_skip">Saltar</string>
+    <string name="welcome_next">Siguiente</string>
+    <string name="welcome_start">Empezar</string>
+    <string name="welcome_step">Paso %1$d de %2$d</string>
+    <string name="welcome_1_title">Aparca con un toque</string>
+    <string name="welcome_1_body">Al dejar el coche, pulsa «Aparcar aquí» y AparK guarda dónde está.</string>
+    <string name="welcome_2_title">Compartido con los tuyos</string>
+    <string name="welcome_2_body">Quien usa el coche ve dónde está y quién lo aparcó, al momento.</string>
+    <string name="welcome_3_title">Que nada se te pase</string>
+    <string name="welcome_3_body">Incidencias, ITV, seguro y la hora del regulado, a la vista de todos.</string>
+    <string name="welcome_scene_now">Ahora mismo</string>
+    <string name="welcome_scene_parked_by">Edu aparcó el coche</string>
+    <string name="welcome_scene_five_min">Hace 5 min</string>
+    <string name="welcome_scene_regulated">Zona regulada</string>
+    <string name="welcome_scene_regulated_detail">Te aviso 10 min antes de las 9:00</string>
+    <string name="welcome_scene_itv_detail">En 12 días</string>
+    <string name="welcome_scene_fuel_detail">Lo reportó Edu hace 2 h</string>
+    <string name="entry_title">¿Dónde está el coche?</string>
+    <string name="entry_body">Apúntalo al aparcar y compártelo con quien lo use.</string>
+    <string name="entry_create">Crear cuenta</string>
+    <string name="entry_sign_in">Ya tengo cuenta</string>
+    <string name="login_title">Inicia sesión</string>
+    <string name="login_lead">Para ver dónde está el coche y quién lo aparcó.</string>
+    <string name="auth_or_email">o con tu email</string>
+    <string name="login_no_account">¿No tienes cuenta?</string>
+    <string name="login_create_one">Crear una</string>
+    <string name="register_have_account">¿Ya tienes cuenta?</string>
+    <string name="register_sign_in">Inicia sesión</string>
+    <string name="email_verification_spam">¿No llega? Mira en la carpeta de spam o de promociones.</string>
+    <string name="reset_password_google_note">Si entraste con Google, no tienes contraseña de AparK: usa «Continuar con Google».</string>
+    <string name="default_place_pitch">Tu garaje o tu plaza de siempre: aparcar ahí será un toque.</string>
+    <string name="home_add_place_description">Añadir la ubicación predeterminada</string>
+    <string name="place_prompt_title">¿Dónde lo dejas normalmente?</string>
+    <string name="place_prompt_body">Pon su garaje o su plaza de siempre y aparcarás ahí con un toque, también sin cobertura.</string>
+    <string name="place_prompt_choose">Elegir en el mapa</string>
+    <string name="place_prompt_later">Ahora no</string>
+    <string name="place_unnamed">su plaza</string>
+    <string name="default_place_no_name">Sin nombre</string>
+    <string name="home_park_at_place_unnamed">Aparcar en la ubicación predeterminada</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.albertomedina.apark.presentation.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -15,11 +16,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -132,39 +134,7 @@ private fun AparkButtonFrame(
     }
 }
 
-/**
- * El botón de antes, ya con el aspecto nuevo: ancho completo y 52 dp. Lo siguen usando las pantallas
- * que aún no se han rehecho; cada fase de la spec 031 lo cambia por [AparkButton] en las suyas, y al
- * final desaparece.
- *
- * Con [color] se le da un relleno propio (el rojo de borrar la cuenta); sin él, sale en [variant].
- */
-@Composable
-fun StandardAparKButton(
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    color: Color = Color.Unspecified,
-    variant: AparkButtonVariant = AparkButtonVariant.Primary,
-    onClick: () -> Unit,
-    content: @Composable () -> Unit
-) {
-    if (color == Color.Unspecified) {
-        AparkButton(onClick, modifier, variant, enabled = enabled, fullWidth = true) { content() }
-    } else {
-        AparkButtonFrame(
-            onClick = onClick,
-            modifier = modifier,
-            container = color,
-            contentColor = contentColorFor(color),
-            border = null,
-            size = AparkButtonSize.Regular,
-            enabled = enabled,
-            fullWidth = true
-        ) { content() }
-    }
-}
-
-/** Un enlace de texto, en el azul de la marca: «¿Olvidaste la contraseña?», «Crear una». */
+/** Un enlace de texto, en el azul de la marca y al tamaño del texto: «Ordenar», «Hecho», «Reintentar». */
 @Composable
 fun StandardAparKTextButton(modifier: Modifier = Modifier, text: String, onClick: () -> Unit) {
     TextButton(modifier = modifier, onClick = onClick) {
@@ -197,5 +167,33 @@ fun AparkLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
             Spacer(Modifier.width(4.dp))
         }
         Text(text, style = AparKTheme.type.label, maxLines = 1)
+    }
+}
+
+/**
+ * El botón de entrar con Google o con Apple (spec 031): con borde, ancho completo, y el logo de la
+ * marca delante del texto. Los dos comparten forma, como piden sus guías. El logo es decorativo: el
+ * texto ya dice qué es, y un lector de pantalla lo diría dos veces.
+ *
+ * @param logoTint para un logo de un solo color, como el de Apple, que va en el del texto. El de
+ *   Google conserva sus colores.
+ */
+@Composable
+fun SocialButton(
+    text: String,
+    logo: Painter,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    logoTint: Color? = null,
+) {
+    AparkButton(onClick, modifier, AparkButtonVariant.Outline, fullWidth = true) {
+        Image(
+            painter = logo,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            colorFilter = logoTint?.let { ColorFilter.tint(it) }
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(text, maxLines = 1)
     }
 }

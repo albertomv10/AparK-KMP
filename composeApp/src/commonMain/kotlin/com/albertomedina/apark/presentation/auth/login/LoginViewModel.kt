@@ -4,27 +4,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.albertomedina.apark.domain.auth.AuthFailure
 import com.albertomedina.apark.domain.auth.AuthFailureReason
-import com.albertomedina.apark.domain.model.User
-import com.albertomedina.apark.domain.repository.UserRepository
-import com.albertomedina.apark.domain.usecase.LoginAppleUseCase
 import com.albertomedina.apark.domain.logging.CrashReporter
-import com.albertomedina.apark.domain.usecase.LoginGoogleUseCase
 import com.albertomedina.apark.domain.usecase.LoginUseCase
-import com.albertomedina.apark.presentation.components.SocialLoginFailure
-import com.albertomedina.apark.presentation.components.SocialLoginReason
 import com.albertomedina.apark.utils.SnackbarMessage
-import dev.gitlive.firebase.auth.FirebaseUser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * Entrar con email y contraseña. Google y Apple están en `SocialLoginViewModel` desde la spec 031,
+ * porque «Crear cuenta» los ofrece también.
+ */
 class LoginViewModel(
     private val loginUseCase: LoginUseCase,
-    private val loginGoogleUseCase: LoginGoogleUseCase,
-    private val loginAppleUseCase: LoginAppleUseCase,
-    private val userRepository: UserRepository,
     private val crashReporter: CrashReporter
 ) : ViewModel() {
 
@@ -45,18 +39,6 @@ class LoginViewModel(
 
             LoginEvent.LoginClicked -> {
                 performLogin()
-            }
-
-            is LoginEvent.GoogleLoginClicked -> {
-                performGoogleLogin(event.idToken, event.accessToken)
-            }
-
-            is LoginEvent.SocialLoginFailed -> {
-                onSocialLoginFailed(event.failure)
-            }
-
-            is LoginEvent.AppleLoginClicked -> {
-                performAppleLogin(event.idToken, event.nonce)
             }
 
             LoginEvent.ResetPasswordClicked -> {
@@ -148,101 +130,15 @@ class LoginViewModel(
         _uiState.update { it.copy(snackbarMessage = SnackbarMessage.Error(key)) }
     }
 
-    /**
-     * Cancelar es una decisión del usuario, no un fallo: no se avisa de nada. El resto se traduce
-     * a un mensaje que se pueda leer; el detalle técnico no se enseña — irá a Crashlytics.
-     */
-    private fun onSocialLoginFailed(failure: SocialLoginFailure) {
-        if (failure.reason == SocialLoginReason.CANCELLED) {
-            _uiState.update { it.copy(isLoading = false) }
-            return
-        }
-
-        // El detalle técnico se deja de enseñar al usuario, pero no se pierde: este es el sitio
-        // que no existía cuando un `[28444]` de OAuth costó media tarde de adb.
-        crashReporter.recordFailure(SOCIAL_LOGIN_CONTEXT, failure.detail)
-
-        val key = when (failure.reason) {
-            SocialLoginReason.NO_ACCOUNTS -> ERROR_NO_ACCOUNTS_KEY
-            else -> ERROR_GOOGLE_KEY
-        }
-        _uiState.update {
-            it.copy(isLoading = false, snackbarMessage = SnackbarMessage.Error(key))
-        }
-    }
-
-    private fun performGoogleLogin(idToken: String, accessToken: String?) {
-        _uiState.update { it.copy(isLoading = true) }
-
-        viewModelScope.launch {
-            val result = loginGoogleUseCase(idToken, accessToken)
-
-            result.fold(
-                onSuccess = { firebaseUser ->
-                    firebaseUser?.let { createUserInDbIfNecessary(it) }
-                    _uiState.update { it.copy(isLoading = false, shouldNavigate = true) }
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            snackbarMessage = SnackbarMessage.Error(ERROR_GOOGLE_KEY)
-                        )
-                    }
-                }
-            )
-        }
-    }
-
-    private fun performAppleLogin(idToken: String, nonce: String) {
-        _uiState.update { it.copy(isLoading = true) }
-
-        viewModelScope.launch {
-            val result = loginAppleUseCase(idToken, nonce)
-
-            result.fold(
-                onSuccess = { firebaseUser ->
-                    firebaseUser?.let { createUserInDbIfNecessary(it) }
-                    _uiState.update { it.copy(isLoading = false, shouldNavigate = true) }
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            snackbarMessage = SnackbarMessage.Error("error_apple_login")
-                        )
-                    }
-                }
-            )
-        }
-    }
-
-    private suspend fun createUserInDbIfNecessary(firebaseUser: FirebaseUser) {
-        val user = User(
-            id = firebaseUser.uid,
-            email = firebaseUser.email ?: "",
-            name = firebaseUser.displayName ?: "",
-            userVehicles = emptyList()
-        )
-        try {
-            userRepository.createUser(user)
-        } catch (e: Exception) {
-            println("Error creating user data: ${e.message}")
-        }
-    }
-
     private fun isValidEmail(email: String): Boolean {
         return email.matches(emailRegex)
     }
 
     companion object {
-        const val SOCIAL_LOGIN_CONTEXT = "social_login_failed"
         const val EMAIL_LOGIN_CONTEXT = "email_login_failed"
         const val ERROR_NO_NETWORK_KEY = "error_no_network"
         const val ERROR_TOO_MANY_ATTEMPTS_KEY = "error_too_many_attempts"
         const val ERROR_UNKNOWN_KEY = "error_unknown"
-        const val ERROR_GOOGLE_KEY = "error_google_login"
-        const val ERROR_NO_ACCOUNTS_KEY = "error_social_no_accounts"
     }
 }
 
@@ -263,10 +159,6 @@ sealed class LoginEvent {
     data object LoginClicked : LoginEvent()
     data object ResetPasswordClicked : LoginEvent()
     data object RegisterClicked : LoginEvent()
-    data class GoogleLoginClicked(val idToken: String, val accessToken: String? = null) : LoginEvent()
-    data class AppleLoginClicked(val idToken: String, val nonce: String) : LoginEvent()
-    /** Un botón de login social falló antes de llegar a Firebase (Credential Manager, Apple ID…). */
-    data class SocialLoginFailed(val failure: SocialLoginFailure) : LoginEvent()
     data object ErrorDismissed : LoginEvent()
     data object OnNavigated : LoginEvent()
 }

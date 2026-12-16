@@ -96,17 +96,21 @@ visual, cuando él lo confirma.
 
 ## Fase 5 — Bienvenida y acceso
 
-- [ ] `welcome_seen` en `SettingsRepository`.
-- [ ] Los destinos `Welcome` y `Entry`; el arranque decide entre ellos, con su test.
-- [ ] `goToLogin` pasa a ser `goToEntry`.
-- [ ] `WelcomeScreen`: tres páginas, «Saltar», «Siguiente» y «Empezar».
-- [ ] `EntryScreen`.
-- [ ] `LoginScreen` y `RegisterScreen`: los botones sociales arriba y la flecha atrás.
-- [ ] El botón de Google con sus normas; el de Apple, tras `appleSignInEnabled`.
-- [ ] `EmailVerificationScreen` y `ResetPasswordScreen`.
-- [ ] Los textos nuevos, en español, inglés y francés.
-- [ ] Compila, los tests pasan y las capturas están hechas.
-- [ ] **Alberto lo prueba** → commit.
+- [x] `welcome_seen` en `SettingsRepository`, con sus tests.
+- [x] Los destinos `Welcome` y `Entry`; el arranque decide entre ellos (`startDestination`), con su test.
+- [x] `goToLogin` pasa a ser `goToEntry`.
+- [x] `WelcomeScreen`: tres páginas, «Saltar», «Siguiente» y «Empezar».
+- [x] `EntryScreen`.
+- [x] `LoginScreen` y `RegisterScreen`: los botones sociales arriba (`SocialLoginViewModel`) y la flecha atrás.
+- [x] El botón de Google con sus normas; el de Apple, tras `appleSignInEnabled`.
+- [x] `EmailVerificationScreen` y `ResetPasswordScreen`. Fuera Compottie.
+- [x] Los textos nuevos, en español, inglés y francés.
+- [x] Compila, los tests pasan y las capturas están hechas, también contra los emuladores (crear
+  cuenta y su verificación, «Usar otro email», entrar y cerrar sesión a la entrada).
+- [x] Ajustes tras probarla: la ubicación predeterminada, en la tarjeta del mapa (la casa) y al crear un
+  vehículo, y puede quedarse sin nombre (reglas desplegadas en `apark-dev`); invitar, también junto a
+  editar; «Estacionamiento regulado».
+- [x] **Alberto lo prueba** → commit.
 
 ## Cierre
 
@@ -119,6 +123,12 @@ visual, cuando él lo confirma.
     en su `decorationBox`, sí (el código de «Tengo un código», fase 4);
   - los chips de elegir van con `Role.Checkbox`: con `Role.RadioButton` la opción elegida deja de
     poder pulsarse con TalkBack;
-  - las hojas de formulario van en `AparkFormSheet`, que ya hace lo de la spec 029.
+  - las hojas de formulario van en `AparkFormSheet`, que ya hace lo de la spec 029;
+  - Compottie sale de la tabla de tecnologías: ya no hay animaciones Lottie;
+  - Google y Apple viven en `SocialLoginViewModel`, que comparten iniciar sesión y crear cuenta;
+  - `LightStatusBarIcons` cuenta cuántas pantallas lo piden: la nueva entra antes de que salga la
+    vieja, y restaurar al salir dejaba los iconos oscuros sobre el azul;
+  - `welcome_seen` se escribe esperando a que termine antes de navegar, porque vaciar la pila destruye
+    el ViewModel y cancelaría la escritura.
 - [ ] La spec, marcada como implementada.
 - [ ] El PR a `main`.

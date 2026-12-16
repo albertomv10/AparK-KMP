@@ -115,7 +115,6 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             implementation(libs.androidx.datastore.preferences.core)
 
-            implementation(libs.compottie)
             implementation(libs.reorderable)
         }
         commonTest.dependencies {

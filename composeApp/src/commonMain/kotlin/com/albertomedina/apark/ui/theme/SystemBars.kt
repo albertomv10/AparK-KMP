@@ -12,3 +12,14 @@ import androidx.compose.runtime.Composable
  */
 @Composable
 internal expect fun SystemBarsAppearance(darkTheme: Boolean)
+
+/**
+ * Mientras está en pantalla, los iconos de la barra de estado van en blanco, sea cual sea el tema: la
+ * bienvenida y la entrada pintan el azul de la marca detrás de ellos (spec 031). Al salir vuelven a
+ * lo que tenían.
+ *
+ * En iOS no hace nada: Compose decide allí el estilo de la barra, y sobre el azul el texto oscuro se
+ * sigue leyendo.
+ */
+@Composable
+expect fun LightStatusBarIcons()

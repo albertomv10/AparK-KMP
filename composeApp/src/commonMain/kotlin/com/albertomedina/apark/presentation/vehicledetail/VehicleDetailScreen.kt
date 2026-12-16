@@ -53,6 +53,7 @@ import com.albertomedina.apark.presentation.reminders.RemindersEvent
 import com.albertomedina.apark.presentation.reminders.RemindersViewModel
 import com.albertomedina.apark.presentation.reminders.displayName
 import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.presentation.components.textName
 import com.albertomedina.apark.presentation.components.AparkButtonVariant
 import com.albertomedina.apark.presentation.components.AparkFormSheet
 import com.albertomedina.apark.presentation.components.AparkSnackbar
@@ -60,6 +61,7 @@ import com.albertomedina.apark.presentation.components.FieldLabel
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Share
 import com.albertomedina.apark.ui.theme.AparkRadius
 import kotlinx.datetime.LocalDate
@@ -150,7 +152,6 @@ import com.albertomedina.apark.presentation.vehicleform.swatch
 import com.albertomedina.apark.presentation.components.SectionTitle
 import com.albertomedina.apark.presentation.components.AparKConfirmDialog
 import com.albertomedina.apark.presentation.components.ParkedText
-import com.albertomedina.apark.presentation.components.StandardAparKButton
 import com.albertomedina.apark.presentation.incidents.IncidentsSection
 import com.albertomedina.apark.presentation.reminders.RemindersSection
 import com.albertomedina.apark.presentation.maintenance.MaintenanceEvent
@@ -263,9 +264,16 @@ fun VehicleDetailScreen(
             ) {
                 RoundIconButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(Res.string.back), onBack)
                 Spacer(Modifier.weight(1f))
-                // Solo el dueño edita (spec 015); al resto ni se le ofrece.
+                // Solo el dueño invita y edita (specs 014 y 015); al resto ni se le ofrece. Invitar está
+                // también aquí arriba, y no solo en «Miembros», para que se vea sin buscarlo.
                 val vehicle = state.vehicle
                 if (state.isOwner && vehicle != null) {
+                    RoundIconButton(
+                        Icons.Outlined.IosShare,
+                        stringResource(Res.string.share_vehicle_action),
+                        onClick = { viewModel.onEvent(VehicleDetailEvent.ShareClicked) },
+                        enabled = !state.isWorking && !state.isCreatingInvite
+                    )
                     RoundIconButton(
                         Icons.Outlined.Edit,
                         stringResource(Res.string.edit_vehicle_title),
@@ -441,7 +449,7 @@ private fun Summary(
             ParkedText(
                 vehicle.lastLocation,
                 currentUserId,
-                placeName = vehicle.parkedAtPlace?.name,
+                placeName = vehicle.parkedAtPlace?.textName(),
                 style = AparKTheme.type.bodyStrong,
                 maxLines = 2
             )
@@ -586,15 +594,21 @@ private fun DataRow(label: String, value: String? = null, marker: (@Composable (
 }
 
 /**
- * La ubicación predeterminada (spec 024): su nombre, o «Añadir». La puede poner, cambiar o quitar
- * cualquier miembro, así que se enseña a todos.
+ * La ubicación predeterminada (spec 024): su nombre, o para qué sirve si aún no la hay. La puede poner,
+ * cambiar o quitar cualquier miembro, así que se enseña a todos. Va en «Datos»; para que se descubra,
+ * la tarjeta del mapa invita a ponerla y se ofrece al crear el vehículo (spec 031).
  */
 @Composable
 private fun DefaultPlaceRow(place: Vehicle.DefaultPlace?, onClick: () -> Unit) {
     RowGroup(Modifier.padding(horizontal = 16.dp)) {
         AparkRow(
             title = stringResource(Res.string.default_place_title),
-            subtitle = place?.name ?: stringResource(Res.string.default_place_add),
+            // Sin ella, para qué sirve: que dé ganas de ponerla.
+            subtitle = when {
+                place == null -> stringResource(Res.string.default_place_pitch)
+                place.name.isBlank() -> stringResource(Res.string.default_place_no_name)
+                else -> place.name
+            },
             icon = Icons.Outlined.Home,
             onClick = onClick,
             trailing = {

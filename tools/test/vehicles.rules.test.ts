@@ -298,11 +298,15 @@ describe("ubicación predeterminada (spec 024)", () => {
         await assertSucceeds(ownerUpdate({ defaultPlace: garaje }));
     });
 
-    it("NO con el nombre vacío, solo espacios o de 41", async () => {
-        await assertFails(memberUpdate({ defaultPlace: { ...garaje, name: "" } }));
+    it("sin nombre, vacío del todo, sí (spec 031)", async () => {
+        await assertSucceeds(memberUpdate({ defaultPlace: { ...garaje, name: "" } }));
+        await assertSucceeds(ownerUpdate({ defaultPlace: { ...garaje, name: "" } }));
+    });
+
+    it("NO con el nombre de solo espacios o de 41", async () => {
         await assertFails(memberUpdate({ defaultPlace: { ...garaje, name: "   " } }));
         await assertFails(memberUpdate({ defaultPlace: { ...garaje, name: "x".repeat(41) } }));
-        await assertFails(ownerUpdate({ defaultPlace: { ...garaje, name: "" } }));
+        await assertFails(ownerUpdate({ defaultPlace: { ...garaje, name: "  " } }));
     });
 
     it("NO con un punto fuera de rango", async () => {
@@ -339,7 +343,7 @@ describe("ubicación predeterminada (spec 024)", () => {
         await assertSucceeds(setDoc(doc(as(STRANGER, "x@apark.test"), "vehicles", "v_place"), { ...fresh, defaultPlace: garaje }));
         await assertSucceeds(setDoc(doc(as(STRANGER, "x@apark.test"), "vehicles", "v_null"), { ...fresh, defaultPlace: null }));
         await assertFails(
-            setDoc(doc(as(STRANGER, "x@apark.test"), "vehicles", "v_bad_place"), { ...fresh, defaultPlace: { ...garaje, name: "" } })
+            setDoc(doc(as(STRANGER, "x@apark.test"), "vehicles", "v_bad_place"), { ...fresh, defaultPlace: { ...garaje, name: "   " } })
         );
     });
 });

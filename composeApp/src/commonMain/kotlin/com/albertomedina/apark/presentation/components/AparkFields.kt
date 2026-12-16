@@ -69,6 +69,8 @@ fun AparkTextField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     label: String? = null,
+    /** Lo que se sugiere mientras está vacío; no se guarda. */
+    placeholder: String? = null,
     supportingText: String? = null,
     isError: Boolean = false,
     enabled: Boolean = true,
@@ -83,6 +85,7 @@ fun AparkTextField(
         onValueChange = onValueChange,
         modifier = modifier,
         label = label?.let { { Text(it) } },
+        placeholder = placeholder?.let { { Text(it) } },
         supportingText = supportingText?.let { { Text(it) } },
         isError = isError,
         enabled = enabled,

@@ -49,7 +49,7 @@ class DefaultPlaceViewModel(
             is DefaultPlaceEvent.NameChanged -> _uiState.update {
                 it.copy(name = event.name.take(Vehicle.DefaultPlace.NAME_MAX_LENGTH))
             }
-            is DefaultPlaceEvent.SaveClicked -> save(event.defaultName)
+            DefaultPlaceEvent.SaveClicked -> save()
             DefaultPlaceEvent.RemoveClicked -> remove()
         }
     }
@@ -97,13 +97,13 @@ class DefaultPlaceViewModel(
         }
     }
 
-    private fun save(defaultName: String) {
+    private fun save() {
         val state = _uiState.value
         val vehicleId = state.vehicleId ?: return
         val center = state.center ?: return
         _uiState.update { it.copy(closeRequested = true) }
         viewModelScope.launch {
-            setDefaultPlaceUseCase(vehicleId, state.name ?: defaultName, center.latitude, center.longitude, defaultName)
+            setDefaultPlaceUseCase(vehicleId, state.name.orEmpty(), center.latitude, center.longitude)
                 .onFailure { crashReporter.recordError(it, SAVE_CONTEXT) }
         }
     }
@@ -145,6 +145,6 @@ sealed interface DefaultPlaceEvent {
     data class CenterChanged(val point: GeoPoint) : DefaultPlaceEvent
     data class NameChanged(val name: String) : DefaultPlaceEvent
     /** [defaultName] es «Garaje» en el idioma de quien mira, por si deja el nombre vacío. */
-    data class SaveClicked(val defaultName: String) : DefaultPlaceEvent
+    data object SaveClicked : DefaultPlaceEvent
     data object RemoveClicked : DefaultPlaceEvent
 }

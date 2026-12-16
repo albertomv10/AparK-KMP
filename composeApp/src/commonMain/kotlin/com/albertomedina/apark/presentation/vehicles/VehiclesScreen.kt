@@ -16,6 +16,7 @@ import com.albertomedina.apark.presentation.components.RowGroup
 import com.albertomedina.apark.presentation.components.ShortParkedText
 import com.albertomedina.apark.presentation.vehicleform.icon
 import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.presentation.components.textName
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -321,7 +322,7 @@ private fun VehicleRow(
                     ShortParkedText(
                         location = vehicle.lastLocation,
                         currentUserId = currentUserId,
-                        placeName = vehicle.parkedAtPlace?.name,
+                        placeName = vehicle.parkedAtPlace?.textName(),
                         style = AparKTheme.type.rowSub,
                         color = colors.textSecondary,
                         modifier = Modifier.weight(1f, fill = false)
