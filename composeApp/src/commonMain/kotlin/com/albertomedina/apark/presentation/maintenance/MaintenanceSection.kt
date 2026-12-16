@@ -1,87 +1,49 @@
 package com.albertomedina.apark.presentation.maintenance
 
-import androidx.compose.material.icons.outlined.Add
-import com.albertomedina.apark.presentation.components.AparkButton
-import com.albertomedina.apark.presentation.components.AparkButtonVariant
-import com.albertomedina.apark.presentation.components.AparkRow
-import com.albertomedina.apark.presentation.components.RowGroup
-import com.albertomedina.apark.presentation.components.SectionTitle
-import com.albertomedina.apark.presentation.components.Tile
-import com.albertomedina.apark.presentation.components.TileRow
-import com.albertomedina.apark.presentation.components.dayText
-import com.albertomedina.apark.presentation.components.euroText
-import com.albertomedina.apark.presentation.components.groupedNumber
-import com.albertomedina.apark.ui.theme.AparKTheme
-import com.albertomedina.apark.presentation.components.DraftTextField
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.domain.model.MaintenanceRecord
 import com.albertomedina.apark.domain.model.MaintenanceType
+import com.albertomedina.apark.presentation.components.AparkButton
+import com.albertomedina.apark.presentation.components.AparkButtonVariant
+import com.albertomedina.apark.presentation.components.AparkChoiceChip
+import com.albertomedina.apark.presentation.components.AparkFormSheet
+import com.albertomedina.apark.presentation.components.AparkRow
 import com.albertomedina.apark.presentation.components.DateField
-import com.albertomedina.apark.presentation.components.StandardAparKButton
+import com.albertomedina.apark.presentation.components.DraftTextField
+import com.albertomedina.apark.presentation.components.FieldCounter
+import com.albertomedina.apark.presentation.components.FieldLabel
+import com.albertomedina.apark.presentation.components.RowGroup
+import com.albertomedina.apark.presentation.components.SectionTitle
+import com.albertomedina.apark.presentation.components.Tile
+import com.albertomedina.apark.presentation.components.TileRow
 import com.albertomedina.apark.presentation.components.Who
+import com.albertomedina.apark.presentation.components.dayText
 import com.albertomedina.apark.presentation.components.euroInput
+import com.albertomedina.apark.presentation.components.euroText
+import com.albertomedina.apark.presentation.components.groupedNumber
 import com.albertomedina.apark.presentation.components.whoIs
+import com.albertomedina.apark.ui.theme.AparKTheme
 import com.albertomedina.apark.utils.SnackbarMessage
-import com.albertomedina.apark.utils.sheetShrinksAboveKeyboard
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -162,11 +124,12 @@ fun MaintenanceMessages(
 fun MaintenanceSheets(
     state: MaintenanceUiState,
     onEvent: (MaintenanceEvent) -> Unit,
+    vehicleName: String,
     names: Map<String, String>,
     currentUserId: String?
 ) {
-    state.viewing?.let { record -> RecordSheet(record, whoIs(record.createdBy, currentUserId, names), onEvent) }
-    state.form?.let { form -> MaintenanceFormSheet(form, state, onEvent) }
+    state.viewing?.let { record -> RecordSheet(record, vehicleName, whoIs(record.createdBy, currentUserId, names), onEvent) }
+    state.form?.let { form -> MaintenanceFormSheet(form, state, vehicleName, onEvent) }
 }
 
 @Composable
@@ -208,189 +171,157 @@ fun MaintenanceItem(record: MaintenanceRecord, divider: Boolean, onClick: () -> 
 }
 
 /** Todo lo de una intervención, quién la apuntó, y editarla o borrarla. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RecordSheet(record: MaintenanceRecord, author: Who, onEvent: (MaintenanceEvent) -> Unit) {
+private fun RecordSheet(record: MaintenanceRecord, vehicleName: String, author: Who, onEvent: (MaintenanceEvent) -> Unit) {
+    val c = AparKTheme.colors
     val costText = record.costCents?.let { euroInput(it) } ?: ""
-    ModalBottomSheet(
+    AparkFormSheet(
         onDismissRequest = { onEvent(MaintenanceEvent.ViewDismissed) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        title = record.displayName(),
+        subtitle = vehicleName
     ) {
-        Column(
-            Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MaintenanceTypeIcon(record.maintenanceType)
-                Spacer(Modifier.width(16.dp))
-                Text(record.displayName(), style = MaterialTheme.typography.titleLarge)
-            }
-            Text(record.summary(), style = MaterialTheme.typography.bodyLarge)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(record.summary(), style = AparKTheme.type.bodyStrong, color = c.textPrimary)
             if (record.workshop.isNotBlank()) {
-                Text(record.workshop, style = MaterialTheme.typography.bodyLarge)
+                Text(record.workshop, style = AparKTheme.type.body, color = c.textPrimary)
             }
             if (record.note.isNotBlank()) {
-                Text(record.note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(record.note, style = AparKTheme.type.body, color = c.textSecondary)
             }
             when (author) {
                 Who.You -> Byline(stringResource(Res.string.maintenance_by_you))
                 is Who.Named -> Byline(stringResource(Res.string.maintenance_by, author.name))
                 Who.Unknown -> Unit
             }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { onEvent(MaintenanceEvent.DeleteRequested(record)) }) {
-                    Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.reminders_delete), color = MaterialTheme.colorScheme.error)
-                }
-                Spacer(Modifier.width(8.dp))
-                TextButton(onClick = { onEvent(MaintenanceEvent.EditOpened(record, costText)) }) {
-                    Icon(Icons.Default.Edit, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.reminders_edit))
-                }
-            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            AparkButton(
+                text = stringResource(Res.string.reminders_edit),
+                onClick = { onEvent(MaintenanceEvent.EditOpened(record, costText)) },
+                variant = AparkButtonVariant.Tonal,
+                icon = Icons.Outlined.Edit,
+                fullWidth = true
+            )
+            AparkButton(
+                text = stringResource(Res.string.reminders_delete),
+                onClick = { onEvent(MaintenanceEvent.DeleteRequested(record)) },
+                variant = AparkButtonVariant.GhostDanger,
+                fullWidth = true
+            )
         }
     }
 }
 
 @Composable
 private fun Byline(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text, style = AparKTheme.type.caption, color = AparKTheme.colors.textSecondary)
 }
 
 /**
- * El formulario de una intervención (spec 027): el tipo, su nombre si es «Otro», la fecha —hoy por
- * defecto, y nunca futura—, los kilómetros, el coste, el taller y la nota. Los márgenes y el teclado,
- * como en la hoja de los vencimientos.
+ * El formulario de una intervención (spec 027, en la hoja del lienzo desde la 031): el tipo, su nombre
+ * si es «Otro», la fecha —hoy por defecto, y nunca futura—, los kilómetros, el coste, el taller y la
+ * nota.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MaintenanceFormSheet(form: MaintenanceForm, state: MaintenanceUiState, onEvent: (MaintenanceEvent) -> Unit) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var editing by remember { mutableStateOf(false) }
-    ModalBottomSheet(
+private fun MaintenanceFormSheet(form: MaintenanceForm, state: MaintenanceUiState, vehicleName: String, onEvent: (MaintenanceEvent) -> Unit) {
+    AparkFormSheet(
         onDismissRequest = { onEvent(MaintenanceEvent.FormDismissed) },
-        sheetState = sheetState,
-        contentWindowInsets = {
-            if (editing && sheetShrinksAboveKeyboard) WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
-            else BottomSheetDefaults.windowInsets
-        }
-    ) {
-        val focusManager = LocalFocusManager.current
-        val closeKeyboard = KeyboardActions(onDone = { focusManager.clearFocus() })
-        val next = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) })
-        Column(
-            Modifier
-                .onFocusChanged { editing = it.hasFocus }
-                .focusGroup()
-                .pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                stringResource(if (form.editing == null) Res.string.maintenance_form_add_title else Res.string.maintenance_form_edit_title),
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            Text(stringResource(Res.string.maintenance_form_type), style = MaterialTheme.typography.titleSmall)
+        title = stringResource(if (form.editing == null) Res.string.maintenance_form_add_title else Res.string.maintenance_form_edit_title),
+        subtitle = vehicleName
+    ) { sheet ->
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FieldLabel(stringResource(Res.string.maintenance_form_type))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MaintenanceType.entries.forEach { type ->
-                    FilterChip(
+                    AparkChoiceChip(
+                        text = stringResource(type.label),
                         selected = form.type == type,
-                        onClick = { focusManager.clearFocus(); onEvent(MaintenanceEvent.TypeSelected(type)) },
-                        label = { Text(stringResource(type.label)) },
-                        leadingIcon = { Icon(type.icon, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                        onClick = { sheet.clearFocus(); onEvent(MaintenanceEvent.TypeSelected(type)) }
                     )
                 }
             }
-
-            if (form.isCustom) {
-                DraftTextField(
-                    initial = form.title,
-                    onValueChange = { onEvent(MaintenanceEvent.TitleChanged(it)) },
-                    maxLength = MaintenanceRecord.TITLE_MAX_LENGTH,
-                    label = { Text(stringResource(Res.string.reminders_form_name)) },
-                    supportingText = { text -> Counter(text.length, MaintenanceRecord.TITLE_MAX_LENGTH) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = closeKeyboard,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            DateField(
-                label = stringResource(Res.string.reminders_form_date),
-                date = form.date,
-                onChange = { focusManager.clearFocus(); onEvent(MaintenanceEvent.DateChanged(it)) },
-                latest = state.today,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            DraftTextField(
-                initial = form.km,
-                onValueChange = { onEvent(MaintenanceEvent.KmChanged(it)) },
-                maxLength = 7,
-                digitsOnly = true,
-                label = { Text(stringResource(Res.string.maintenance_form_km)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                keyboardActions = next,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            DraftTextField(
-                initial = form.cost,
-                onValueChange = { onEvent(MaintenanceEvent.CostChanged(it)) },
-                maxLength = 12,
-                label = { Text(stringResource(Res.string.maintenance_form_cost)) },
-                isError = form.costInvalid,
-                supportingText = if (form.costInvalid) {
-                    { Text(stringResource(Res.string.maintenance_form_cost_error)) }
-                } else null,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                keyboardActions = next,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            DraftTextField(
-                initial = form.workshop,
-                onValueChange = { onEvent(MaintenanceEvent.WorkshopChanged(it)) },
-                maxLength = MaintenanceRecord.WORKSHOP_MAX_LENGTH,
-                label = { Text(stringResource(Res.string.maintenance_form_workshop)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
-                keyboardActions = next,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            DraftTextField(
-                initial = form.note,
-                onValueChange = { onEvent(MaintenanceEvent.NoteChanged(it)) },
-                maxLength = MaintenanceRecord.NOTE_MAX_LENGTH,
-                label = { Text(stringResource(Res.string.reminders_form_note)) },
-                supportingText = { text -> Counter(text.length, MaintenanceRecord.NOTE_MAX_LENGTH) },
-                minLines = 2,
-                maxLines = 5,
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                keyboardActions = closeKeyboard,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                StandardAparKButton(onClick = { onEvent(MaintenanceEvent.FormConfirmed) }, enabled = form.canSubmit) {
-                    Text(stringResource(Res.string.save))
-                }
-            }
         }
-    }
-}
 
-/** «12 / 40», a la derecha, debajo de un campo con límite. */
-@Composable
-private fun Counter(length: Int, max: Int) {
-    Text("$length / $max", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+        if (form.isCustom) {
+            DraftTextField(
+                initial = form.title,
+                onValueChange = { onEvent(MaintenanceEvent.TitleChanged(it)) },
+                maxLength = MaintenanceRecord.TITLE_MAX_LENGTH,
+                label = { Text(stringResource(Res.string.reminders_form_name)) },
+                supportingText = { text -> FieldCounter(text.length, MaintenanceRecord.TITLE_MAX_LENGTH) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = sheet.closeKeyboard,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        DateField(
+            label = stringResource(Res.string.reminders_form_date),
+            date = form.date,
+            onChange = { sheet.clearFocus(); onEvent(MaintenanceEvent.DateChanged(it)) },
+            latest = state.today,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        DraftTextField(
+            initial = form.km,
+            onValueChange = { onEvent(MaintenanceEvent.KmChanged(it)) },
+            maxLength = 7,
+            digitsOnly = true,
+            label = { Text(stringResource(Res.string.maintenance_form_km)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+            keyboardActions = sheet.next,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        DraftTextField(
+            initial = form.cost,
+            onValueChange = { onEvent(MaintenanceEvent.CostChanged(it)) },
+            maxLength = 12,
+            label = { Text(stringResource(Res.string.maintenance_form_cost)) },
+            isError = form.costInvalid,
+            supportingText = if (form.costInvalid) {
+                { Text(stringResource(Res.string.maintenance_form_cost_error)) }
+            } else null,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+            keyboardActions = sheet.next,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        DraftTextField(
+            initial = form.workshop,
+            onValueChange = { onEvent(MaintenanceEvent.WorkshopChanged(it)) },
+            maxLength = MaintenanceRecord.WORKSHOP_MAX_LENGTH,
+            label = { Text(stringResource(Res.string.maintenance_form_workshop)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
+            keyboardActions = sheet.next,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        DraftTextField(
+            initial = form.note,
+            onValueChange = { onEvent(MaintenanceEvent.NoteChanged(it)) },
+            maxLength = MaintenanceRecord.NOTE_MAX_LENGTH,
+            label = { Text(stringResource(Res.string.reminders_form_note)) },
+            supportingText = { text -> FieldCounter(text.length, MaintenanceRecord.NOTE_MAX_LENGTH) },
+            minLines = 2,
+            maxLines = 5,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+            keyboardActions = sheet.closeKeyboard,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        AparkButton(
+            text = stringResource(Res.string.save),
+            onClick = { onEvent(MaintenanceEvent.FormConfirmed) },
+            variant = AparkButtonVariant.Brand,
+            enabled = form.canSubmit,
+            fullWidth = true
+        )
+    }
 }

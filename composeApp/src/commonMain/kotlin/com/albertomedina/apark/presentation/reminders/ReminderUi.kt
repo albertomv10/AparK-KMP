@@ -1,25 +1,15 @@
 package com.albertomedina.apark.presentation.reminders
 
 import com.albertomedina.apark.ui.theme.AparKTheme
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.FactCheck
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.domain.model.Reminder
 import com.albertomedina.apark.domain.model.ReminderKind
@@ -36,14 +26,14 @@ val ReminderKind.label: StringResource
         ReminderKind.CUSTOM -> Res.string.reminder_kind_custom
     }
 
+/** El icono de cada tipo, de línea como los del lienzo (spec 031). */
 val ReminderKind.icon: ImageVector
     get() = when (this) {
-        @Suppress("DEPRECATION")
-        ReminderKind.ITV -> Icons.Default.FactCheck
-        ReminderKind.SERVICE -> Icons.Default.Build
-        ReminderKind.INSURANCE -> Icons.Default.Shield
-        ReminderKind.TAX -> Icons.AutoMirrored.Filled.ReceiptLong
-        ReminderKind.CUSTOM -> Icons.Default.Event
+        ReminderKind.ITV -> Icons.AutoMirrored.Outlined.FactCheck
+        ReminderKind.SERVICE -> Icons.Outlined.Build
+        ReminderKind.INSURANCE -> Icons.Outlined.Shield
+        ReminderKind.TAX -> Icons.AutoMirrored.Outlined.ReceiptLong
+        ReminderKind.CUSTOM -> Icons.Outlined.Event
     }
 
 /**
@@ -67,21 +57,4 @@ fun reminderColor(daysLeft: Int?): Color = when {
     daysLeft < 0 -> AparKTheme.colors.danger
     daysLeft <= Reminder.WARNING_DAYS -> AparKTheme.colors.warnText
     else -> AparKTheme.colors.textSecondary
-}
-
-/** El icono de un tipo en un círculo de su color, como el de las incidencias. Decorativo. */
-@Composable
-fun ReminderKindIcon(
-    kind: ReminderKind,
-    color: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 40.dp,
-    iconSize: Dp = 22.dp
-) {
-    Box(
-        modifier.size(size).background(color.copy(alpha = 0.16f), CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(kind.icon, contentDescription = null, tint = color, modifier = Modifier.size(iconSize))
-    }
 }

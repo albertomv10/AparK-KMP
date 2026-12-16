@@ -9,6 +9,8 @@ import com.albertomedina.apark.domain.model.parkerInitial
 import com.albertomedina.apark.domain.model.parkerSlot
 import com.albertomedina.apark.presentation.components.AvatarSize
 import com.albertomedina.apark.presentation.components.PersonAvatar
+import com.albertomedina.apark.presentation.components.AparkSnackbar
+import com.albertomedina.apark.utils.SnackbarMessage
 import com.albertomedina.apark.presentation.components.RoundIconButton
 import com.albertomedina.apark.presentation.components.RowGroup
 import com.albertomedina.apark.presentation.components.ShortParkedText
@@ -51,8 +53,6 @@ import com.albertomedina.apark.domain.model.parkedAtPlace
 import com.albertomedina.apark.presentation.components.ParkedText
 import com.albertomedina.apark.presentation.navigation.TabShellDefaults
 import com.albertomedina.apark.presentation.components.SectionTitle
-import com.albertomedina.apark.presentation.vehicleform.VehicleAvatar
-import com.albertomedina.apark.presentation.vehicleform.hasAvatar
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sh.calvin.reorderable.ReorderableItem
@@ -125,7 +125,8 @@ fun VehiclesScreen(
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        // Aquí solo hay errores: de cargar o de ordenar.
+        snackbarHost = { SnackbarHost(snackbarHostState) { data -> AparkSnackbar(data, SnackbarMessage.Error(data.visuals.message)) } }
     ) { padding ->
         when {
             state.isLoading -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {

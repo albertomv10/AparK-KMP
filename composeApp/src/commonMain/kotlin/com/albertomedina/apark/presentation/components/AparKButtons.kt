@@ -35,8 +35,9 @@ import com.albertomedina.apark.ui.theme.AparkRadius
  * - [Outline]: con borde, como los botones sociales.
  * - [Danger]: lo que borra o saca de algo.
  * - [Ghost]: solo texto.
+ * - [GhostDanger]: solo texto, en rojo: «Quitar la hora», «Borrar» al pie de una hoja.
  */
-enum class AparkButtonVariant { Primary, Brand, Tonal, Outline, Danger, Ghost }
+enum class AparkButtonVariant { Primary, Brand, Tonal, Outline, Danger, Ghost, GhostDanger }
 
 /** 52 dp, o 40 los pequeños. Material reserva igualmente 48 de zona táctil. */
 enum class AparkButtonSize(val height: Dp) { Regular(52.dp), Small(40.dp) }
@@ -81,6 +82,7 @@ fun AparkButton(
         AparkButtonVariant.Outline -> Color.Transparent to c.textPrimary
         AparkButtonVariant.Danger -> c.dangerBg to c.danger
         AparkButtonVariant.Ghost -> Color.Transparent to c.textPrimary
+        AparkButtonVariant.GhostDanger -> Color.Transparent to c.danger
     }
     AparkButtonFrame(
         onClick = onClick,
@@ -172,5 +174,28 @@ fun StandardAparKTextButton(modifier: Modifier = Modifier, text: String, onClick
             color = AparKTheme.colors.brand,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+/**
+ * Un enlace corto en el azul de la marca, con un icono delante si se quiere: «Hecho» y «Resolver» al
+ * final de una fila, «+ Reportar» junto a un título. 48 dp de zona táctil, como cualquier botón.
+ */
+@Composable
+fun AparkLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
+    val c = AparKTheme.colors
+    TextButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = RoundedCornerShape(AparkRadius.chip),
+        colors = ButtonDefaults.textButtonColors(contentColor = c.brand, disabledContentColor = c.textTertiary),
+        contentPadding = PaddingValues(horizontal = 8.dp)
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+        }
+        Text(text, style = AparKTheme.type.label, maxLines = 1)
     }
 }

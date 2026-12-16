@@ -79,16 +79,20 @@ visual, cuando él lo confirma.
 
 ## Fase 4 — Hojas, formularios y cuenta
 
-- [ ] Decidir con Alberto si los campos pasan a `TextFieldState` para llevar la etiqueta encima (riesgo:
-  el arreglo del teclado de iOS de la spec 029; se prueba en su iPhone).
+- [x] Decidir con Alberto si los campos pasan a `TextFieldState` para llevar la etiqueta encima (riesgo:
+  el arreglo del teclado de iOS de la spec 029; se prueba en su iPhone). **Se queda dentro en la
+  2.0.0**: Alberto probó la fase así y siguió. La migración, si se quiere, en una spec propia.
 
-- [ ] Las hojas, en `AparkSheet`: incidencia, vencimiento, intervención, regulado e invitar.
-- [ ] Los diálogos: `AparKConfirmDialog` e `InviteDialog`.
-- [ ] `VehicleForm`, `AddVehicleScreen` y `EditVehicleScreen`.
-- [ ] `AccountScreen`, `ChangeEmail`, `ChangePassword` y `DeleteAccount`.
-- [ ] Ningún `Color(0x` en `presentation`.
-- [ ] Compila y las capturas están hechas.
-- [ ] **Alberto lo prueba** → commit.
+- [x] Las hojas, en `AparkSheet` a través de `AparkFormSheet`: incidencia, vencimiento, intervención
+  (y su ficha), regulado e invitar, que pasa de diálogo a hoja.
+- [x] Los diálogos, en `AparkDialog`: confirmar, «Hecho» y el nombre.
+- [x] Las filas de vencimientos e incidencias, con «Hecho», «Resolver», «Añadir» y «Reportar».
+- [x] `VehicleForm`, `AddVehicleScreen` (con el código en casillas) y `EditVehicleScreen`.
+- [x] `AccountScreen`, `ChangeEmail`, `ChangePassword` y `DeleteAccount`, y la versión al pie.
+- [x] Ningún `Color(0x` en `presentation`: la carrocería y la DGT, a `ui/theme/RealWorldColors.kt`.
+- [x] Compila, los tests pasan y las capturas están hechas, también contra los emuladores (invitar,
+  miembros, unirse con código, resolver con «Deshacer»).
+- [x] **Alberto lo prueba** → commit.
 
 ## Fase 5 — Bienvenida y acceso
 
@@ -111,6 +115,10 @@ visual, cuando él lo confirma.
   - mover un recurso de Android de carpeta conservando el nombre (`drawable-v24/` → `drawable/`) deja
     anticuada la fusión incremental, y el enlazado dice que no existe: `mergeDebugResources --rerun`;
   - `uiautomator dump` sirve para comprobar la accesibilidad de un campo: su etiqueta tiene que salir
-    como hija del `EditText`.
+    como hija del `EditText`. Un `contentDescription` en un `BasicTextField` no llega; lo que se dibuja
+    en su `decorationBox`, sí (el código de «Tengo un código», fase 4);
+  - los chips de elegir van con `Role.Checkbox`: con `Role.RadioButton` la opción elegida deja de
+    poder pulsarse con TalkBack;
+  - las hojas de formulario van en `AparkFormSheet`, que ya hace lo de la spec 029.
 - [ ] La spec, marcada como implementada.
 - [ ] El PR a `main`.

@@ -111,8 +111,8 @@
     <string name="cancel">Cancel</string>
     <string name="delete_vehicle_error">Could not complete the action. Please try again</string>
     <string name="reorder_error">Could not change the order. Please try again</string>
-    <string name="add_vehicle_tab_create">Create</string>
-    <string name="add_vehicle_tab_join">Join</string>
+    <string name="add_vehicle_tab_create">Create one</string>
+    <string name="add_vehicle_tab_join">I have a code</string>
     <string name="join_vehicle_code_label">Invitation code</string>
     <string name="join_vehicle_code_error">Enter a code</string>
     <string name="join_vehicle_action">Join vehicle</string>
@@ -506,4 +506,21 @@
     <string name="regulated_notification_text">Your parking time ends at %1$s</string>
     <string name="regulated_channel">Paid parking</string>
     <string name="regulated_channel_alarm">Paid parking (alarm)</string>
+    <!-- Spec 031, fase 4 -->
+    <string name="close">Close</string>
+    <string name="incidents_resolve_short">Resolve</string>
+    <string name="reminders_add_short">Add</string>
+    <string name="reminders_form_existing">The ones this vehicle already has are changed from their row.</string>
+    <string name="reminders_form_pending_hint">It will show in “Pending” %1$d days before.</string>
+    <string name="invite_title">Invite someone</string>
+    <string name="invite_how_title">How they join</string>
+    <string name="invite_step_1">Send them the code however you like</string>
+    <string name="invite_step_2">In AparK, they tap “+” in Vehicles and then “I have a code”</string>
+    <string name="invite_step_3">They can now see the vehicle and park it</string>
+    <string name="join_vehicle_title">Join a vehicle</string>
+    <string name="join_vehicle_body">Ask someone who already uses it for the code: they create it from “Members” and it lasts 24 hours.</string>
+    <string name="join_vehicle_code_hint">Eight letters and numbers. Upper or lower case doesn't matter.</string>
+    <string name="vehicle_form_more_hint">Powertrain, fuel, color and label</string>
+    <string name="add_vehicle_create">Create vehicle</string>
+    <string name="account_delete_hint">Deletes your data; your shared vehicles pass to another member</string>
 </resources>

@@ -53,6 +53,14 @@ import com.albertomedina.apark.presentation.reminders.RemindersEvent
 import com.albertomedina.apark.presentation.reminders.RemindersViewModel
 import com.albertomedina.apark.presentation.reminders.displayName
 import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.presentation.components.AparkButtonVariant
+import com.albertomedina.apark.presentation.components.AparkFormSheet
+import com.albertomedina.apark.presentation.components.AparkSnackbar
+import com.albertomedina.apark.presentation.components.FieldLabel
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Share
 import com.albertomedina.apark.ui.theme.AparkRadius
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -110,11 +118,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import com.albertomedina.apark.presentation.regulated.RegulatedParkingSheet
-import com.albertomedina.apark.presentation.regulated.RegulatedRow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -220,7 +226,7 @@ fun VehicleDetailScreen(
     // El nombre de quien reportó o resolvió sale de aquí: si ya no es miembro, no está (spec 019).
     val memberNames = (state.members as? MembersState.Loaded)?.members.orEmpty().associate { it.uid to it.displayName }
     MaintenanceMessages(maintenance, maintenanceViewModel::onEvent, state.vehicle?.memberIds.orEmpty().toSet(), showSnackbar)
-    MaintenanceSheets(maintenance, maintenanceViewModel::onEvent, memberNames, state.currentUserId)
+    MaintenanceSheets(maintenance, maintenanceViewModel::onEvent, state.vehicleName, memberNames, state.currentUserId)
 
     LaunchedEffect(state.closeRequested) {
         if (state.closeRequested) onBack()
@@ -244,16 +250,7 @@ fun VehicleDetailScreen(
     Scaffold(
         contentWindowInsets = TabShellDefaults.contentWindowInsets,
         snackbarHost = {
-            SnackbarHost(snackbarHostState) { data ->
-                activeSnackbarMessage?.let {
-                    Snackbar(
-                        snackbarData = data,
-                        containerColor = it.backgroundColor(),
-                        contentColor = it.contentColor(),
-                        actionColor = it.contentColor()
-                    )
-                } ?: Snackbar(snackbarData = data)
-            }
+            SnackbarHost(snackbarHostState) { data -> AparkSnackbar(data, activeSnackbarMessage) }
         },
         // Solo los dos botones redondos (spec 031): el nombre va grande en el resumen.
         topBar = {
@@ -324,7 +321,6 @@ fun VehicleDetailScreen(
                     SECTION_STATUS -> {
                         RemindersSection(
                             vehicle = vehicle,
-                            title = { SectionTitle(stringResource(Res.string.reminders_title), start = 20.dp) },
                             showSnackbar = showSnackbar,
                             onAddToHistory = { type, date -> maintenanceViewModel.onEvent(MaintenanceEvent.AddOpened(type, date)) },
                             viewModel = remindersViewModel
@@ -333,7 +329,6 @@ fun VehicleDetailScreen(
                             vehicle = vehicle,
                             isOwner = state.isOwner,
                             names = memberNames,
-                            title = { SectionTitle(stringResource(Res.string.incidents_title), start = 20.dp) },
                             showSnackbar = showSnackbar,
                             viewModel = incidentsViewModel
                         )
@@ -365,7 +360,7 @@ fun VehicleDetailScreen(
     }
 
     state.pendingAction?.let { action -> ConfirmAction(action, state.vehicleName, viewModel::onEvent) }
-    state.invite?.let { invite -> InviteDialog(invite.code, state.vehicleName, viewModel::onEvent) }
+    state.invite?.let { invite -> InviteSheet(invite.code, state.vehicleName, viewModel::onEvent) }
 }
 
 private const val SECTION_STATUS = 0
@@ -777,13 +772,13 @@ private fun Message(title: String, body: String?, onBack: () -> Unit, modifier: 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(title, style = AparKTheme.type.heading, color = AparKTheme.colors.textPrimary, textAlign = TextAlign.Center)
         if (body != null) {
             Spacer(Modifier.height(8.dp))
             Text(
                 body,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = AparKTheme.type.bodyL,
+                color = AparKTheme.colors.textSecondary,
                 textAlign = TextAlign.Center
             )
         }
@@ -812,13 +807,18 @@ private fun DestructiveRow(icon: ImageVector, text: String, enabled: Boolean, on
     }
 }
 
+/**
+ * Invitar (spec 031: una hoja, como en el lienzo, donde antes había un diálogo): el código en grande,
+ * compartirlo o copiarlo, y cómo se une la otra persona.
+ */
 @Composable
-private fun InviteDialog(code: String, vehicleName: String, onEvent: (VehicleDetailEvent) -> Unit) {
+private fun InviteSheet(code: String, vehicleName: String, onEvent: (VehicleDetailEvent) -> Unit) {
+    val c = AparKTheme.colors
     val clipboard = LocalClipboardManager.current
     val copiedMessage = stringResource(Res.string.share_vehicle_copied)
     val shareMessage = stringResource(Res.string.share_vehicle_message, vehicleName, code)
     var shareTrigger by remember { mutableIntStateOf(0) }
-    // El aviso vive en el propio botón: un snackbar quedaría detrás del velo del diálogo, y copiar
+    // El aviso vive en el propio botón: un snackbar quedaría detrás del velo de la hoja, y copiar
     // parecería no hacer nada.
     var justCopied by remember(code) { mutableStateOf(false) }
 
@@ -831,36 +831,57 @@ private fun InviteDialog(code: String, vehicleName: String, onEvent: (VehicleDet
         }
     }
 
-    AlertDialog(
+    AparkFormSheet(
         onDismissRequest = { onEvent(VehicleDetailEvent.InviteDismissed) },
-        title = { Text(stringResource(Res.string.share_vehicle_dialog_title)) },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = code,
-                    style = MaterialTheme.typography.displayLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(Res.string.share_vehicle_expiry),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { shareTrigger++ }) { Text(stringResource(Res.string.share_vehicle_send)) }
-        },
-        dismissButton = {
-            TextButton(onClick = {
-                clipboard.setText(AnnotatedString(code))
-                justCopied = true
-            }) {
-                Text(if (justCopied) copiedMessage else stringResource(Res.string.share_vehicle_copy))
+        title = stringResource(Res.string.invite_title),
+        subtitle = vehicleName
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(AparkRadius.card))
+                .background(c.brandSoft)
+                .padding(horizontal = 16.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(stringResource(Res.string.share_vehicle_dialog_title), style = AparKTheme.type.label, color = c.brand)
+            // En dos bloques de cuatro, que se leen y se dictan mejor. Se copia y se comparte entero.
+            Text(
+                code.chunked(4).joinToString(" "),
+                style = AparKTheme.type.plate.copy(fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp),
+                color = c.textPrimary,
+                textAlign = TextAlign.Center
+            )
+            Text(stringResource(Res.string.share_vehicle_expiry), style = AparKTheme.type.bodyS, color = c.textSecondary, textAlign = TextAlign.Center)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AparkButton(
+                text = stringResource(Res.string.share_vehicle_send),
+                onClick = { shareTrigger++ },
+                modifier = Modifier.weight(1f),
+                icon = Icons.Outlined.Share
+            )
+            AparkButton(
+                text = if (justCopied) copiedMessage else stringResource(Res.string.share_vehicle_copy),
+                onClick = {
+                    clipboard.setText(AnnotatedString(code))
+                    justCopied = true
+                },
+                variant = AparkButtonVariant.Tonal,
+                icon = Icons.Outlined.ContentCopy
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FieldLabel(stringResource(Res.string.invite_how_title))
+            listOf(Res.string.invite_step_1, Res.string.invite_step_2, Res.string.invite_step_3).forEachIndexed { index, step ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(26.dp).clip(CircleShape).background(c.bgSubtle), contentAlignment = Alignment.Center) {
+                        Text("${index + 1}", style = AparKTheme.type.label.copy(fontWeight = FontWeight.Bold), color = c.textPrimary)
+                    }
+                    Text(stringResource(step), style = AparKTheme.type.bodyS, color = c.textPrimary)
+                }
             }
         }
-    )
+    }
 }

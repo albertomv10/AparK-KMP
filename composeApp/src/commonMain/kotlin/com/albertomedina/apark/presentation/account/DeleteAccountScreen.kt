@@ -8,7 +8,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,7 +34,11 @@ import apark.composeapp.generated.resources.delete_account_title
 import com.albertomedina.apark.domain.auth.SignInProvider
 import com.albertomedina.apark.domain.usecase.AccountDeletionImpact
 import com.albertomedina.apark.presentation.components.GoogleSignInButton
+import com.albertomedina.apark.presentation.components.AparkRow
+import com.albertomedina.apark.presentation.components.FieldLabel
 import com.albertomedina.apark.presentation.components.PasswordField
+import com.albertomedina.apark.presentation.components.RowGroup
+import com.albertomedina.apark.ui.theme.AparKTheme
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -65,8 +68,8 @@ fun DeleteAccountScreen(
         } else {
             Text(
                 text = stringResource(Res.string.delete_account_intro),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.error
+                style = AparKTheme.type.bodyL,
+                color = AparKTheme.colors.danger
             )
 
             val impact = state.impact
@@ -80,7 +83,7 @@ fun DeleteAccountScreen(
 
             when (state.provider) {
                 SignInProvider.PASSWORD -> {
-                    Hint(stringResource(Res.string.delete_account_password_hint))
+                    FormHint(stringResource(Res.string.delete_account_password_hint))
                     PasswordField(
                         value = state.password,
                         onValueChange = { viewModel.onEvent(DeleteAccountEvent.PasswordChanged(it)) },
@@ -95,13 +98,13 @@ fun DeleteAccountScreen(
                     SubmitButton(
                         text = stringResource(Res.string.delete_account_submit),
                         isSubmitting = state.isSubmitting,
-                        color = MaterialTheme.colorScheme.error,
+                        destructive = true,
                         onClick = { viewModel.onEvent(DeleteAccountEvent.SubmitPassword) }
                     )
                 }
 
                 SignInProvider.GOOGLE -> {
-                    Hint(stringResource(Res.string.delete_account_google_hint))
+                    FormHint(stringResource(Res.string.delete_account_google_hint))
                     GeneralError(state.generalError)
                     if (state.isSubmitting) {
                         CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
@@ -118,7 +121,7 @@ fun DeleteAccountScreen(
                 }
 
                 // Hoy no puede haber cuentas así: falta el entitlement, que exige la cuenta de pago.
-                SignInProvider.APPLE -> Hint(stringResource(Res.string.delete_account_apple_unavailable))
+                SignInProvider.APPLE -> FormHint(stringResource(Res.string.delete_account_apple_unavailable))
             }
         }
     }
@@ -127,7 +130,7 @@ fun DeleteAccountScreen(
 @Composable
 private fun ImpactSummary(impact: AccountDeletionImpact) {
     if (impact.deleted.isEmpty() && impact.handedOver.isEmpty() && impact.left.isEmpty()) {
-        Hint(stringResource(Res.string.delete_account_no_vehicles))
+        FormHint(stringResource(Res.string.delete_account_no_vehicles))
         return
     }
     ImpactGroup(Res.string.delete_account_deleted_header, impact.deleted)
@@ -139,16 +142,10 @@ private fun ImpactSummary(impact: AccountDeletionImpact) {
 @Composable
 private fun ImpactGroup(header: StringResource, names: List<String>) {
     if (names.isEmpty()) return
-    Text(
-        text = stringResource(header),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 8.dp)
-    )
-    names.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
-}
-
-@Composable
-private fun Hint(text: String) {
-    Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FieldLabel(stringResource(header), Modifier.padding(top = 4.dp))
+    RowGroup {
+        names.forEachIndexed { index, name ->
+            AparkRow(title = name, divider = index < names.lastIndex)
+        }
+    }
 }

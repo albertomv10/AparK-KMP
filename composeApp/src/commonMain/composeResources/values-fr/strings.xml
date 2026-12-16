@@ -111,8 +111,8 @@
     <string name="cancel">Annuler</string>
     <string name="delete_vehicle_error">Impossible de terminer l'action. Veuillez réessayer</string>
     <string name="reorder_error">Impossible de modifier l'ordre. Veuillez réessayer</string>
-    <string name="add_vehicle_tab_create">Créer</string>
-    <string name="add_vehicle_tab_join">Rejoindre</string>
+    <string name="add_vehicle_tab_create">En créer un</string>
+    <string name="add_vehicle_tab_join">J'ai un code</string>
     <string name="join_vehicle_code_label">Code d'invitation</string>
     <string name="join_vehicle_code_error">Saisissez un code</string>
     <string name="join_vehicle_action">Rejoindre le véhicule</string>
@@ -506,4 +506,21 @@
     <string name="regulated_notification_text">Votre stationnement se termine à %1$s</string>
     <string name="regulated_channel">Stationnement payant</string>
     <string name="regulated_channel_alarm">Stationnement payant (alarme)</string>
+    <!-- Spec 031, fase 4 -->
+    <string name="close">Fermer</string>
+    <string name="incidents_resolve_short">Résoudre</string>
+    <string name="reminders_add_short">Ajouter</string>
+    <string name="reminders_form_existing">Celles que ce véhicule a déjà se modifient depuis leur ligne.</string>
+    <string name="reminders_form_pending_hint">Elle apparaîtra dans « En attente » %1$d jours avant.</string>
+    <string name="invite_title">Invitez quelqu'un</string>
+    <string name="invite_how_title">Comment rejoindre</string>
+    <string name="invite_step_1">Envoyez-lui le code comme vous voulez</string>
+    <string name="invite_step_2">Dans AparK, touchez « + » dans Véhicules, puis « J'ai un code »</string>
+    <string name="invite_step_3">Il voit le véhicule et peut le garer</string>
+    <string name="join_vehicle_title">Rejoindre un véhicule</string>
+    <string name="join_vehicle_body">Demandez le code à quelqu'un qui l'utilise déjà : il le crée depuis « Membres » et il dure 24 heures.</string>
+    <string name="join_vehicle_code_hint">Huit lettres et chiffres. Majuscules ou minuscules, peu importe.</string>
+    <string name="vehicle_form_more_hint">Motorisation, carburant, couleur et vignette</string>
+    <string name="add_vehicle_create">Créer le véhicule</string>
+    <string name="account_delete_hint">Supprime vos données ; vos véhicules partagés passent à un autre membre</string>
 </resources>

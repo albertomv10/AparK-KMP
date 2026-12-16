@@ -14,13 +14,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -95,6 +100,50 @@ fun AparkChip(
     }
 }
 
+/**
+ * Una opción de un grupo de chips: en negro con su icono —o la marca de elegida— si está elegida, y
+ * con borde si no. Se anuncia como una casilla, marcada o no, que es lo que hacía el `FilterChip`: así
+ * la elegida se puede volver a pulsar para quitarla, también con TalkBack.
+ *
+ * Con [accent], la opción sin elegir va en el azul suave de la marca: es la que se sale de la lista,
+ * como «Otra cosa».
+ */
+@Composable
+fun AparkChoiceChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    large: Boolean = false,
+    enabled: Boolean = true,
+    accent: Boolean = false,
+) {
+    val tone = when {
+        selected -> ChipTone.Selected
+        accent -> ChipTone.Brand
+        else -> ChipTone.Outline
+    }
+    AparkChip(
+        text = text,
+        // 32 dp de dibujo y 48 de zona táctil, como el `FilterChip` de Material.
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .alpha(if (enabled) 1f else 0.38f)
+            .clip(RoundedCornerShape(AparkRadius.chip))
+            .selectable(selected = selected, enabled = enabled, role = Role.Checkbox, onClick = onClick),
+        tone = tone,
+        icon = icon ?: if (selected) Icons.Outlined.Check else null,
+        large = large,
+    )
+}
+
+/** La etiqueta de un grupo de opciones o de un campo: «Tipo», «Avisarme», «Niveles». */
+@Composable
+fun FieldLabel(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier = modifier, style = AparKTheme.type.label, color = AparKTheme.colors.textSecondary)
+}
+
 /** Los tamaños del avatar del lienzo, con el tamaño de su inicial. */
 enum class AvatarSize(val size: Dp, val text: TextUnit) {
     XS(20.dp, 9.sp), S(24.dp, 11.sp), M(32.dp, 14.sp), L(44.dp, 18.sp)
@@ -102,7 +151,8 @@ enum class AvatarSize(val size: Dp, val text: TextUnit) {
 
 /**
  * La inicial de una persona en su color. Con [ring], un aro del color de lo que tenga detrás, para
- * separarlo cuando va encima de otra cosa (el pin, la tarjeta).
+ * separarlo cuando va encima de otra cosa (el pin, la tarjeta). [textColor] es el de la inicial: el
+ * de los colores de persona, salvo sobre otro fondo, como el azul de la marca en *Cuenta*.
  *
  * No se anuncia: quien va al lado ya dice el nombre entero.
  */
@@ -113,6 +163,7 @@ fun PersonAvatar(
     modifier: Modifier = Modifier,
     size: AvatarSize = AvatarSize.S,
     ring: Color? = null,
+    textColor: Color = AparKTheme.colors.onPerson,
 ) {
     Box(
         modifier
@@ -126,7 +177,7 @@ fun PersonAvatar(
         Text(
             initial,
             style = AparKTheme.type.label.copy(fontSize = size.text, lineHeight = size.text, fontWeight = FontWeight.Bold),
-            color = AparKTheme.colors.onPerson
+            color = textColor
         )
     }
 }

@@ -339,6 +339,45 @@ Al terminar esta fase, todo lo que es de Material ya tiene el aspecto nuevo.
 - **La cuenta**: `AccountScreen`, `ChangeEmail`, `ChangePassword` y `DeleteAccount`.
 - Es sobre todo cambiar componentes; los ViewModels no se tocan.
 
+**Lo que se decidió al implementarla:**
+- **`AparkFormSheet`** reúne lo que repetía cada hoja desde las specs 019 y 029: la cabecera del lienzo
+  (título, vehículo y cerrar), los márgenes del teclado en iOS (`sheetShrinksAboveKeyboard`), cerrar el
+  teclado al tocar fuera, y si se desplaza entera o solo una parte. Cerrar con la «×» baja la hoja con
+  su animación. `DraftTextField` sigue siendo el campo de toda hoja y diálogo.
+- **Invitar pasa de diálogo a hoja**, como en el lienzo: el código en grande en dos bloques de cuatro,
+  «Compartir» y «Copiar», y los tres pasos de cómo se une la otra persona.
+- **Los diálogos que quedan** (confirmar, «Hecho», el nombre) usan `AparkDialog`: el `AlertDialog` de
+  Material con la superficie y los botones del lienzo. Los selectores de fecha y hora siguen siendo los
+  de Material, que ya toman los colores del tema.
+- **Las filas de vencimientos e incidencias** son `AparkRow` en un grupo, con «Hecho» y «Resolver» al
+  final, y «Añadir» y «Reportar incidencia» junto al título de su bloque. Tocar un vencimiento lo edita,
+  y **«Borrar» está en esa hoja**; el menú de tres puntos queda solo para borrar una incidencia.
+- **Los colores por categoría de las incidencias desaparecen**: los iconos van en el color del texto, y
+  la urgencia la dicen la chapita y los mosaicos. Los chips del formulario son los del lienzo, y
+  «Personalizada» cierra la última categoría, en azul.
+- **Los iconos de tipo** (incidencias, vencimientos, mantenimiento) pasan a Material Outlined, de línea.
+- **Los colores de la carrocería y de la pegatina de la DGT** se mudan a `ui/theme/RealWorldColors.kt`:
+  son de cosas reales, no del tema, pero así en `presentation` no queda ningún `Color(0x` (criterio 2).
+  `VehicleAvatar`, que ya nadie usaba, se va.
+- **«Nuevo vehículo»** sigue el lienzo: cerrar arriba, «Crear uno / Tengo un código» en el selector de
+  secciones, y el botón fijo abajo. El código va en ocho casillas que dibujan un campo de verdad,
+  escondido debajo: el teclado, pegar y el lector de pantalla funcionan como en cualquier campo.
+- **«Editar vehículo»** lleva «Guardar» arriba a la derecha. Las pantallas de paso comparten
+  `AparkTopBar`: atrás o cerrar, y el título en medio.
+- **La etiqueta de los campos sigue dentro**, la de Material. Llevarla encima, como el lienzo, pide
+  pasar los campos a `TextFieldState`; queda como decisión para Alberto, porque toca el arreglo del
+  teclado de iOS de la spec 029 y solo se puede probar en su iPhone.
+- ***Cuenta*** enseña la versión al pie (`appVersionName`, `expect`/`actual`), y su inicial va en el
+  azul de la marca, en blanco, no en un color de persona: ese depende de cada vehículo.
+- **Los chips de elegir se anuncian como casillas** (`Role.Checkbox`), igual que el `FilterChip`. Con
+  `Role.RadioButton`, Android deja de ofrecer la pulsación en la opción ya elegida, y en el formulario
+  de vehículo las opciones se desmarcan.
+- **El campo del código lleva su nombre y su ayuda dentro**, en su `decorationBox`. Un
+  `contentDescription` puesto en un `BasicTextField` no llega al nodo del campo (`uiautomator dump` lo
+  daba vacío); lo que se dibuja dentro sí, igual que la etiqueta de Material.
+- **El borde de las muestras de color es el del tema**: uno negro translúcido no separaba el negro del
+  fondo oscuro.
+
 ## Fase 5 — Bienvenida y acceso
 
 - **Destinos nuevos en `Destiny.kt`**: `Welcome` y `Entry`.

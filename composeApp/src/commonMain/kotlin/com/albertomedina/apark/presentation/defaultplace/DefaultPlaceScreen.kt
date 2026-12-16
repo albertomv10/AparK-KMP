@@ -4,7 +4,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.remember
 import com.albertomedina.apark.presentation.components.AparkButton
 import com.albertomedina.apark.presentation.components.AparkButtonVariant
-import com.albertomedina.apark.presentation.components.AparkFieldDefaults
+import com.albertomedina.apark.presentation.components.AparkTextField
+import com.albertomedina.apark.presentation.components.AparkTopBar
 import com.albertomedina.apark.presentation.components.CenteredVehiclePin
 import com.albertomedina.apark.presentation.components.VehiclePinSpec
 import com.albertomedina.apark.ui.theme.AparKTheme
@@ -21,21 +22,18 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -74,13 +72,11 @@ fun DefaultPlaceScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(Res.string.default_place_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                    }
-                }
+            AparkTopBar(
+                title = stringResource(Res.string.default_place_title),
+                navigationIcon = Icons.AutoMirrored.Outlined.ArrowBack,
+                navigationDescription = stringResource(Res.string.back),
+                onNavigate = onBack
             )
         }
     ) { padding ->
@@ -127,14 +123,11 @@ fun DefaultPlaceScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     val name = state.name ?: defaultName
-                    OutlinedTextField(
+                    AparkTextField(
                         value = name,
                         onValueChange = { onEvent(DefaultPlaceEvent.NameChanged(it)) },
-                        label = { Text(stringResource(Res.string.default_place_name)) },
-                        singleLine = true,
-                        supportingText = { Text("${name.length} / ${Vehicle.DefaultPlace.NAME_MAX_LENGTH}") },
-                        shape = AparkFieldDefaults.shape,
-                        colors = AparkFieldDefaults.colors(),
+                        label = stringResource(Res.string.default_place_name),
+                        supportingText = "${name.length} / ${Vehicle.DefaultPlace.NAME_MAX_LENGTH}",
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

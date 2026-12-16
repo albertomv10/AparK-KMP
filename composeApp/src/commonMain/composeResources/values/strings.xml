@@ -111,8 +111,8 @@
     <string name="cancel">Cancelar</string>
     <string name="delete_vehicle_error">No se pudo completar la acción. Inténtalo de nuevo</string>
     <string name="reorder_error">No se pudo cambiar el orden. Inténtalo de nuevo</string>
-    <string name="add_vehicle_tab_create">Crear</string>
-    <string name="add_vehicle_tab_join">Unirme</string>
+    <string name="add_vehicle_tab_create">Crear uno</string>
+    <string name="add_vehicle_tab_join">Tengo un código</string>
     <string name="join_vehicle_code_label">Código de invitación</string>
     <string name="join_vehicle_code_error">Introduce un código</string>
     <string name="join_vehicle_action">Unirme al vehículo</string>
@@ -506,4 +506,21 @@
     <string name="regulated_notification_text">La zona regulada termina a las %1$s</string>
     <string name="regulated_channel">Aparcamiento regulado</string>
     <string name="regulated_channel_alarm">Aparcamiento regulado (alarma)</string>
+    <!-- Spec 031, fase 4 -->
+    <string name="close">Cerrar</string>
+    <string name="incidents_resolve_short">Resolver</string>
+    <string name="reminders_add_short">Añadir</string>
+    <string name="reminders_form_existing">Los que ya tiene este vehículo se cambian desde su fila.</string>
+    <string name="reminders_form_pending_hint">Saldrá en «Pendiente» %1$d días antes.</string>
+    <string name="invite_title">Invita a alguien</string>
+    <string name="invite_how_title">Cómo se une</string>
+    <string name="invite_step_1">Le mandas el código por donde quieras</string>
+    <string name="invite_step_2">En AparK, toca «+» en Vehículos y luego «Tengo un código»</string>
+    <string name="invite_step_3">Ya ve el vehículo y puede aparcarlo</string>
+    <string name="join_vehicle_title">Únete a un vehículo</string>
+    <string name="join_vehicle_body">Pide el código a quien ya lo usa: lo crea desde «Miembros» y dura 24 horas.</string>
+    <string name="join_vehicle_code_hint">Ocho letras y números. Da igual mayúsculas o minúsculas.</string>
+    <string name="vehicle_form_more_hint">Motor, combustible, color y etiqueta</string>
+    <string name="add_vehicle_create">Crear vehículo</string>
+    <string name="account_delete_hint">Borra tus datos; tus vehículos compartidos pasan a otro miembro</string>
 </resources>

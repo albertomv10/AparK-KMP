@@ -1,33 +1,40 @@
 package com.albertomedina.apark.presentation.addvehicle
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.GroupAdd
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,29 +44,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import apark.composeapp.generated.resources.Res
-import apark.composeapp.generated.resources.add_vehicle_error_generic
-import apark.composeapp.generated.resources.add_vehicle_error_not_authenticated
-import apark.composeapp.generated.resources.add_vehicle_save
-import apark.composeapp.generated.resources.add_vehicle_back
-import apark.composeapp.generated.resources.add_vehicle_tab_create
-import apark.composeapp.generated.resources.add_vehicle_tab_join
-import apark.composeapp.generated.resources.join_vehicle_action
-import apark.composeapp.generated.resources.join_vehicle_code_error
-import apark.composeapp.generated.resources.join_vehicle_code_label
-import apark.composeapp.generated.resources.join_vehicle_error
-import apark.composeapp.generated.resources.join_vehicle_error_already_member
-import apark.composeapp.generated.resources.join_vehicle_error_expired
-import apark.composeapp.generated.resources.join_vehicle_error_invalid
-import apark.composeapp.generated.resources.join_vehicle_error_used
-import apark.composeapp.generated.resources.add_vehicle_title
-import com.albertomedina.apark.presentation.components.StandardAparKButton
+import androidx.compose.ui.unit.sp
+import apark.composeapp.generated.resources.*
+import com.albertomedina.apark.presentation.components.AparkButton
+import com.albertomedina.apark.presentation.components.AparkSnackbar
+import com.albertomedina.apark.presentation.components.AparkTopBar
+import com.albertomedina.apark.presentation.components.SegmentedControl
 import com.albertomedina.apark.presentation.navigation.TabShellDefaults
 import com.albertomedina.apark.presentation.vehicleform.VehicleForm
+import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.ui.theme.AparkRadius
 import com.albertomedina.apark.utils.SnackbarMessage
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -115,126 +123,211 @@ fun AddVehicleScreen(
     Scaffold(
         contentWindowInsets = TabShellDefaults.contentWindowInsets,
         snackbarHost = {
-            SnackbarHost(snackbarHostState) { snackbarData ->
-                activeSnackbarMessage?.let {
-                    Snackbar(
-                        snackbarData = snackbarData,
-                        containerColor = it.backgroundColor(),
-                        contentColor = it.contentColor(),
-                        actionColor = it.contentColor()
-                    )
-                } ?: Snackbar(snackbarData = snackbarData)
-            }
+            SnackbarHost(snackbarHostState) { data -> AparkSnackbar(data, activeSnackbarMessage) }
         },
+        // Cerrar a la izquierda y el título en medio, como una hoja a pantalla completa (spec 031).
         topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(Res.string.add_vehicle_back)
-                        )
-                    }
-                },
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 0.dp)
+            AparkTopBar(
+                title = stringResource(Res.string.add_vehicle_title),
+                navigationIcon = Icons.Outlined.Close,
+                navigationDescription = stringResource(Res.string.add_vehicle_back),
+                onNavigate = onBack
             )
+        },
+        // El botón, siempre a la vista y encima del teclado.
+        bottomBar = {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (state.isLoading) {
+                    CircularProgressIndicator()
+                } else {
+                    val joining = state.selectedTab == 1
+                    AparkButton(
+                        text = stringResource(if (joining) Res.string.join_vehicle_action else Res.string.add_vehicle_create),
+                        onClick = {
+                            keyboardController?.hide()
+                            viewModel.onEvent(if (joining) AddVehicleEvent.JoinClicked else AddVehicleEvent.SaveClicked)
+                        },
+                        fullWidth = true
+                    )
+                }
+            }
         }
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(32.dp)
+                .consumeWindowInsets(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .imePadding(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(
-                text = stringResource(Res.string.add_vehicle_title),
-                style = MaterialTheme.typography.displayLarge,
-                modifier = Modifier.align(Alignment.Start)
+            // Las dos formas de tener un vehículo, juntas: crear el tuyo, o unirte al de otro.
+            SegmentedControl(
+                options = listOf(
+                    stringResource(Res.string.add_vehicle_tab_create),
+                    stringResource(Res.string.add_vehicle_tab_join)
+                ),
+                selected = state.selectedTab,
+                onSelect = { viewModel.onEvent(AddVehicleEvent.TabSelected(it)) }
             )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Both ways of gaining a vehicle live together: create your own, or join one
-            // somebody shared with you.
-            TabRow(selectedTabIndex = state.selectedTab, modifier = Modifier.fillMaxWidth()) {
-                Tab(
-                    selected = state.selectedTab == 0,
-                    onClick = { viewModel.onEvent(AddVehicleEvent.TabSelected(0)) },
-                    text = { Text(stringResource(Res.string.add_vehicle_tab_create)) }
-                )
-                Tab(
-                    selected = state.selectedTab == 1,
-                    onClick = { viewModel.onEvent(AddVehicleEvent.TabSelected(1)) },
-                    text = { Text(stringResource(Res.string.add_vehicle_tab_join)) }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
 
             if (state.selectedTab == 1) {
-                OutlinedTextField(
-                    value = state.code,
-                    onValueChange = { viewModel.onEvent(AddVehicleEvent.CodeChanged(it)) },
-                    label = { Text(stringResource(Res.string.join_vehicle_code_label)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    isError = state.codeError,
-                    supportingText = {
-                        if (state.codeError) Text(stringResource(Res.string.join_vehicle_code_error))
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Characters,
-                        imeAction = ImeAction.Done
-                    )
-                )
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                if (state.isLoading) {
-                    CircularProgressIndicator()
-                } else {
-                    StandardAparKButton(
-                        onClick = {
-                            keyboardController?.hide()
-                            viewModel.onEvent(AddVehicleEvent.JoinClicked)
-                        }
-                    ) {
-                        Text(stringResource(Res.string.join_vehicle_action))
-                    }
-                }
-
-                return@Column
-            }
-
-            // Crear y editar comparten formulario (spec 015): marca y modelo primero, y el nombre
-            // se rellena solo.
-            VehicleForm(
-                state = state.form,
-                catalog = state.catalog,
-                onEvent = { viewModel.onEvent(AddVehicleEvent.Form(it)) },
-                enabled = !state.isLoading,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            if (state.isLoading) {
-                CircularProgressIndicator()
-            } else {
-                StandardAparKButton(
-                    onClick = {
+                JoinContent(
+                    code = state.code,
+                    codeError = state.codeError,
+                    enabled = !state.isLoading,
+                    onCodeChange = { viewModel.onEvent(AddVehicleEvent.CodeChanged(it)) },
+                    onDone = {
                         keyboardController?.hide()
-                        viewModel.onEvent(AddVehicleEvent.SaveClicked)
+                        viewModel.onEvent(AddVehicleEvent.JoinClicked)
                     }
-                ) {
-                    Text(stringResource(Res.string.add_vehicle_save))
-                }
+                )
+            } else {
+                // Crear y editar comparten formulario (spec 015): marca y modelo primero, y el nombre
+                // se rellena solo.
+                VehicleForm(
+                    state = state.form,
+                    catalog = state.catalog,
+                    onEvent = { viewModel.onEvent(AddVehicleEvent.Form(it)) },
+                    enabled = !state.isLoading,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
+            Spacer(Modifier.height(8.dp))
         }
     }
+}
+
+/** Lo que tienen las invitaciones (spec 007): ocho letras y números. */
+private const val CODE_LENGTH = 8
+
+/**
+ * «Tengo un código», como en el lienzo: qué es y de dónde sale, y el código en ocho casillas. Las
+ * minúsculas pasan a mayúsculas y lo que no sea letra o número no entra; el servidor tampoco distingue.
+ */
+@Composable
+private fun JoinContent(
+    code: String,
+    codeError: Boolean,
+    enabled: Boolean,
+    onCodeChange: (String) -> Unit,
+    onDone: () -> Unit
+) {
+    val c = AparKTheme.colors
+    Column(
+        Modifier.fillMaxWidth().padding(top = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(
+            Modifier.size(88.dp).clip(RoundedCornerShape(28.dp)).background(c.brandSoft),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Outlined.GroupAdd, contentDescription = null, tint = c.brand, modifier = Modifier.size(40.dp))
+        }
+        Text(
+            stringResource(Res.string.join_vehicle_title),
+            style = AparKTheme.type.titleL,
+            color = c.textPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() }
+        )
+        Text(
+            stringResource(Res.string.join_vehicle_body),
+            style = AparKTheme.type.bodyL,
+            color = c.textSecondary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(4.dp))
+        CodeCells(code, onCodeChange, isError = codeError, enabled = enabled, onDone = onDone)
+    }
+}
+
+/**
+ * Un campo de texto de verdad, escondido, debajo de las ocho casillas que lo dibujan: el teclado, pegar
+ * y el lector de pantalla funcionan como en cualquier campo. La casilla que toca escribir va en azul.
+ *
+ * **El nombre y la ayuda van dentro del campo**, como la etiqueta de Material: lo que se dibuja en su
+ * `decorationBox` es parte de él para el lector de pantalla. Un `contentDescription` puesto en el campo
+ * no llegaba a TalkBack, y la ayuda dibujada aparte era un texto suelto.
+ */
+@Composable
+private fun CodeCells(code: String, onCodeChange: (String) -> Unit, isError: Boolean, enabled: Boolean, onDone: () -> Unit) {
+    val c = AparKTheme.colors
+    val label = stringResource(Res.string.join_vehicle_code_label)
+    var focused by remember { mutableStateOf(false) }
+    BasicTextField(
+        value = code,
+        onValueChange = { onCodeChange(it.filter(Char::isLetterOrDigit).uppercase().take(CODE_LENGTH)) },
+        enabled = enabled,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Characters,
+            autoCorrectEnabled = false,
+            keyboardType = KeyboardType.Ascii,
+            imeAction = ImeAction.Done
+        ),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged { focused = it.isFocused },
+        decorationBox = { innerTextField ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                // Solo para el lector de pantalla: el título de encima ya dice qué es.
+                Text(label, modifier = Modifier.size(1.dp), color = Color.Transparent, maxLines = 1)
+                // El campo de verdad, invisible: recibe el texto y el cursor.
+                Box(Modifier.alpha(0f)) { innerTextField() }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                ) {
+                    repeat(CODE_LENGTH) { index ->
+                        // Un hueco en medio: el código se lee en dos bloques de cuatro.
+                        if (index == CODE_LENGTH / 2) Spacer(Modifier.width(6.dp))
+                        val active = focused && index == code.length.coerceAtMost(CODE_LENGTH - 1)
+                        val shape = RoundedCornerShape(AparkRadius.sm)
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .widthIn(max = 40.dp)
+                                .height(52.dp)
+                                .clip(shape)
+                                .background(c.bgSurface)
+                                .border(
+                                    width = if (active || isError) 2.dp else 1.5.dp,
+                                    color = when {
+                                        isError -> c.danger
+                                        active -> c.brand
+                                        else -> c.borderStrong
+                                    },
+                                    shape = shape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                code.getOrNull(index)?.toString() ?: "",
+                                style = AparKTheme.type.plate.copy(fontSize = 20.sp, lineHeight = 20.sp, fontWeight = FontWeight.ExtraBold),
+                                color = c.textPrimary
+                            )
+                        }
+                    }
+                }
+            }
+            Text(
+                stringResource(if (isError) Res.string.join_vehicle_code_error else Res.string.join_vehicle_code_hint),
+                style = AparKTheme.type.bodyS,
+                color = if (isError) c.danger else c.textTertiary,
+                textAlign = TextAlign.Center
+            )
+            }
+        }
+    )
 }

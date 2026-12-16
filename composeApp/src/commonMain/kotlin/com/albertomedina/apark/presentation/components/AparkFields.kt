@@ -1,10 +1,16 @@
 package com.albertomedina.apark.presentation.components
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.input.VisualTransformation
 import com.albertomedina.apark.ui.theme.AparKTheme
 import com.albertomedina.apark.ui.theme.AparkRadius
 
@@ -51,4 +57,41 @@ object AparkFieldDefaults {
             errorLabelColor = c.danger,
         )
     }
+}
+
+/**
+ * El campo de una pantalla completa, con el aspecto del lienzo. Lee su texto de quien lo usa, como el
+ * `OutlinedTextField` de siempre: en una hoja o un diálogo va [DraftTextField] (spec 029).
+ */
+@Composable
+fun AparkTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    supportingText: String? = null,
+    isError: Boolean = false,
+    enabled: Boolean = true,
+    singleLine: Boolean = true,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: (@Composable () -> Unit)? = null,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        label = label?.let { { Text(it) } },
+        supportingText = supportingText?.let { { Text(it) } },
+        isError = isError,
+        enabled = enabled,
+        singleLine = singleLine,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        visualTransformation = visualTransformation,
+        trailingIcon = trailingIcon,
+        shape = AparkFieldDefaults.shape,
+        colors = AparkFieldDefaults.colors(),
+    )
 }

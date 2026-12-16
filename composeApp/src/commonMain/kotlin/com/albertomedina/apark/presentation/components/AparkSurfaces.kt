@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
@@ -25,6 +26,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -35,6 +37,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.albertomedina.apark.ui.theme.AparKTheme
@@ -120,6 +124,9 @@ fun SegmentedControl(
 /**
  * Una fila de lista: el icono en su cuadrado gris, el título y su texto debajo, y lo que vaya al final
  * (un valor, una flecha, un interruptor). Con [divider], la línea de debajo que separa las de un grupo.
+ *
+ * [subtitle] puede ir en otro color —el rojo de lo vencido—, y [detail] es una tercera línea, más
+ * apagada, para lo que no cabe en la segunda: la nota, quién y cuándo.
  */
 @Composable
 fun AparkRow(
@@ -128,6 +135,10 @@ fun AparkRow(
     subtitle: String? = null,
     icon: ImageVector? = null,
     iconTint: Color = AparKTheme.colors.textPrimary,
+    iconBackground: Color = AparKTheme.colors.bgSubtle,
+    titleColor: Color = AparKTheme.colors.textPrimary,
+    subtitleColor: Color = AparKTheme.colors.textSecondary,
+    detail: String? = null,
     divider: Boolean = false,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -141,15 +152,24 @@ fun AparkRow(
         ) {
             if (icon != null) {
                 Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(AparkRadius.sm)).background(c.bgSubtle),
+                    Modifier.size(40.dp).clip(RoundedCornerShape(AparkRadius.sm)).background(iconBackground),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = AparKTheme.type.bodyStrong, color = c.textPrimary)
-                if (subtitle != null) Text(subtitle, style = AparKTheme.type.rowSub, color = c.textSecondary)
+                Text(title, style = AparKTheme.type.bodyStrong, color = titleColor)
+                if (subtitle != null) Text(subtitle, style = AparKTheme.type.rowSub, color = subtitleColor)
+                if (detail != null) {
+                    Text(
+                        detail,
+                        style = AparKTheme.type.caption,
+                        color = c.textSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             trailing?.invoke()
         }
@@ -239,4 +259,38 @@ fun AparkSheet(
         contentWindowInsets = contentWindowInsets,
         content = content
     )
+}
+
+/**
+ * La barra de una pantalla de paso (spec 031): el botón redondo de atrás o de cerrar a la izquierda, el
+ * título en medio, y si hace falta una acción a la derecha, como «Guardar».
+ */
+@Composable
+fun AparkTopBar(
+    title: String,
+    navigationIcon: ImageVector,
+    navigationDescription: String,
+    onNavigate: () -> Unit,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        RoundIconButton(navigationIcon, navigationDescription, onNavigate, Modifier.align(Alignment.CenterStart))
+        Text(
+            title,
+            style = AparKTheme.type.bodyStrong,
+            color = AparKTheme.colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 56.dp).semantics { heading() }
+        )
+        if (action != null) {
+            Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) { action() }
+        }
+    }
 }
