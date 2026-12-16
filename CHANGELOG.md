@@ -197,6 +197,9 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   `docs/specs/_template/` y este `CHANGELOG.md`.
 
 ### Changed
+- **El detalle de un vehículo es una pantalla completa, sin la barra de pestañas**, y se sale siempre
+  con atrás. Antes el mapa y *Vehículos* podían tener cada uno su detalle abierto, y cambiar de
+  pestaña saltaba de uno a otro.
 - **El mini mapa del detalle abre la app de mapas del teléfono**, con un marcador con el nombre del
   vehículo: Google Maps en Android (`geo:`), Apple Maps en iOS. Desde ahí, «Cómo llegar» da el camino
   andando. Antes, en iOS llevaba al mapa de AparK, y en Android el mapa *lite* se quedaba el toque y

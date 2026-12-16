@@ -50,9 +50,15 @@ data object Vehicles : Destiny
 @Serializable
 data object Account : Destiny
 
-/** El detalle **conserva** la barra: quitarla al entrar da sensación de haberse salido de la app. */
+/**
+ * El detalle, **sin barra**, y se sale siempre con atrás. Hasta la 2.0.0 la conservaba, y el mapa y
+ * *Vehículos* podían tener cada uno un detalle abierto: se saltaba de uno a otro con las pestañas sin
+ * ver nunca lo que la pestaña es. Sin barra no se puede dejar un detalle abierto detrás.
+ */
 @Serializable
-data class VehicleDetail(val vehicleId: String) : Destiny
+data class VehicleDetail(val vehicleId: String) : Destiny {
+    override val showsTabBar: Boolean get() = false
+}
 
 /** Tarea de pantalla completa, con principio y fin: sin barra. */
 @Serializable
