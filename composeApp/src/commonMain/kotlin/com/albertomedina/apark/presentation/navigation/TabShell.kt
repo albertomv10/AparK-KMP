@@ -98,7 +98,8 @@ fun TabShell(
         currentTab = tab
     }
 
-    // «Ver en el mapa» desde un detalle (spec 014): qué vehículo tiene que enseñar el mapa al llegar.
+    // Llevar al mapa un vehículo concreto: hoy, al abrir la app desde un aviso del aparcamiento regulado.
+    // (El mini mapa del detalle llevaba aquí hasta que pasó a abrir la app de mapas del teléfono.)
     // El mapa vuelve a su raíz, porque es ahí donde está el carrusel; desde otra pestaña, además,
     // se cambia a la suya, y la otra conserva su pila como siempre.
     var mapFocusVehicleId by remember { mutableStateOf<String?>(null) }
@@ -221,7 +222,6 @@ fun TabShell(
                         VehicleDetailScreen(
                             vehicleId = key.vehicleId,
                             onBack = { pop() },
-                            onShowOnMap = { showOnMap(it) },
                             onEdit = { push(EditVehicle(it)) },
                             onEditDefaultPlace = { push(DefaultPlaceEditor(it)) }
                         )

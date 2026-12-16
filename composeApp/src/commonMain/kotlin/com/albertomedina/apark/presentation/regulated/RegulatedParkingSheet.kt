@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import apark.composeapp.generated.resources.Res
@@ -351,14 +353,18 @@ fun regulatedLongText(status: RegulatedStatus): String {
 /**
  * Lo de la tarjeta del mapa (spec 030, con el chip del lienzo desde la 031): sin hora, un chip con
  * borde, «Hora de fin»; con ella, «Hasta las 9:00», y en rojo si ya terminó.
+ *
+ * [compact], cuando no cabe (letra grande): el reloj con la hora sola, «9:00», en el mismo color; sin
+ * hora, el reloj solo. El lector de pantalla dice siempre la frase entera.
  */
 @Composable
-fun RegulatedChip(regulatedUntil: Long?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun RegulatedChip(regulatedUntil: Long?, onClick: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val now by rememberNow()
     val status = regulatedStatus(regulatedUntil, now, TimeZone.currentSystemDefault())
+    val full = status?.let { regulatedLongText(it) } ?: stringResource(Res.string.regulated_end_time)
     AparkChip(
-        text = status?.let { regulatedLongText(it) } ?: stringResource(Res.string.regulated_end_time),
-        modifier = modifier,
+        text = if (compact) status?.let { clockText(it.time) } ?: "" else full,
+        modifier = modifier.semantics { contentDescription = full },
         tone = when (status) {
             null -> ChipTone.Outline
             is RegulatedStatus.Ended -> ChipTone.Danger

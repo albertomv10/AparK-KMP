@@ -323,7 +323,9 @@ Al terminar esta fase, todo lo que es de Material ya tiene el aspecto nuevo.
 - **Los mosaicos del resumen**: la hora de fin del regulado, que al tocarla abre su hoja; las
   incidencias abiertas, en ámbar si hay; y el próximo vencimiento, en rojo si venció.
 - **«Pendiente», en *Vehículos***, se agrupa con `groupPending`, en `domain/model/PendingIncidents.kt`,
-  junto a `pendingOf`.
+  junto a `pendingOf`. *Después de la 2.0.0 se deshizo*: con los testers se echó de menos la lista de
+  antes, con lo que urge primero sea del vehículo que sea. Volvió a ser una lista, ya con `AparkRow`, y
+  `groupPending` desapareció.
 - **La lista de vehículos** va en un grupo; al ordenar, cada vehículo vuelve a ser un elemento suelto
   de la lista, que es lo que necesita la librería para arrastrarlos.
 - **`reminderColor` y `SectionTitle` usan los tokens**: el ámbar como texto sobre blanco no se leía, y

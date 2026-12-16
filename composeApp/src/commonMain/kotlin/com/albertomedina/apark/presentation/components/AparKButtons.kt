@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -24,6 +28,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.albertomedina.apark.ui.theme.AparKTheme
@@ -61,8 +66,26 @@ fun AparkButton(
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, maxLines = 1)
+        ButtonLabel(text)
     }
+}
+
+/**
+ * El texto de un botón, en una línea que encoge hasta caber: con la letra grande, «Aparcar aquí» se
+ * quedaba en «Aparcar», sin aviso de que faltaba algo. Fuera de un botón, el estilo y el color que haya.
+ */
+@Composable
+fun ButtonLabel(text: String, modifier: Modifier = Modifier) {
+    val style = LocalTextStyle.current
+    BasicText(
+        text,
+        modifier,
+        style = style.copy(color = LocalContentColor.current),
+        maxLines = 1,
+        // Si ni con la más pequeña cabe, los puntos suspensivos dicen que falta algo.
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize)
+    )
 }
 
 /** El mismo botón con contenido propio: para los botones sociales, que llevan su logo. */
@@ -166,7 +189,7 @@ fun AparkLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
             Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
         }
-        Text(text, style = AparKTheme.type.label, maxLines = 1)
+        CompositionLocalProvider(LocalTextStyle provides AparKTheme.type.label) { ButtonLabel(text) }
     }
 }
 

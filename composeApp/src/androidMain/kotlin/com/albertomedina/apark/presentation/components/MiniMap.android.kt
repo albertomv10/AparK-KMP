@@ -33,8 +33,8 @@ actual fun MiniMap(location: GeoPoint, modifier: Modifier) {
             properties = remember(dark) {
                 MapProperties(mapStyleOptions = MapStyleOptions(mapStyleJson(dark)), isBuildingEnabled = false)
             },
-            // En lite mode, tocar el mapa abre la app de Google Maps: sin la barra, y lo de encima recoge
-            // el toque para llevar al mapa de AparK.
+            // En lite mode, tocar el mapa abre Google Maps a su manera, sin marcador: el detalle pone una
+            // capa encima que recoge el toque y abre la app de mapas con el marcador del vehículo.
             uiSettings = MapUiSettings(
                 mapToolbarEnabled = false,
                 zoomControlsEnabled = false,

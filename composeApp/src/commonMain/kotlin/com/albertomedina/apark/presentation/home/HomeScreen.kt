@@ -7,6 +7,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import com.albertomedina.apark.presentation.components.ButtonLabel
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.HorizontalPager
@@ -349,12 +355,29 @@ fun HomeScreen(
 }
 
 /**
- * El alto mínimo de las tarjetas del carrusel (spec 016, rehecho en la 031), para que todas midan lo
- * mismo y el carrusel no cambie de alto al deslizar: 20 de margen, el nombre (28) y la frase de quién
- * aparcó (20) con 4 entre medias, 14, la fila de chips (32, aunque esté vacía), 14, los botones (52) y
- * 20. No es una altura fija: con la letra grande, las tarjetas crecen todas a la vez.
+ * El alto de las tarjetas del carrusel (spec 016, rehecho en la 031), el mismo para todas, para que el
+ * carrusel no cambie de alto al deslizar: 20 de margen, el nombre (28) y la frase de quién aparcó (20)
+ * con 4 entre medias, 14, la fila de chips (32, aunque esté vacía), 14, los botones (52) y 20. Con la
+ * letra normal, 204.
+ *
+ * Con la letra grande crecen lo que crecen las líneas de texto, y nada más: cada fila sigue siendo una
+ * línea, y lo que no cabe se acorta (los chips, ver [AdaptiveChips]). Así todas las tarjetas miden lo
+ * mismo por construcción; cuando el nombre o la frase pasaban a dos líneas, unas medían más que otras
+ * y el carrusel daba un salto al deslizar.
  */
-private val CardMinHeight = 204.dp
+@Composable
+private fun cardHeight(): Dp {
+    val type = AparKTheme.type
+    return with(LocalDensity.current) {
+        20.dp + maxOf(28.dp, type.titleM.lineHeight.toDp()) + 4.dp + maxOf(20.dp, type.bodyS.lineHeight.toDp()) +
+            14.dp + chipRowHeight() + 14.dp + maxOf(52.dp, type.button.lineHeight.toDp()) + 20.dp
+    }
+}
+
+/** La fila de chips mide un chip, haya chips o no: 32, o lo que mida su línea de texto si es más. */
+@Composable
+private fun chipRowHeight(): Dp =
+    with(LocalDensity.current) { maxOf(32.dp, AparKTheme.type.chip.lineHeight.toDp()) }
 
 private val CardShape = RoundedCornerShape(AparkRadius.media)
 
@@ -369,7 +392,7 @@ private fun CarouselCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().heightIn(min = CardMinHeight),
+        modifier = Modifier.fillMaxWidth().heightIn(min = cardHeight()),
         shape = CardShape,
         color = AparKTheme.colors.bgSurface,
         contentColor = AparKTheme.colors.textPrimary,
@@ -377,7 +400,7 @@ private fun CarouselCard(
     ) {
         Column(
             modifier = Modifier
-                .heightIn(min = CardMinHeight)
+                .heightIn(min = cardHeight())
                 // La etiqueta es lo que anuncia el lector de pantalla al llegar a la tarjeta.
                 .clickable(onClickLabel = onClickLabel, onClick = onClick)
                 .padding(20.dp),
@@ -480,21 +503,25 @@ private fun VehicleContent(
     }
 
     // Lo que hay que saber de él: hasta cuándo puede estar ahí y lo que tiene pendiente. La fila mide
-    // lo mismo con chips y sin ellos, para que todas las tarjetas midan igual.
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if ((vehicle.lastLocation?.timestamp ?: 0L) != 0L) {
-            RegulatedChip(vehicle.lastLocation?.regulatedUntil, onClick = onRegulated)
+    // lo mismo con chips y sin ellos, para que todas las tarjetas midan igual, y nunca baja de línea:
+    // si no cabe, los chips se acortan.
+    val parked = (vehicle.lastLocation?.timestamp ?: 0L) != 0L
+    val pendingDescription = pluralStringResource(Res.plurals.home_pending, pendingCount, pendingCount)
+    AdaptiveChips(Modifier.fillMaxWidth().height(chipRowHeight())) { level ->
+        if (parked) {
+            RegulatedChip(vehicle.lastLocation?.regulatedUntil, onClick = onRegulated, compact = level >= 2)
         }
         if (pendingCount > 0) {
             AparkChip(
-                text = pluralStringResource(Res.plurals.home_pending, pendingCount, pendingCount),
+                text = when {
+                    level == 0 -> pendingDescription
+                    level == 1 || level == 2 -> pendingCount.toString()
+                    else -> ""
+                },
                 tone = ChipTone.Warn,
                 icon = Icons.Outlined.ErrorOutline,
-                onClick = onOpenDetail
+                onClick = onOpenDetail,
+                modifier = Modifier.semantics { contentDescription = pendingDescription }
             )
         }
     }
@@ -518,24 +545,17 @@ private fun VehicleContent(
             } else {
                 Icon(Icons.Outlined.MyLocation, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(hereLabel, maxLines = 1)
+                ButtonLabel(hereLabel)
             }
         }
-        if (place != null && place.name.isNotBlank()) {
-            val placeDescription = stringResource(Res.string.home_park_at_place_description, place.name)
-            AparkButton(
-                text = place.name,
-                onClick = onParkAtPlace,
-                modifier = Modifier
-                    .widthIn(max = 160.dp)
-                    .semantics { contentDescription = placeDescription },
-                variant = AparkButtonVariant.Tonal,
-                icon = Icons.Outlined.Home,
-                enabled = !isLoading
-            )
-        } else if (place != null) {
-            // Guardada sin nombre (spec 031): la casa sola, como cuando aún no la hay, pero aparca.
-            val placeDescription = stringResource(Res.string.home_park_at_place_unnamed)
+        if (place != null) {
+            // La casa sola, tenga nombre o no (spec 031, y sin nombre desde la revisión de letra grande):
+            // con el nombre, «Aparcar aquí» no cabía a su lado. El nombre lo dice el lector de pantalla.
+            val placeDescription = if (place.name.isNotBlank()) {
+                stringResource(Res.string.home_park_at_place_description, place.name)
+            } else {
+                stringResource(Res.string.home_park_at_place_unnamed)
+            }
             AparkButton(
                 onClick = onParkAtPlace,
                 modifier = Modifier.semantics { contentDescription = placeDescription },
@@ -559,6 +579,38 @@ private fun VehicleContent(
         }
     }
 }
+
+/**
+ * Los chips de la tarjeta en una sola fila, acortándose hasta caber: [content] recibe el nivel, de 0
+ * (todo el texto) a [ChipLevels] - 1 (lo más corto), y se usa el primero que cabe en el ancho. Con la
+ * letra grande, «Hasta las 10:00» y «1 pendiente» no caben juntos: primero «1», luego el reloj con
+ * «10:00», y al final el aviso solo con su icono.
+ */
+@Composable
+private fun AdaptiveChips(modifier: Modifier, content: @Composable (level: Int) -> Unit) {
+    SubcomposeLayout(modifier) { constraints ->
+        val gap = 8.dp.roundToPx()
+        var chosen = emptyList<Placeable>()
+        for (level in 0 until ChipLevels) {
+            val placeables = subcompose(level) { content(level) }
+                .map { it.measure(Constraints(maxHeight = constraints.maxHeight)) }
+            chosen = placeables
+            val width = placeables.sumOf { it.width } + gap * (placeables.size - 1).coerceAtLeast(0)
+            if (width <= constraints.maxWidth) break
+        }
+        val height = constraints.maxHeight.takeIf { it != Constraints.Infinity } ?: (chosen.maxOfOrNull { it.height } ?: 0)
+        layout(constraints.maxWidth, height) {
+            var x = 0
+            chosen.forEach {
+                it.place(x, (height - it.height) / 2)
+                x += it.width + gap
+            }
+        }
+    }
+}
+
+/** Cuántas formas de los chips hay, de la más larga a la más corta: ver [AdaptiveChips]. */
+private const val ChipLevels = 4
 
 /**
  * «Aparcado aquí» (spec 031): la confirmación de aparcar, en la propia tarjeta. Se anuncia sola al
@@ -619,7 +671,7 @@ fun AddVehicleCard(onClick: () -> Unit) {
     val colors = AparKTheme.colors
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = CardMinHeight),
+        modifier = Modifier.fillMaxWidth().heightIn(min = cardHeight()),
         shape = CardShape,
         color = colors.bgSurface,
         contentColor = colors.textPrimary,
@@ -627,7 +679,7 @@ fun AddVehicleCard(onClick: () -> Unit) {
         shadowElevation = AparKTheme.elevation.card
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().heightIn(min = CardMinHeight).padding(20.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = cardHeight()).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {

@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.albertomedina.apark.presentation.auth.login
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -129,7 +132,8 @@ fun LoginScreen(
             } else {
                 AparkButton(text = stringResource(Res.string.login_button), onClick = login, fullWidth = true)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Si no caben en una línea, el enlace baja a la siguiente: con la letra grande se quedaba en «Inicia».
+            FlowRow(horizontalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.login_no_account), style = AparKTheme.type.bodyS, color = AparKTheme.colors.textSecondary)
                 AparkLink(stringResource(Res.string.login_create_one), onClick = { viewModel.onEvent(LoginEvent.RegisterClicked) })
             }

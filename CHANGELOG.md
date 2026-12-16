@@ -18,7 +18,8 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
     su color, el mismo en todos los móviles; dibujado una vez para las dos plataformas.
   - La tarjeta del mapa: «N pendientes» y la hora del regulado en chips, y «Aparcado aquí» con
     «Deshacer» en la propia tarjeta en lugar de un aviso.
-  - *Vehículos*: «Pendiente» agrupado por vehículo y las filas con el avatar de quien aparcó.
+  - *Vehículos*: las filas con el avatar de quien aparcó; «Pendiente» sigue siendo una sola lista,
+    con lo que urge primero y el vehículo de cada cosa.
   - El detalle: un resumen —mini mapa, matrícula, quién aparcó, tres mosaicos— y cuatro secciones:
     Estado, Historial, Datos y Miembros. Invitar, también junto a editar.
   - Hojas, diálogos, formularios y *Cuenta* con los componentes del lienzo; invitar es una hoja con el
@@ -196,6 +197,13 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   `docs/specs/_template/` y este `CHANGELOG.md`.
 
 ### Changed
+- **El mini mapa del detalle abre la app de mapas del teléfono**, con un marcador con el nombre del
+  vehículo: Google Maps en Android (`geo:`), Apple Maps en iOS. Desde ahí, «Cómo llegar» da el camino
+  andando. Antes, en iOS llevaba al mapa de AparK, y en Android el mapa *lite* se quedaba el toque y
+  abría Google Maps sin marcador. El chip pasa a «Abrir en Mapas». En iOS, si están instaladas
+  Google Maps o Waze, pregunta con cuál abrirlo, como Android.
+- **El botón de la ubicación predeterminada en la tarjeta del mapa es siempre la casa sola**, sin el
+  nombre: con él, «Aparcar aquí» no cabía al lado con la letra grande. El lector de pantalla lo dice.
 - **La versión pasa a 2.0.0 (8)**, por el rediseño (spec 031).
 - **Las reglas de Firestore admiten una ubicación predeterminada sin nombre** (`name == ''`; solo
   espacios, no). Desplegadas en `apark-dev`; en producción, con la 2.0.0.
@@ -282,6 +290,19 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   y con él se va la vía de respaldo que todavía lo leía en la función de limpieza de vehículos.
 
 ### Fixed
+- **Con la letra del sistema grande, nada se parte ni se corta** (revisado a 200 % en Android). Desde
+  1,3 (`isLargeFont()`): los mosaicos del detalle se apilan, lo que va a la derecha de una fila
+  («Hecho», «Resolver») baja debajo del texto si ocupa más de un cuarto, los datos llevan la etiqueta
+  encima, y «Pendiente» y las filas de *Vehículos* dejan sitio a sus textos. A
+  cualquier tamaño: el selector de secciones y el título de una barra encogen hasta caber (no por
+  debajo del tamaño normal), el texto de los botones encoge en una línea, la acción de un título de
+  sección baja de línea si no cabe, la matrícula crece con su «E», y la entrada y la bienvenida dan
+  al texto lo que necesita (antes «Ya tengo cuenta» quedaba cortado).
+- **Las tarjetas del mapa miden todas lo mismo, también con la letra grande**: crecen lo que crecen
+  sus líneas de texto, y cada fila sigue siendo una línea. Al deslizar entre una tarjeta baja y una
+  alta, el carrusel y el logo de Google daban un salto. Lo que no cabe se acorta: «1 pendiente» pasa a
+  «1» y luego al icono solo, y «Hasta las 10:00» al reloj con «10:00»; el lector de pantalla dice
+  siempre la frase entera.
 - **En Android, los iconos de la barra de estado siguen el tema de la app**, no el del sistema: con el
   móvil en oscuro y la app en claro salían blancos sobre blanco (spec 031).
 - **«Deshacer» tras aparcar ya no deja los botones apagados** si la escritura no termina, sin conexión

@@ -27,7 +27,7 @@ actual fun MiniMap(location: GeoPoint, modifier: Modifier) {
                 iosMiniMapFactory?.invoke(location.latitude, location.longitude, mapStyleJson(dark), dark) ?: UIView()
             },
             modifier = modifier,
-            // Sin interacción: el toque lo recoge lo que hay encima, que lleva al mapa de AparK.
+            // Sin interacción: el toque lo recoge la capa que el detalle pone encima, que abre Apple Maps.
             properties = UIKitInteropProperties(interactionMode = null)
         )
     }

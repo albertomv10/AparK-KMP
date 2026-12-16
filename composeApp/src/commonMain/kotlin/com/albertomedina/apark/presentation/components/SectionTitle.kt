@@ -2,6 +2,9 @@ package com.albertomedina.apark.presentation.components
 
 import androidx.compose.ui.text.font.FontWeight
 import com.albertomedina.apark.ui.theme.AparKTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +30,7 @@ import androidx.compose.ui.unit.dp
  *   (spec 020). Con ella, la fila mide lo que un botón, tenga botón en ese momento o no, para que el
  *   título no salte al aparecer o desaparecer.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SectionTitle(text: String, start: Dp = 24.dp, action: (@Composable RowScope.() -> Unit)? = null) {
     if (action == null) {
@@ -40,19 +44,21 @@ fun SectionTitle(text: String, start: Dp = 24.dp, action: (@Composable RowScope.
         )
         return
     }
-    Row(
+    // En una fila que se parte: si título y acción no caben juntos —«Incidencias» y «Reportar
+    // incidencia» con la letra grande—, la acción baja a la línea de debajo en vez de partir el título.
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = start, end = 8.dp, top = 8.dp)
             .heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
             text = text,
             style = AparKTheme.type.label.copy(fontWeight = FontWeight.Bold),
             color = AparKTheme.colors.textSecondary,
-            modifier = Modifier.weight(1f).semantics { heading() }
+            modifier = Modifier.align(Alignment.CenterVertically).semantics { heading() }
         )
-        action()
+        Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) { action() }
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,12 +93,15 @@ fun AparkChip(
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
-        Text(
-            text,
-            style = if (large) AparKTheme.type.chip.copy(fontSize = 15.sp) else AparKTheme.type.chip,
-            color = fg,
-            maxLines = 1
-        )
+        // Sin texto, el icono solo: un chip acortado porque no cabía (la tarjeta del mapa).
+        if (text.isNotEmpty()) {
+            Text(
+                text,
+                style = if (large) AparKTheme.type.chip.copy(fontSize = 15.sp) else AparKTheme.type.chip,
+                color = fg,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -189,15 +194,18 @@ fun PersonAvatar(
 @Composable
 fun Plate(number: String, modifier: Modifier = Modifier, countryCode: String = "E") {
     val shape = RoundedCornerShape(5.dp)
+    // Al menos 32 de alto, y más si la letra del sistema es grande: con 32 fijos, la «E» de la banda se
+    // cortaba por abajo y parecía una «F».
     Row(
         modifier
-            .height(32.dp)
+            .heightIn(min = 32.dp)
+            .height(IntrinsicSize.Min)
             .clip(shape)
             .background(AparkFixedColors.plateBackground)
             .border(1.5.dp, AparkFixedColors.plateBorder, shape)
     ) {
         Column(
-            Modifier.width(18.dp).fillMaxHeight().background(AparkFixedColors.plateEuBand).padding(bottom = 5.dp),
+            Modifier.widthIn(min = 18.dp).fillMaxHeight().background(AparkFixedColors.plateEuBand).padding(horizontal = 2.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.Bottom)
         ) {
