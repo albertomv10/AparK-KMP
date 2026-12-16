@@ -5,15 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -26,6 +20,8 @@ import apark.composeapp.generated.resources.account_name_label
 import apark.composeapp.generated.resources.cancel
 import apark.composeapp.generated.resources.save
 import com.albertomedina.apark.domain.usecase.USER_NAME_MAX_LENGTH
+import com.albertomedina.apark.presentation.components.AparkDialog
+import com.albertomedina.apark.ui.theme.AparKTheme
 import com.albertomedina.apark.utils.getErrorMessage
 import org.jetbrains.compose.resources.stringResource
 
@@ -45,14 +41,19 @@ fun EditNameDialog(
 ) {
     val canSave = !state.isSaving && state.draft.isNotBlank() && state.draft.trim() != currentName
 
-    AlertDialog(
+    AparkDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.account_name_dialog_title)) },
+        title = stringResource(Res.string.account_name_dialog_title),
+        confirmLabel = stringResource(Res.string.save),
+        onConfirm = onSave,
+        dismissLabel = stringResource(Res.string.cancel),
+        confirmEnabled = canSave,
+        working = state.isSaving,
         text = {
             Column {
                 Text(
                     text = stringResource(Res.string.account_name_dialog_hint),
-                    style = MaterialTheme.typography.bodyMedium
+                    style = AparKTheme.type.body
                 )
                 Spacer(Modifier.height(16.dp))
                 DraftTextField(
@@ -74,16 +75,6 @@ fun EditNameDialog(
                     keyboardActions = KeyboardActions(onDone = { if (canSave) onSave() })
                 )
             }
-        },
-        confirmButton = {
-            if (state.isSaving) {
-                CircularProgressIndicator(Modifier.size(24.dp))
-            } else {
-                TextButton(onClick = onSave, enabled = canSave) { Text(stringResource(Res.string.save)) }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
         }
     )
 }

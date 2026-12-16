@@ -1,45 +1,29 @@
 package com.albertomedina.apark.presentation.regulated
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -50,9 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import apark.composeapp.generated.resources.Res
@@ -62,6 +45,7 @@ import apark.composeapp.generated.resources.regulated_allow
 import apark.composeapp.generated.resources.regulated_as_alarm
 import apark.composeapp.generated.resources.regulated_as_alarm_hint
 import apark.composeapp.generated.resources.regulated_choose_end
+import apark.composeapp.generated.resources.regulated_end_time
 import apark.composeapp.generated.resources.regulated_ended_today
 import apark.composeapp.generated.resources.regulated_ended_yesterday
 import apark.composeapp.generated.resources.regulated_ends
@@ -91,6 +75,17 @@ import com.albertomedina.apark.domain.model.regulatedStatus
 import com.albertomedina.apark.domain.model.reminderOptions
 import com.albertomedina.apark.domain.reminders.openExactAlarmSettings
 import com.albertomedina.apark.domain.reminders.openFullScreenSettings
+import com.albertomedina.apark.presentation.components.AparkButton
+import com.albertomedina.apark.presentation.components.AparkButtonVariant
+import com.albertomedina.apark.presentation.components.AparkChip
+import com.albertomedina.apark.presentation.components.AparkChoiceChip
+import com.albertomedina.apark.presentation.components.AparkFormSheet
+import com.albertomedina.apark.presentation.components.AparkLink
+import com.albertomedina.apark.presentation.components.AparkSwitch
+import com.albertomedina.apark.presentation.components.ChipTone
+import com.albertomedina.apark.presentation.components.FieldLabel
+import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.ui.theme.AparkRadius
 import com.albertomedina.apark.presentation.components.rememberNotificationPermission
 import com.albertomedina.apark.utils.OpenAppSettingsHandler
 import com.albertomedina.apark.utils.nowFlow
@@ -141,141 +136,152 @@ fun RegulatedParkingSheet(
     }
     var pickingTime by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
+    AparkFormSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        title = stringResource(Res.string.regulated_title),
+        subtitle = vehicle.name
     ) {
-        Column(
+        val c = AparKTheme.colors
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RegulatedParking.shortcuts.forEach { duration ->
+                AparkChoiceChip(
+                    text = shortcutLabel(duration),
+                    selected = false,
+                    onClick = { viewModel.onEvent(RegulatedEvent.ShortcutChosen(duration)) },
+                    large = true
+                )
+            }
+        }
+
+        // La hora a la que termina, en grande, con «Elegir hora» para el reloj.
+        val until = state.until
+        Row(
             Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(AparkRadius.card))
+                .background(c.bgSubtle)
+                .clickable(role = Role.Button) { pickingTime = true }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column {
-                Text(stringResource(Res.string.regulated_title), style = MaterialTheme.typography.titleLarge)
+            Icon(Icons.Outlined.Timer, contentDescription = null, tint = c.textPrimary, modifier = Modifier.size(28.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(Res.string.regulated_ends), style = AparKTheme.type.label, color = c.textSecondary)
                 Text(
-                    vehicle.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    until?.let { endText(it, now, timeZone) }?.replaceFirstChar { it.uppercase() }
+                        ?: stringResource(Res.string.regulated_choose_end),
+                    style = AparKTheme.type.titleM,
+                    color = c.textPrimary
                 )
             }
+            Text(stringResource(Res.string.regulated_pick_time), style = AparKTheme.type.label, color = c.brand)
+        }
 
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RegulatedParking.shortcuts.forEach { duration ->
-                    AssistChip(
-                        onClick = { viewModel.onEvent(RegulatedEvent.ShortcutChosen(duration)) },
-                        label = { Text(shortcutLabel(duration)) }
-                    )
-                }
-            }
-
-            val until = state.until
-            OutlinedCard(onClick = { pickingTime = true }, modifier = Modifier.fillMaxWidth()) {
-                ListItem(
-                    leadingContent = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
-                    overlineContent = { Text(stringResource(Res.string.regulated_ends)) },
-                    headlineContent = {
-                        Text(
-                            until?.let { endText(it, now, timeZone) }
-                                ?: stringResource(Res.string.regulated_choose_end)
-                        )
-                    },
-                    trailingContent = { Text(stringResource(Res.string.regulated_pick_time), color = MaterialTheme.colorScheme.primary) }
-                )
-            }
-
-            if (until != null && until > now) {
-                val options = reminderOptions(until, now)
-                if (options.isEmpty()) {
-                    Text(stringResource(Res.string.regulated_too_late), style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    Text(stringResource(Res.string.regulated_remind), style = MaterialTheme.typography.titleSmall)
-                    val chosen = state.effectiveMinutes(now)
+        if (until != null && until > now) {
+            val options = reminderOptions(until, now)
+            if (options.isEmpty()) {
+                Text(stringResource(Res.string.regulated_too_late), style = AparKTheme.type.bodyS, color = c.textSecondary)
+            } else {
+                val chosen = state.effectiveMinutes(now)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FieldLabel(stringResource(Res.string.regulated_remind))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RegulatedParking.reminderMinutes.forEach { minutes ->
-                            FilterChip(
+                            AparkChoiceChip(
+                                text = stringResource(Res.string.regulated_minutes_before, minutes),
                                 selected = chosen == minutes,
                                 enabled = minutes in options,
-                                onClick = { viewModel.onEvent(RegulatedEvent.MinutesChosen(minutes)) },
-                                label = { Text(stringResource(Res.string.regulated_minutes_before, minutes)) }
+                                onClick = { viewModel.onEvent(RegulatedEvent.MinutesChosen(minutes)) }
                             )
                         }
                     }
                 }
             }
+        }
 
-            if (viewModel.alarmSupported()) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = state.asAlarm && exact,
-                            enabled = exact,
-                            role = Role.Checkbox,
-                            onValueChange = { viewModel.onEvent(RegulatedEvent.AlarmToggled(it)) }
-                        ),
-                    verticalAlignment = Alignment.CenterVertically
+        if (viewModel.alarmSupported()) {
+            val on = state.asAlarm && exact
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = on,
+                        enabled = exact,
+                        role = Role.Switch,
+                        onValueChange = { viewModel.onEvent(RegulatedEvent.AlarmToggled(it)) }
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(AparkRadius.sm)).background(c.bgSubtle),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Checkbox(checked = state.asAlarm && exact, onCheckedChange = null, enabled = exact)
-                    Spacer(Modifier.width(8.dp))
-                    Column {
-                        Text(stringResource(Res.string.regulated_as_alarm), style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            stringResource(if (exact) Res.string.regulated_as_alarm_hint else Res.string.regulated_alarm_needs_exact),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    Icon(Icons.Outlined.Alarm, contentDescription = null, tint = c.textPrimary, modifier = Modifier.size(20.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(Res.string.regulated_as_alarm), style = AparKTheme.type.bodyStrong, color = c.textPrimary)
+                    Text(
+                        stringResource(if (exact) Res.string.regulated_as_alarm_hint else Res.string.regulated_alarm_needs_exact),
+                        style = AparKTheme.type.bodyS,
+                        color = c.textSecondary
+                    )
+                }
+                AparkSwitch(checked = on, onCheckedChange = null, enabled = exact)
+            }
+        }
+
+        if (!permission.granted) {
+            Note(
+                text = stringResource(Res.string.regulated_notifications_off),
+                action = stringResource(if (askedPermission) Res.string.regulated_open_settings else Res.string.regulated_allow),
+                onAction = {
+                    if (askedPermission) settingsTrigger++ else {
+                        askedPermission = true
+                        permission.request()
                     }
                 }
-            }
+            )
+        }
+        if (viewModel.alarmSupported() && state.asAlarm && exact && !fullScreen) {
+            Note(
+                text = stringResource(Res.string.regulated_full_screen),
+                action = stringResource(Res.string.regulated_allow),
+                onAction = ::openFullScreenSettings
+            )
+        }
+        if (!exact) {
+            Note(
+                text = stringResource(Res.string.regulated_inexact),
+                action = stringResource(Res.string.regulated_allow),
+                onAction = ::openExactAlarmSettings
+            )
+        }
 
-            if (!permission.granted) {
-                Note(
-                    text = stringResource(Res.string.regulated_notifications_off),
-                    action = stringResource(if (askedPermission) Res.string.regulated_open_settings else Res.string.regulated_allow),
-                    onAction = {
-                        if (askedPermission) settingsTrigger++ else {
-                            askedPermission = true
-                            permission.request()
-                        }
-                    }
-                )
-            }
-            if (viewModel.alarmSupported() && state.asAlarm && exact && !fullScreen) {
-                Note(
-                    text = stringResource(Res.string.regulated_full_screen),
-                    action = stringResource(Res.string.regulated_allow),
-                    onAction = ::openFullScreenSettings
-                )
-            }
-            if (!exact) {
-                Note(
-                    text = stringResource(Res.string.regulated_inexact),
-                    action = stringResource(Res.string.regulated_allow),
-                    onAction = ::openExactAlarmSettings
-                )
-            }
-
-            Button(
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            AparkButton(
+                text = stringResource(Res.string.save),
                 onClick = {
                     // La primera vez, se pide el permiso al guardar; la hora se guarda igual.
                     if (!permission.granted && !askedPermission) permission.request()
                     viewModel.onEvent(RegulatedEvent.Saved)
                     onDismiss()
                 },
+                variant = AparkButtonVariant.Brand,
                 enabled = until != null && until > now,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(stringResource(Res.string.save)) }
-
+                fullWidth = true
+            )
             if (state.existingUntil != null) {
-                TextButton(
+                AparkButton(
+                    text = stringResource(Res.string.regulated_remove),
                     onClick = {
                         viewModel.onEvent(RegulatedEvent.Removed)
                         onDismiss()
                     },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(Res.string.regulated_remove), color = MaterialTheme.colorScheme.error) }
+                    variant = AparkButtonVariant.GhostDanger,
+                    fullWidth = true
+                )
             }
         }
     }
@@ -299,17 +305,19 @@ fun RegulatedParkingSheet(
     }
 }
 
+/** Un permiso que falta, en el ámbar del aviso, con lo que hay que hacer. */
 @Composable
 private fun Note(text: String, action: String, onAction: () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth()
+    val c = AparKTheme.colors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(AparkRadius.card))
+            .background(c.warnBg)
+            .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)
     ) {
-        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
-            Text(text, style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = onAction, modifier = Modifier.align(Alignment.End)) { Text(action) }
-        }
+        Text(text, style = AparKTheme.type.bodyS, color = c.warnText)
+        AparkLink(action, onClick = onAction, modifier = Modifier.align(Alignment.End))
     }
 }
 
@@ -341,70 +349,22 @@ fun regulatedLongText(status: RegulatedStatus): String {
 }
 
 /**
- * Lo de la tarjeta del mapa (spec 030): sin hora, un botón con un temporizador; con ella, una píldora
- * con la hora, en rojo si ya terminó. Solo la hora, para ocupar poco: «mañana» y la frase entera los
- * anuncia el lector de pantalla, y están en el detalle. Mide 24 dp, lo que los iconos de incidencias
- * de su misma fila, así que la tarjeta no crece; por eso no reserva los 48 dp de objetivo táctil.
+ * Lo de la tarjeta del mapa (spec 030, con el chip del lienzo desde la 031): sin hora, un chip con
+ * borde, «Hora de fin»; con ella, «Hasta las 9:00», y en rojo si ya terminó.
  */
 @Composable
 fun RegulatedChip(regulatedUntil: Long?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val now by rememberNow()
     val status = regulatedStatus(regulatedUntil, now, TimeZone.currentSystemDefault())
-    val ended = status is RegulatedStatus.Ended
-    val description = status?.let { regulatedLongText(it) } ?: stringResource(Res.string.regulated_set_end)
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        Surface(
-            onClick = onClick,
-            shape = CircleShape,
-            color = when {
-                ended -> MaterialTheme.colorScheme.errorContainer
-                status != null -> MaterialTheme.colorScheme.secondaryContainer
-                else -> Color.Transparent
-            },
-            contentColor = when {
-                ended -> MaterialTheme.colorScheme.onErrorContainer
-                status != null -> MaterialTheme.colorScheme.onSecondaryContainer
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            modifier = modifier.height(24.dp)
-        ) {
-            Row(
-                Modifier.padding(horizontal = if (status == null) 0.dp else 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    Icons.Outlined.Timer,
-                    contentDescription = description,
-                    modifier = Modifier.size(if (status == null) 22.dp else 16.dp)
-                )
-                if (status != null) {
-                    Spacer(Modifier.width(4.dp))
-                    Text(clockText(status.time), style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                }
-            }
-        }
-    }
-}
-
-/** La fila de «Dónde está» en el detalle (spec 030), al estilo de la de la ubicación predeterminada. */
-@Composable
-fun RegulatedRow(regulatedUntil: Long?, onClick: () -> Unit) {
-    val now by rememberNow()
-    val status = regulatedStatus(regulatedUntil, now, TimeZone.currentSystemDefault())
-    ListItem(
-        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp),
-        leadingContent = { Icon(Icons.Outlined.Timer, contentDescription = null) },
-        headlineContent = { Text(stringResource(Res.string.regulated_title)) },
-        supportingContent = {
-            Text(
-                status?.let { regulatedLongText(it) } ?: stringResource(Res.string.regulated_none),
-                color = when (status) {
-                    null -> MaterialTheme.colorScheme.primary
-                    is RegulatedStatus.Ended -> MaterialTheme.colorScheme.error
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                }
-            )
+    AparkChip(
+        text = status?.let { regulatedLongText(it) } ?: stringResource(Res.string.regulated_end_time),
+        modifier = modifier,
+        tone = when (status) {
+            null -> ChipTone.Outline
+            is RegulatedStatus.Ended -> ChipTone.Danger
+            is RegulatedStatus.Until -> ChipTone.Neutral
         },
-        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) }
+        icon = Icons.Outlined.Timer,
+        onClick = onClick
     )
 }

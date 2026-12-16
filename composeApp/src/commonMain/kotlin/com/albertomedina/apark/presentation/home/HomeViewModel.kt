@@ -2,14 +2,14 @@ package com.albertomedina.apark.presentation.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.albertomedina.apark.domain.model.Incident
-import com.albertomedina.apark.domain.model.OpenIncidents
 import com.albertomedina.apark.domain.model.Vehicle
+import com.albertomedina.apark.domain.model.pendingCount
 import com.albertomedina.apark.domain.logging.CrashReporter
 import com.albertomedina.apark.domain.repository.AuthRepository
 import com.albertomedina.apark.domain.usecase.GetVehicleListUseCase
 import com.albertomedina.apark.domain.usecase.LocateUserUseCase
 import com.albertomedina.apark.domain.usecase.ObserveOpenIncidentsUseCase
+import com.albertomedina.apark.domain.usecase.ObserveVehicleRemindersUseCase
 import com.albertomedina.apark.domain.usecase.UpdateVehicleLocationUseCase
 import com.albertomedina.apark.presentation.components.CLOSE_ZOOM
 import com.albertomedina.apark.presentation.components.CameraMove
@@ -21,9 +21,12 @@ import com.albertomedina.apark.presentation.components.cameraMoveFor
 import com.albertomedina.apark.presentation.components.mapLocation
 import com.albertomedina.apark.utils.SnackbarMessage
 import com.albertomedina.apark.utils.catchListenerFailure
+import com.albertomedina.apark.utils.todayFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +45,7 @@ class HomeViewModel(
     private val getVehicleListUseCase: GetVehicleListUseCase,
     private val locateUserUseCase: LocateUserUseCase,
     private val observeOpenIncidents: ObserveOpenIncidentsUseCase,
+    private val observeVehicleReminders: ObserveVehicleRemindersUseCase,
     private val crashReporter: CrashReporter
 ) : ViewModel() {
 
@@ -62,28 +66,42 @@ class HomeViewModel(
     /** Averiguar dónde estás puede tardar: si entretanto llega otro movimiento, este sobra. */
     private var locateJob: Job? = null
 
+    /** Lo que quita «Aparcado aquí» de la tarjeta pasado un rato (spec 031). */
+    private var justParkedJob: Job? = null
+
     init {
         observeAuthState()
-        observeIncidents()
+        observePending()
     }
 
     /**
-     * Las incidencias abiertas de cada vehículo, para los iconos de su tarjeta (spec 020). Igual que en
-     * *Vehículos*: las escuchas se reabren solo cuando cambia **el conjunto** de vehículos, no cada vez
-     * que alguien aparca, que es lo que más cambia aquí.
+     * Cuántas cosas tiene pendientes cada vehículo, para el chip de su tarjeta (spec 031): sus
+     * incidencias abiertas y los vencimientos que avisan, lo mismo que cuenta la chapita de *Vehículos*.
+     * Igual que allí, las escuchas se reabren solo cuando cambia **el conjunto** de vehículos, no cada
+     * vez que alguien aparca, que es lo que más cambia aquí; y son las mismas consultas, que el SDK de
+     * Firestore comparte.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observeIncidents() {
+    private fun observePending() {
+        val isSignedIn = { authRepository.getCurrentUser() != null }
         viewModelScope.launch {
             _uiState
                 .map { state -> state.vehicles.mapTo(mutableSetOf(), Vehicle::id) }
                 .distinctUntilChanged()
                 .flatMapLatest { ids ->
-                    observeOpenIncidents(ids, { authRepository.getCurrentUser() != null }) { error ->
-                        crashReporter.recordError(error, INCIDENTS_LISTENER_CONTEXT)
+                    combine(
+                        observeOpenIncidents(ids, isSignedIn) { error ->
+                            crashReporter.recordError(error, INCIDENTS_LISTENER_CONTEXT)
+                        },
+                        observeVehicleReminders(ids, isSignedIn) { error ->
+                            crashReporter.recordError(error, REMINDERS_LISTENER_CONTEXT)
+                        },
+                        todayFlow()
+                    ) { open, reminders, today ->
+                        ids.associateWith { id -> pendingCount(setOf(id), open, reminders, today) }
                     }
                 }
-                .collect { open -> _uiState.update { it.copy(openIncidents = it.openIncidents + open) } }
+                .collect { counts -> _uiState.update { it.copy(pendingCounts = counts) } }
         }
     }
 
@@ -100,7 +118,7 @@ class HomeViewModel(
                 .flatMapLatest { userId ->
                     // Keep the uid around: the UI needs it to tell owner from shared member. Lo que se
                     // supiera de las incidencias era del usuario anterior.
-                    _uiState.update { it.copy(currentUserId = userId, openIncidents = emptyMap()) }
+                    _uiState.update { it.copy(currentUserId = userId, pendingCounts = emptyMap()) }
                     // Ata los informes de fallo a un usuario — el uid, nunca el email — y los
                     // desata al cerrar sesión. Va aquí porque es donde el estado de auth ya fluye.
                     crashReporter.setUserId(userId)
@@ -125,6 +143,7 @@ class HomeViewModel(
     fun onEvent(event: HomeEvent) {
         when (event) {
             is HomeEvent.OnVehicleSwiped -> {
+                dismissJustParkedUnless(_uiState.value.vehicles.getOrNull(event.newIndex)?.id)
                 _uiState.update {
                     it.copy(
                         selectedVehicleIndex = event.newIndex,
@@ -139,6 +158,7 @@ class HomeViewModel(
             is HomeEvent.MarkerTapped -> {
                 val index = _uiState.value.vehicles.indexOfFirst { it.id == event.vehicleId }
                 if (index >= 0) {
+                    dismissJustParkedUnless(event.vehicleId)
                     _uiState.update { it.copy(selectedVehicleIndex = index, selectedVehicleId = event.vehicleId) }
                     updateCamera()
                 }
@@ -154,6 +174,8 @@ class HomeViewModel(
             }
 
             is HomeEvent.MapShown -> {
+                // Se ha vuelto a la pestaña: lo de «Aparcado aquí» ya es de antes.
+                dismissJustParked()
                 lastFocus = null
                 updateCamera()
             }
@@ -174,8 +196,11 @@ class HomeViewModel(
             is HomeEvent.ParkAtPlaceClicked -> parkAtPlace(event.vehicleId)
 
             is HomeEvent.UndoLocationClicked -> {
+                dismissJustParked()
                 undoVehicleLocation(event.vehicleId, event.previousLocation)
             }
+
+            is HomeEvent.JustParkedDismissed -> dismissJustParked()
 
             is HomeEvent.ManualLocationChosen -> {
                 saveManualLocation(event.vehicleId, event.latitude, event.longitude)
@@ -184,12 +209,7 @@ class HomeViewModel(
             is HomeEvent.CenterMapOnUserClicked -> perform(CameraMove.ToUser(animated = true))
 
             is HomeEvent.SnackBarDismissed -> {
-                _uiState.update {
-                    it.copy(
-                        locationUpdateSuccessData = null,
-                        snackbarMessage = null
-                    )
-                }
+                _uiState.update { it.copy(snackbarMessage = null) }
             }
             is HomeEvent.OpenSettingsClicked -> {
                 _uiState.update { it.copy(openSettingsTrigger = it.openSettingsTrigger + 1) }
@@ -248,20 +268,17 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * «Deshacer» devuelve la ubicación de antes **sin esperar a la escritura**, como aparcar en la
+     * ubicación predeterminada: sin conexión no termina nunca, y la tarjeta se quedaba con los botones
+     * desactivados. Firestore enseña el cambio al momento desde su caché; si la escritura falla
+     * después, se dice.
+     */
     private fun undoVehicleLocation(vehicleId: String, previousLocation: Vehicle.LocationModel) {
-        _uiState.update { it.copy(isLoading = true) }
         viewModelScope.launch {
-            val result = updateVehicleLocationUseCase(vehicleId, previousLocation, true)
-
-            result.fold(
-                onSuccess = {
-
-                },
-                onFailure = {
-                    _uiState.update { it.copy(snackbarMessage = SnackbarMessage.Error("error_undo_failed")) }
-                }
-            )
-            _uiState.update { it.copy(isLoading = false) }
+            updateVehicleLocationUseCase(vehicleId, previousLocation, true).onFailure {
+                _uiState.update { it.copy(snackbarMessage = SnackbarMessage.Error("error_undo_failed")) }
+            }
         }
     }
 
@@ -315,20 +332,36 @@ class HomeViewModel(
     }
 
     /**
-     * Aparcar siempre confirma (spec 016). Antes el aviso solo salía si había una ubicación a la que
-     * volver con «Deshacer», así que aparcar por primera vez no daba ninguna señal. Sin ubicación
-     * anterior —o con la vacía, `timestamp == 0`— sale igual, sin nada que deshacer.
+     * Aparcar siempre confirma (spec 016), y desde la spec 031 lo hace la propia tarjeta: pasa a
+     * «Aparcado aquí», con «Deshacer» y «Hora de fin», en lugar de sacar un aviso aparte. Sin ubicación
+     * anterior —o con la vacía, `timestamp == 0`— no hay nada que deshacer, y el botón no sale.
+     *
+     * Se quita sola a los [JUST_PARKED_MILLIS], al cambiar de vehículo o al volver a la pestaña.
      */
     private fun confirmParked(vehicleId: String, previousLocation: Vehicle.LocationModel?) {
-        val undo = previousLocation?.takeIf { it.timestamp != 0L }?.let { UndoLocationData(vehicleId, it) }
-        _uiState.update {
-            it.copy(
-                locationUpdateSuccessData = undo,
-                snackbarMessage = SnackbarMessage.Success("success_location_updated")
-            )
+        val undo = previousLocation?.takeIf { it.timestamp != 0L }
+        _uiState.update { it.copy(justParked = JustParked(vehicleId, undo)) }
+        justParkedJob?.cancel()
+        justParkedJob = viewModelScope.launch {
+            delay(JUST_PARKED_MILLIS)
+            _uiState.update { it.copy(justParked = null) }
         }
     }
 
+    private fun dismissJustParked() {
+        justParkedJob?.cancel()
+        _uiState.update { it.copy(justParked = null) }
+    }
+
+    /** Elegir otro vehículo quita «Aparcado aquí»; volver a elegir el mismo, no. */
+    private fun dismissJustParkedUnless(vehicleId: String?) {
+        if (_uiState.value.justParked?.vehicleId != vehicleId) dismissJustParked()
+    }
+
+    private companion object {
+        /** Lo que dura «Aparcado aquí» en la tarjeta: lo que duraba el aviso largo, y algo más. */
+        const val JUST_PARKED_MILLIS = 15_000L
+    }
 }
 
 /**
@@ -346,8 +379,9 @@ private fun HomeUiState.withVehicles(list: List<Vehicle>): HomeUiState {
 /** Agrupa en Crashlytics los fallos de la escucha de la lista (spec 021). */
 private const val VEHICLES_LISTENER_CONTEXT = "home_vehicles_listener"
 
-/** Y los de las incidencias de la tarjeta (spec 020). */
+/** Y los de lo pendiente de la tarjeta: las incidencias (spec 020) y los vencimientos (spec 031). */
 private const val INCIDENTS_LISTENER_CONTEXT = "home_incidents_listener"
+private const val REMINDERS_LISTENER_CONTEXT = "home_reminders_listener"
 
 data class HomeUiState(
     val currentUserId: String? = null,
@@ -360,22 +394,23 @@ data class HomeUiState(
     val isLoading: Boolean = false,
     val updatingVehicleId: String? = null,
     val openSettingsTrigger: Int = 0,
-    val locationUpdateSuccessData: UndoLocationData? = null,
+    /** El vehículo que se acaba de aparcar, mientras su tarjeta dice «Aparcado aquí» (spec 031). */
+    val justParked: JustParked? = null,
     val snackbarMessage: SnackbarMessage? = null,
-    /** Lo que se sabe de las incidencias abiertas de cada vehículo, por su id (spec 020). */
-    val openIncidents: Map<String, OpenIncidents> = emptyMap()
-) {
     /**
-     * Las abiertas de un vehículo, para su tarjeta. Si no se han podido cargar, ninguna: la tarjeta es
-     * para el día a día, y el fallo ya lo dice «Pendiente», en *Vehículos*.
+     * Cuántas cosas tiene pendientes cada vehículo, por su id (spec 031). Lo que no se ha podido
+     * cargar no cuenta: la tarjeta es para el día a día, y el fallo ya lo dice «Pendiente», en
+     * *Vehículos*.
      */
-    fun openIncidentsOf(vehicleId: String): List<Incident> =
-        (openIncidents[vehicleId] as? OpenIncidents.Loaded)?.incidents.orEmpty()
+    val pendingCounts: Map<String, Int> = emptyMap()
+) {
+    fun pendingCountOf(vehicleId: String): Int = pendingCounts[vehicleId] ?: 0
 }
 
-data class UndoLocationData(
+/** Un vehículo recién aparcado, y dónde estaba antes si había algo que deshacer. */
+data class JustParked(
     val vehicleId: String,
-    val previousLocation: Vehicle.LocationModel
+    val undo: Vehicle.LocationModel?
 )
 
 sealed class HomeEvent {
@@ -400,4 +435,6 @@ sealed class HomeEvent {
     data object OpenSettingsClicked : HomeEvent()
     data object CenterMapOnUserClicked : HomeEvent()
     data object SnackBarDismissed : HomeEvent()
+    /** Se deja de enseñar «Aparcado aquí»: por ejemplo, al abrir la hora de fin. */
+    data object JustParkedDismissed : HomeEvent()
 }

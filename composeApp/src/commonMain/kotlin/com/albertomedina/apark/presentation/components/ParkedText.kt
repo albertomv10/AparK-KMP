@@ -175,7 +175,8 @@ fun ShortParkedText(
     val who = whoParked(location, currentUserId)
     val time = rememberRelativeTime(location.timestamp)
     val short = if (placeName != null) {
-        "$placeName · ${sentenceFor(time, TimeAgoSentences)}"
+        // Empieza la frase: «su plaza», de una plaza sin nombre, va en mayúscula aquí.
+        "${placeName.replaceFirstChar { it.uppercase() }} · ${sentenceFor(time, TimeAgoSentences)}"
     } else {
         shortParkedLine(sentenceFor(time, CardTimeSentences), who, stringResource(Res.string.card_by_you))
     }

@@ -1,21 +1,21 @@
 package com.albertomedina.apark.utils
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.albertomedina.apark.ui.theme.onSuccess
-import com.albertomedina.apark.ui.theme.success
+import com.albertomedina.apark.ui.theme.AparKTheme
 
 sealed class SnackbarMessage(
     open val message: String,
     open val actionLabel: String? = null,
     open val onAction: (() -> Unit)? = null
 ) {
+    // El aviso del lienzo (spec 031): el fondo de la acción principal, el texto encima, y la acción
+    // del aviso en `snackAction`. El de error, en el rojo de peligro.
     @Composable
-    open fun backgroundColor(): Color = MaterialTheme.colorScheme.surface
+    open fun backgroundColor(): Color = AparKTheme.colors.action
 
     @Composable
-    open fun contentColor(): Color = MaterialTheme.colorScheme.onSurface
+    open fun contentColor(): Color = AparKTheme.colors.onAction
 
     // ---- Tipos ----
     data class Success(
@@ -23,11 +23,6 @@ sealed class SnackbarMessage(
         override val actionLabel: String? = null,
         override val onAction: (() -> Unit)? = null
     ) : SnackbarMessage(message, actionLabel, onAction) {
-        @Composable
-        override fun backgroundColor(): Color = MaterialTheme.colorScheme.success
-
-        @Composable
-        override fun contentColor(): Color = MaterialTheme.colorScheme.onSuccess
     }
 
     data class Error(
@@ -36,10 +31,10 @@ sealed class SnackbarMessage(
         override val onAction: (() -> Unit)? = null
     ) : SnackbarMessage(message, actionLabel, onAction) {
         @Composable
-        override fun backgroundColor(): Color = MaterialTheme.colorScheme.error
+        override fun backgroundColor(): Color = AparKTheme.colors.danger
 
         @Composable
-        override fun contentColor(): Color = MaterialTheme.colorScheme.onError
+        override fun contentColor(): Color = AparKTheme.colors.textInverse
     }
 
     data class Info(
@@ -47,10 +42,5 @@ sealed class SnackbarMessage(
         override val actionLabel: String? = null,
         override val onAction: (() -> Unit)? = null
     ) : SnackbarMessage(message, actionLabel, onAction) {
-        @Composable
-        override fun backgroundColor(): Color = MaterialTheme.colorScheme.surfaceVariant
-
-        @Composable
-        override fun contentColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant
     }
 }

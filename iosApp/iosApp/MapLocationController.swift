@@ -107,45 +107,16 @@ final class PlacePickerController: NSObject, GMSMapViewDelegate {
     }
 }
 
-/// El estilo del mapa, el mismo para los dos mapas: el JSON oscuro que manda Kotlin, o nil para el
-/// normal.
+/// El estilo del mapa, el mismo para los dos mapas: el JSON que manda Kotlin —el apagado claro o el
+/// oscuro (spec 031)— y si es el oscuro.
 ///
 /// `overrideUserInterfaceStyle` no es opcional. Desde la versión 9, el SDK de Maps adapta el mapa al
-/// modo oscuro **del sistema** él solo, y `mapStyle = nil` quiere decir "el de por defecto", que es
-/// justamente ese. Con el móvil en oscuro y la app en claro, quitar el estilo devolvía el mapa al
-/// oscuro del SDK en vez de aclararlo. Fijando el rasgo, el mapa deja de mirar al sistema y hace caso
+/// modo oscuro **del sistema** él solo. Con el móvil en oscuro y la app en claro, el mapa se iba al
+/// oscuro del SDK en vez de aclararse. Fijando el rasgo, el mapa deja de mirar al sistema y hace caso
 /// a la app.
-func applyMapStyle(_ mapView: GMSMapView, json: String?) {
-    guard let json else {
-        mapView.overrideUserInterfaceStyle = .light
-        mapView.mapStyle = nil
-        return
-    }
-    mapView.overrideUserInterfaceStyle = .dark
+func applyMapStyle(_ mapView: GMSMapView, json: String, dark: Bool) {
+    mapView.overrideUserInterfaceStyle = dark ? .dark : .light
     // El inicializador lanza si el JSON no es válido. Es un literal del propio repositorio, así que si
     // fallara sería un error de programación: se cae al estilo por defecto en vez de arrastrar un throw.
     mapView.mapStyle = try? GMSMapStyle(jsonString: json)
-}
-
-/// El pin de un vehículo aparcado en su ubicación predeterminada (spec 024): el pin de siempre, con su
-/// color, y una casa blanca en la cabeza. Se dibuja encima de la imagen del SDK para que sea
-/// exactamente el mismo pin que el de los demás.
-func markerImageAtPlace(color: UIColor) -> UIImage {
-    let pin = GMSMarker.markerImage(with: color)
-    let glyphSize = pin.size.width * 0.5
-    let configuration = UIImage.SymbolConfiguration(pointSize: glyphSize, weight: .bold)
-    guard let house = UIImage(systemName: "house.fill", withConfiguration: configuration)?
-        .withTintColor(.white, renderingMode: .alwaysOriginal) else { return pin }
-
-    let renderer = UIGraphicsImageRenderer(size: pin.size)
-    return renderer.image { _ in
-        pin.draw(at: .zero)
-        // La cabeza del pin es un círculo en la parte de arriba, de su mismo ancho.
-        let houseSize = house.size
-        let origin = CGPoint(
-            x: (pin.size.width - houseSize.width) / 2,
-            y: pin.size.width / 2 - houseSize.height / 2 - pin.size.width * 0.04
-        )
-        house.draw(at: origin)
-    }
 }

@@ -4,47 +4,42 @@
     <string name="app_name">AparK</string>
     <string name="email_label">Email</string>
     <string name="password_label">Password</string>
-    <string name="confirm_password_label">Confirm Password</string>
+    <string name="confirm_password_label">Confirm password</string>
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
     <string name="undo">Undo</string>
     <string name="open_settings">Settings</string>
 
     <!-- Login -->
-    <string name="login_welcome">Welcome</string>
-    <string name="login_subtitle">Log in or create an account to get started</string>
-    <string name="forgot_password">Forgot my password</string>
-    <string name="login_button">Log In</string>
+    <string name="forgot_password">Forgot your password?</string>
+    <string name="login_button">Sign in</string>
     <string name="google_login">Continue with Google</string>
     <string name="apple_login">Continue with Apple</string>
-    <string name="no_account_register">Don't have an account? Sign up</string>
 
     <!-- Register -->
-    <string name="register_title">Create Account</string>
-    <string name="register_subtitle">Sign up to start parking smart</string>
-    <string name="register_button">Sign Up</string>
+    <string name="register_title">Create your account</string>
+    <string name="register_subtitle">Save where your car is and share it with whoever uses it.</string>
+    <string name="register_button">Create account</string>
 
     <!-- Reset Password -->
-    <string name="reset_password_title">Recover password</string>
-    <string name="reset_password_description">Enter your account email address to receive the recovery email</string>
-    <string name="reset_password_description_success">Check your inbox and Spam folder</string>
-    <string name="reset_password_send_button">Send</string>
+    <string name="reset_password_title">Reset your password</string>
+    <string name="reset_password_description">Enter your account's email and we'll send you a link to choose a new one.</string>
+    <string name="reset_password_description_success">We've sent it. If it doesn't arrive, check your spam folder too.</string>
+    <string name="reset_password_send_button">Send the link</string>
     <string name="reset_password_resend_button">Resend</string>
     <string name="success_reset_password_sent">Recovery email sent</string>
 
     <!-- Email Verification -->
-    <string name="email_verification_title">Verify your account</string>
-    <string name="email_verification_description">We have sent a verification email to %1$s. Please check your inbox.</string>
-    <string name="email_verification_button_check">I have already verified</string>
-    <string name="email_verification_button_resend">Resend email</string>
-    <string name="email_verification_button_back">Back to Login</string>
+    <string name="email_verification_title">Check your email</string>
+    <string name="email_verification_description">We've sent a link to %1$s. Open it and come back here to get in.</string>
+    <string name="email_verification_button_check">I've opened it</string>
+    <string name="email_verification_button_resend">Resend the email</string>
+    <string name="email_verification_button_back">Use another email</string>
 
     <!-- Home -->
-    <string name="home_park_here">Park</string>
     <string name="home_add_vehicle">Add new vehicle</string>
     <string name="home_center_map">Center on my location</string>
     <string name="map_go_to_vehicle">Go to vehicle</string>
-    <string name="success_location_updated">Location updated successfully</string>
 
     <!-- Time & Dates -->
     <string name="month_jan">Jan</string>
@@ -113,8 +108,8 @@
     <string name="cancel">Cancel</string>
     <string name="delete_vehicle_error">Could not complete the action. Please try again</string>
     <string name="reorder_error">Could not change the order. Please try again</string>
-    <string name="add_vehicle_tab_create">Create</string>
-    <string name="add_vehicle_tab_join">Join</string>
+    <string name="add_vehicle_tab_create">Create one</string>
+    <string name="add_vehicle_tab_join">I have a code</string>
     <string name="join_vehicle_code_label">Invitation code</string>
     <string name="join_vehicle_code_error">Enter a code</string>
     <string name="join_vehicle_action">Join vehicle</string>
@@ -340,6 +335,7 @@
     <!-- Spec 020 -->
     <string name="pending_title">Pending</string>
     <string name="pending_all_clear">All good</string>
+    <string name="pending_more">And %1$d more</string>
     <string name="vehicles_list_title">Your vehicles</string>
     <string name="time_just_now">just now</string>
     <string name="time_minutes_ago">%1$d min ago</string>
@@ -347,7 +343,6 @@
     <string name="time_today_at">today at %1$s</string>
     <string name="time_yesterday_at">yesterday at %1$s</string>
     <string name="time_on_date">on %1$s %2$s</string>
-    <string name="incidents_card_more">%1$s and %2$d more</string>
 
     <!-- Spec 022 -->
     <string name="card_time_just_now">Just now</string>
@@ -360,12 +355,10 @@
 
     <!-- Spec 024 -->
     <string name="parked_at_place">%1$s at %2$s</string>
-    <string name="home_park_gps">Here</string>
     <string name="home_park_gps_description">Park here</string>
     <string name="home_park_at_place_description">Park at %1$s</string>
     <string name="default_place_title">Default location</string>
-    <string name="default_place_add">Add</string>
-    <string name="default_place_name">Name</string>
+    <string name="default_place_name">Name (optional)</string>
     <string name="default_place_default_name">Garage</string>
     <string name="default_place_hint">Move the map to the spot</string>
     <string name="default_place_save">Save</string>
@@ -428,9 +421,21 @@
     <!-- Historial de mantenimiento (spec 027) -->
     <string name="maintenance_title">Maintenance</string>
     <string name="maintenance_none">No maintenance yet</string>
+    <string name="maintenance_spent_in">Spent in %1$d</string>
+    <!-- El detalle por secciones (spec 031) -->
+    <string name="vehicle_detail_section_status">Status</string>
+    <string name="vehicle_detail_section_history">History</string>
+    <string name="vehicle_detail_section_data">Details</string>
+    <string name="vehicle_detail_section_members">Members</string>
+    <string name="vehicle_detail_plate">Plate</string>
+    <string name="vehicle_detail_tile_regulated">Paid parking</string>
+    <string name="vehicle_detail_tile_today">Today</string>
+    <string name="vehicle_detail_tile_overdue">Overdue</string>
+    <plurals name="vehicle_detail_tile_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
     <string name="maintenance_add">Add maintenance</string>
-    <string name="maintenance_see_all">See all (%1$d)</string>
-    <string name="maintenance_history_title">Maintenance history</string>
     <string name="maintenance_load_error">Couldn't load the maintenance history</string>
     <string name="maintenance_error">Couldn't save the maintenance entry</string>
     <string name="maintenance_deleted_snackbar">Maintenance entry deleted</string>
@@ -485,7 +490,73 @@
     <string name="regulated_ended_today">Ended at %1$s</string>
     <string name="regulated_ended_yesterday">Ended yesterday at %1$s</string>
     <string name="regulated_none">No end time</string>
+    <string name="regulated_end_time">End time</string>
+    <!-- La tarjeta del mapa (spec 031) -->
+    <string name="home_parked_title">Parked here</string>
+    <string name="home_parked_subtitle">%1$s · just now</string>
+    <string name="home_page_of">%1$d of %2$d</string>
+    <plurals name="home_pending">
+        <item quantity="one">%1$d pending</item>
+        <item quantity="other">%1$d pending</item>
+    </plurals>
     <string name="regulated_notification_text">Your parking time ends at %1$s</string>
     <string name="regulated_channel">Paid parking</string>
     <string name="regulated_channel_alarm">Paid parking (alarm)</string>
+    <!-- Spec 031, fase 4 -->
+    <string name="close">Close</string>
+    <string name="incidents_resolve_short">Resolve</string>
+    <string name="reminders_add_short">Add</string>
+    <string name="reminders_form_existing">The ones this vehicle already has are changed from their row.</string>
+    <string name="reminders_form_pending_hint">It will show in “Pending” %1$d days before.</string>
+    <string name="invite_title">Invite someone</string>
+    <string name="invite_how_title">How they join</string>
+    <string name="invite_step_1">Send them the code however you like</string>
+    <string name="invite_step_2">In AparK, they tap “+” in Vehicles and then “I have a code”</string>
+    <string name="invite_step_3">They can now see the vehicle and park it</string>
+    <string name="join_vehicle_title">Join a vehicle</string>
+    <string name="join_vehicle_body">Ask someone who already uses it for the code: they create it from “Members” and it lasts 24 hours.</string>
+    <string name="join_vehicle_code_hint">Eight letters and numbers. Upper or lower case doesn't matter.</string>
+    <string name="vehicle_form_more_hint">Powertrain, fuel, color and label</string>
+    <string name="add_vehicle_create">Create vehicle</string>
+    <string name="account_delete_hint">Deletes your data; your shared vehicles pass to another member</string>
+    <!-- Spec 031, fase 5 -->
+    <string name="welcome_skip">Skip</string>
+    <string name="welcome_next">Next</string>
+    <string name="welcome_start">Get started</string>
+    <string name="welcome_step">Step %1$d of %2$d</string>
+    <string name="welcome_1_title">Park with one tap</string>
+    <string name="welcome_1_body">When you leave the car, tap “Park here” and AparK saves where it is.</string>
+    <string name="welcome_2_title">Shared with your people</string>
+    <string name="welcome_2_body">Everyone who uses the car sees where it is and who parked it, right away.</string>
+    <string name="welcome_3_title">Never miss a thing</string>
+    <string name="welcome_3_body">Issues, inspection, insurance and the paid-parking time, in plain sight for everyone.</string>
+    <string name="welcome_scene_now">Just now</string>
+    <string name="welcome_scene_parked_by">Edu parked the car</string>
+    <string name="welcome_scene_five_min">5 min ago</string>
+    <string name="welcome_scene_regulated">Paid parking</string>
+    <string name="welcome_scene_regulated_detail">I'll remind you 10 min before 9:00</string>
+    <string name="welcome_scene_itv_detail">In 12 days</string>
+    <string name="welcome_scene_fuel_detail">Reported by Edu 2 h ago</string>
+    <string name="entry_title">Where's the car?</string>
+    <string name="entry_body">Save it when you park and share it with whoever uses it.</string>
+    <string name="entry_create">Create account</string>
+    <string name="entry_sign_in">I already have an account</string>
+    <string name="login_title">Sign in</string>
+    <string name="login_lead">To see where the car is and who parked it.</string>
+    <string name="auth_or_email">or with your email</string>
+    <string name="login_no_account">No account?</string>
+    <string name="login_create_one">Create one</string>
+    <string name="register_have_account">Already have an account?</string>
+    <string name="register_sign_in">Sign in</string>
+    <string name="email_verification_spam">Not there? Check your spam or promotions folder.</string>
+    <string name="reset_password_google_note">If you signed in with Google, you don't have an AparK password: use “Continue with Google”.</string>
+    <string name="default_place_pitch">Your garage or usual spot: parking there takes one tap.</string>
+    <string name="home_add_place_description">Add the default location</string>
+    <string name="place_prompt_title">Where do you usually leave it?</string>
+    <string name="place_prompt_body">Set its garage or usual spot and you'll park there with one tap, even without signal.</string>
+    <string name="place_prompt_choose">Choose on the map</string>
+    <string name="place_prompt_later">Not now</string>
+    <string name="place_unnamed">its spot</string>
+    <string name="default_place_no_name">No name</string>
+    <string name="home_park_at_place_unnamed">Park at the default location</string>
 </resources>

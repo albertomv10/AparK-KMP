@@ -1,34 +1,61 @@
 package com.albertomedina.apark.presentation.account
 
-import com.albertomedina.apark.presentation.components.SectionTitle
-import com.albertomedina.apark.presentation.navigation.TabShellDefaults
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.*
+import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import apark.composeapp.generated.resources.Res
+import androidx.compose.ui.unit.sp
 import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.domain.auth.SignInProvider
+import com.albertomedina.apark.domain.model.initialOf
 import com.albertomedina.apark.domain.settings.ThemeMode
+import com.albertomedina.apark.presentation.components.AparkRow
+import com.albertomedina.apark.presentation.components.AvatarSize
+import com.albertomedina.apark.presentation.components.PersonAvatar
+import com.albertomedina.apark.presentation.components.RoundIconButton
+import com.albertomedina.apark.presentation.components.RowGroup
+import com.albertomedina.apark.presentation.components.SectionTitle
+import com.albertomedina.apark.presentation.components.SegmentedControl
+import com.albertomedina.apark.presentation.navigation.TabShellDefaults
+import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.ui.theme.AparkRadius
+import com.albertomedina.apark.utils.appVersionName
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -47,7 +74,6 @@ import org.koin.compose.viewmodel.koinViewModel
  * contraseña: a quien entró con Google o Apple se le explica de dónde viene su identidad, en vez de
  * esconderle las opciones sin decir nada.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountScreen(
     viewModel: AccountViewModel = koinViewModel(),
@@ -56,6 +82,7 @@ fun AccountScreen(
     onNavigateToDeleteAccount: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
+    val c = AparKTheme.colors
 
     state.nameDialog?.let { dialog ->
         EditNameDialog(
@@ -69,176 +96,159 @@ fun AccountScreen(
 
     Scaffold(
         contentWindowInsets = TabShellDefaults.contentWindowInsets,
-        topBar = { TopAppBar(title = { Text(stringResource(Res.string.tab_account)) }) }
+        // El título grande, como en *Vehículos* (spec 031).
+        topBar = {
+            Text(
+                stringResource(Res.string.tab_account),
+                style = AparKTheme.type.titleL,
+                color = c.textPrimary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp)
+                    .semantics { heading() }
+            )
+        }
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { viewModel.onEvent(AccountEvent.EditNameClicked) }
-                    .padding(start = 24.dp, end = 12.dp, top = 24.dp, bottom = 24.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = null,
-                        modifier = Modifier.padding(12.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    // Sin nombre, las tarjetas enseñan el email a los demás miembros: invitar a
-                    // ponerlo es más útil que dejar el hueco vacío.
-                    if (state.name.isBlank()) {
-                        Text(
-                            text = stringResource(Res.string.account_name_placeholder),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    } else {
-                        Text(
-                            text = state.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Text(
-                        text = state.email,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                IconButton(onClick = { viewModel.onEvent(AccountEvent.EditNameClicked) }) {
-                    Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.account_edit_name))
-                }
-            }
+            ProfileCard(
+                name = state.name,
+                email = state.email,
+                onEditName = { viewModel.onEvent(AccountEvent.EditNameClicked) }
+            )
 
-            HorizontalDivider()
-
-            SectionTitle(stringResource(Res.string.account_access))
-
-            if (state.provider.canChangeCredentials) {
-                NavigationRow(
-                    title = stringResource(Res.string.account_change_email),
-                    subtitle = state.email,
-                    onClick = onNavigateToChangeEmail
-                )
-                NavigationRow(
-                    title = stringResource(Res.string.account_change_password),
-                    subtitle = "••••••••",
-                    onClick = onNavigateToChangePassword
-                )
-            } else {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Icon(
-                        Icons.Outlined.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+            SectionTitle(stringResource(Res.string.account_access), start = 4.dp)
+            RowGroup {
+                if (state.provider.canChangeCredentials) {
+                    AparkRow(
+                        title = stringResource(Res.string.account_change_email),
+                        subtitle = state.email,
+                        icon = Icons.Outlined.Mail,
+                        divider = true,
+                        onClick = onNavigateToChangeEmail,
+                        trailing = { Chevron() }
                     )
-                    Spacer(Modifier.width(16.dp))
-                    Text(
-                        text = stringResource(
+                    AparkRow(
+                        title = stringResource(Res.string.account_change_password),
+                        subtitle = "••••••••",
+                        icon = Icons.Outlined.Key,
+                        onClick = onNavigateToChangePassword,
+                        trailing = { Chevron() }
+                    )
+                } else {
+                    // A quien entró con Google o Apple se le explica de dónde viene su identidad, en
+                    // vez de esconderle las opciones sin decir nada.
+                    AparkRow(
+                        title = stringResource(
                             if (state.provider == SignInProvider.APPLE) Res.string.account_managed_by_apple
                             else Res.string.account_managed_by_google
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        icon = Icons.Outlined.Info,
+                        titleColor = c.textSecondary
                     )
                 }
             }
 
-            HorizontalDivider(Modifier.padding(top = 12.dp))
+            SectionTitle(stringResource(Res.string.account_theme), start = 4.dp)
+            SegmentedControl(
+                options = ThemeMode.entries.map { stringResource(it.label()) },
+                selected = ThemeMode.entries.indexOf(state.themeMode),
+                onSelect = { viewModel.onEvent(AccountEvent.ThemeSelected(ThemeMode.entries[it])) }
+            )
 
-            SectionTitle(stringResource(Res.string.account_theme))
-
-            Column(Modifier.selectableGroup()) {
-                ThemeMode.entries.forEach { mode ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .selectable(
-                                selected = state.themeMode == mode,
-                                onClick = { viewModel.onEvent(AccountEvent.ThemeSelected(mode)) },
-                                role = Role.RadioButton
-                            )
-                            .padding(horizontal = 24.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = state.themeMode == mode, onClick = null)
-                        Spacer(Modifier.width(16.dp))
-                        Text(stringResource(mode.label()))
-                    }
+            Spacer(Modifier.height(12.dp))
+            RowGroup {
+                if (state.isSigningOut) {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) { CircularProgressIndicator() }
+                } else {
+                    AparkRow(
+                        title = stringResource(Res.string.account_sign_out),
+                        icon = Icons.AutoMirrored.Outlined.Logout,
+                        divider = true,
+                        onClick = { viewModel.onEvent(AccountEvent.SignOutClicked) }
+                    )
                 }
-            }
-
-            HorizontalDivider(Modifier.padding(top = 12.dp))
-
-            if (state.isSigningOut) {
-                Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() }
-            } else {
-                DestructiveRow(
-                    icon = Icons.AutoMirrored.Filled.Logout,
-                    text = stringResource(Res.string.account_sign_out),
-                    onClick = { viewModel.onEvent(AccountEvent.SignOutClicked) }
+                // Lo último de la pantalla, y debajo de cerrar sesión: es lo que menos se usa y lo que
+                // no tiene vuelta atrás. Lleva a su propia pantalla, que explica qué se pierde antes de
+                // pedir nada (spec 012).
+                AparkRow(
+                    title = stringResource(Res.string.account_delete),
+                    subtitle = stringResource(Res.string.account_delete_hint),
+                    icon = Icons.Outlined.DeleteForever,
+                    iconTint = c.danger,
+                    iconBackground = c.dangerBg,
+                    titleColor = c.danger,
+                    onClick = onNavigateToDeleteAccount
                 )
             }
 
             if (state.error) {
                 Text(
                     text = stringResource(Res.string.error_sign_out),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 24.dp)
+                    color = c.danger,
+                    style = AparKTheme.type.bodyS,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
 
-            // Lo último de la pantalla, y debajo de cerrar sesión: es lo que menos se usa y lo que
-            // no tiene vuelta atrás. Lleva a su propia pantalla, que explica qué se pierde antes de
-            // pedir nada (spec 012).
-            DestructiveRow(
-                icon = Icons.Outlined.DeleteForever,
-                text = stringResource(Res.string.account_delete),
-                onClick = onNavigateToDeleteAccount
-            )
+            if (appVersionName.isNotBlank()) {
+                Text(
+                    "AparK $appVersionName",
+                    style = AparKTheme.type.caption,
+                    color = c.textTertiary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                )
+            }
         }
     }
 }
 
-/** Una acción que saca de algo, la sesión o la cuenta: en rojo, con su icono, sin flecha. */
+/**
+ * Quién eres: tu inicial, tu nombre y tu email, y cambiar el nombre. Sin nombre, las tarjetas enseñan
+ * el email a los demás miembros: invitar a ponerlo es más útil que dejar el hueco vacío.
+ *
+ * La inicial va en el azul de la marca y no en un color de persona: ese depende de cada vehículo.
+ */
 @Composable
-private fun DestructiveRow(icon: ImageVector, text: String, onClick: () -> Unit) {
+private fun ProfileCard(name: String, email: String, onEditName: () -> Unit) {
+    val c = AparKTheme.colors
+    val shape = RoundedCornerShape(AparkRadius.card)
     Row(
         Modifier
             .fillMaxWidth()
-            .selectable(selected = false, onClick = onClick, role = Role.Button)
-            .padding(24.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(shape)
+            .background(c.bgSurface)
+            .border(1.dp, c.borderSubtle, shape)
+            .clickable(onClick = onEditName)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-        Spacer(Modifier.width(16.dp))
-        Text(text, color = MaterialTheme.colorScheme.error)
+        PersonAvatar(initialOf(name, email), c.brandFill, size = AvatarSize.L, textColor = c.onBrand)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (name.isBlank()) {
+                Text(stringResource(Res.string.account_name_placeholder), style = AparKTheme.type.bodyStrong.copy(fontSize = 18.sp), color = c.brand)
+            } else {
+                Text(name, style = AparKTheme.type.bodyStrong.copy(fontSize = 18.sp), color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(email, style = AparKTheme.type.rowSub, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        RoundIconButton(Icons.Outlined.Edit, stringResource(Res.string.account_edit_name), onEditName)
     }
 }
 
-/** Una fila que lleva a otra pantalla: el valor actual debajo, y la flecha a la derecha. */
+/** La flecha de una fila que lleva a otra pantalla. */
 @Composable
-private fun NavigationRow(title: String, subtitle: String, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp)
-    )
+private fun Chevron() {
+    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = AparKTheme.colors.textTertiary)
 }
 
 private fun ThemeMode.label() = when (this) {

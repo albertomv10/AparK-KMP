@@ -2,27 +2,25 @@ package com.albertomedina.apark.presentation.editvehicle
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,15 +31,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import apark.composeapp.generated.resources.Res
 import apark.composeapp.generated.resources.add_vehicle_save
 import apark.composeapp.generated.resources.back
 import apark.composeapp.generated.resources.edit_vehicle_error
 import apark.composeapp.generated.resources.edit_vehicle_title
-import com.albertomedina.apark.presentation.components.StandardAparKButton
+import com.albertomedina.apark.presentation.components.AparkLink
+import com.albertomedina.apark.presentation.components.AparkSnackbar
+import com.albertomedina.apark.presentation.components.AparkTopBar
 import com.albertomedina.apark.presentation.navigation.TabShellDefaults
 import com.albertomedina.apark.presentation.vehicleform.VehicleForm
+import com.albertomedina.apark.ui.theme.AparKTheme
 import com.albertomedina.apark.utils.SnackbarMessage
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -80,23 +83,27 @@ fun EditVehicleScreen(
     Scaffold(
         contentWindowInsets = TabShellDefaults.contentWindowInsets,
         snackbarHost = {
-            SnackbarHost(snackbarHostState) { data ->
-                activeSnackbarMessage?.let {
-                    Snackbar(
-                        snackbarData = data,
-                        containerColor = it.backgroundColor(),
-                        contentColor = it.contentColor(),
-                        actionColor = it.contentColor()
-                    )
-                } ?: Snackbar(snackbarData = data)
-            }
+            SnackbarHost(snackbarHostState) { data -> AparkSnackbar(data, activeSnackbarMessage) }
         },
+        // Atrás, el título y «Guardar» arriba, como en el lienzo (spec 031): el formulario es largo, y
+        // así guardar no queda al fondo.
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(Res.string.edit_vehicle_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+            AparkTopBar(
+                title = stringResource(Res.string.edit_vehicle_title),
+                navigationIcon = Icons.AutoMirrored.Outlined.ArrowBack,
+                navigationDescription = stringResource(Res.string.back),
+                onNavigate = onBack,
+                action = {
+                    if (state.isSaving) {
+                        CircularProgressIndicator(Modifier.padding(8.dp).size(24.dp))
+                    } else if (state.isLoaded) {
+                        AparkLink(
+                            text = stringResource(Res.string.add_vehicle_save),
+                            onClick = {
+                                keyboardController?.hide()
+                                viewModel.onEvent(EditVehicleEvent.SaveClicked)
+                            }
+                        )
                     }
                 }
             )
@@ -113,10 +120,10 @@ fun EditVehicleScreen(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp)
         ) {
             VehicleForm(
                 state = state.form,
@@ -125,23 +132,6 @@ fun EditVehicleScreen(
                 enabled = !state.isSaving,
                 modifier = Modifier.fillMaxWidth()
             )
-
-            Spacer(Modifier.height(24.dp))
-
-            if (state.isSaving) {
-                CircularProgressIndicator()
-            } else {
-                StandardAparKButton(
-                    onClick = {
-                        keyboardController?.hide()
-                        viewModel.onEvent(EditVehicleEvent.SaveClicked)
-                    }
-                ) {
-                    Text(stringResource(Res.string.add_vehicle_save))
-                }
-            }
-
-            Spacer(Modifier.height(24.dp))
         }
     }
 }

@@ -10,7 +10,9 @@ import com.albertomedina.apark.presentation.auth.login.LoginScreen
 import com.albertomedina.apark.presentation.auth.register.RegisterScreen
 import com.albertomedina.apark.presentation.auth.resetPassword.ResetPasswordScreen
 import com.albertomedina.apark.presentation.auth.verification.EmailVerificationScreen
+import com.albertomedina.apark.presentation.entry.EntryScreen
 import com.albertomedina.apark.presentation.splash.SplashScreen
+import com.albertomedina.apark.presentation.welcome.WelcomeScreen
 
 /**
  * La capa de fuera: autenticación, y el shell de pestañas como un destino más.
@@ -28,9 +30,10 @@ fun RootNavigation() {
         backStack.add(Tabs)
     }
 
-    fun goToLogin() {
+    /** La entrada, sin nada debajo: al terminar el carrusel y al cerrar sesión (spec 031). */
+    fun goToEntry() {
         backStack.clear()
-        backStack.add(Login)
+        backStack.add(Entry)
     }
 
     NavDisplay(
@@ -47,25 +50,50 @@ fun RootNavigation() {
         entryProvider = { key ->
             when (key) {
                 is Splash -> NavEntry(key) {
-                    SplashScreen(onNavigateToHome = ::enterApp, onNavigateToLogin = ::goToLogin)
+                    SplashScreen(
+                        onNavigateToHome = ::enterApp,
+                        onNavigateToWelcome = {
+                            backStack.clear()
+                            backStack.add(Welcome)
+                        },
+                        onNavigateToEntry = ::goToEntry
+                    )
+                }
+                is Welcome -> NavEntry(key) {
+                    WelcomeScreen(onFinished = ::goToEntry)
+                }
+                is Entry -> NavEntry(key) {
+                    EntryScreen(
+                        onCreateAccount = { backStack.add(Register) },
+                        onSignIn = { backStack.add(Login) }
+                    )
                 }
                 is Login -> NavEntry(key) {
                     LoginScreen(
                         onNavigateToHome = { enterApp() },
                         onNavigateToVerify = { backStack.add(VerifyEmail) },
                         onNavigateToResetPassword = { backStack.add(ResetPassword) },
-                        onNavigateToRegister = { backStack.add(Register) }
+                        // Desde la entrada se llega a uno u otro; cambiar de uno a otro no apila.
+                        onNavigateToRegister = { backStack.removeLastOrNull(); backStack.add(Register) },
+                        onBack = { backStack.removeLastOrNull() }
                     )
                 }
                 is Register -> NavEntry(key) {
                     RegisterScreen(
                         onNavigateToVerify = { backStack.add(VerifyEmail) },
+                        onNavigateToHome = ::enterApp,
+                        onNavigateToLogin = { backStack.removeLastOrNull(); backStack.add(Login) },
                         onBack = { backStack.removeLastOrNull() }
                     )
                 }
                 is VerifyEmail -> NavEntry(key) {
                     EmailVerificationScreen(
-                        onNavigateToLogin = { backStack.add(Login) },
+                        // «Usar otro email» cierra la sesión: se vuelve a empezar desde la entrada, y
+                        // atrás desde iniciar sesión no regresa a esta pantalla.
+                        onNavigateToLogin = {
+                            goToEntry()
+                            backStack.add(Login)
+                        },
                         onNavigateToHome = ::enterApp
                     )
                 }
@@ -75,7 +103,7 @@ fun RootNavigation() {
                 is Tabs -> NavEntry(key) {
                     // Al cerrar sesión se vuelve aquí fuera: las pilas de las pestañas se van con el
                     // shell, así que no queda nada de la sesión anterior.
-                    TabShell(onSignedOut = ::goToLogin)
+                    TabShell(onSignedOut = ::goToEntry)
                 }
                 else -> error("Destino inesperado en la raíz: $key")
             }

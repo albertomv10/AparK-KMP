@@ -23,6 +23,12 @@ sealed interface Destiny : NavKey {
 // --- Capa de fuera: autenticación, y el shell ---
 @Serializable
 data object Splash : Destiny
+/** El carrusel de tres pasos, solo la primera vez en cada móvil (spec 031). */
+@Serializable
+data object Welcome : Destiny
+/** La entrada: crear cuenta o iniciar sesión. Aquí se vuelve al cerrar sesión (spec 031). */
+@Serializable
+data object Entry : Destiny
 @Serializable
 data object Login : Destiny
 @Serializable
@@ -47,13 +53,6 @@ data object Account : Destiny
 /** El detalle **conserva** la barra: quitarla al entrar da sensación de haberse salido de la app. */
 @Serializable
 data class VehicleDetail(val vehicleId: String) : Destiny
-
-/**
- * El historial de mantenimiento completo de un vehículo (spec 027): gestión ocasional, un nivel más
- * abajo que el detalle, y con la barra, como él.
- */
-@Serializable
-data class MaintenanceHistory(val vehicleId: String) : Destiny
 
 /** Tarea de pantalla completa, con principio y fin: sin barra. */
 @Serializable
@@ -101,6 +100,8 @@ internal val navigationConfig = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(Splash::class, Splash.serializer())
+            subclass(Welcome::class, Welcome.serializer())
+            subclass(Entry::class, Entry.serializer())
             subclass(Login::class, Login.serializer())
             subclass(Register::class, Register.serializer())
             subclass(ResetPassword::class, ResetPassword.serializer())
@@ -113,7 +114,6 @@ internal val navigationConfig = SavedStateConfiguration {
             subclass(VehicleDetail::class, VehicleDetail.serializer())
             subclass(EditVehicle::class, EditVehicle.serializer())
             subclass(DefaultPlaceEditor::class, DefaultPlaceEditor.serializer())
-            subclass(MaintenanceHistory::class, MaintenanceHistory.serializer())
             subclass(ChangeEmail::class, ChangeEmail.serializer())
             subclass(ChangePassword::class, ChangePassword.serializer())
             subclass(DeleteAccount::class, DeleteAccount.serializer())

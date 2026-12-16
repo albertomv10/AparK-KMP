@@ -113,7 +113,9 @@ ViewModels, all in `SharedModule.kt`.
 Destinations live in `Destiny.kt` and each declares `showsTabBar`, rather than the shell keeping a
 list someone has to remember to update.
 
-**Auth flow**: Splash → Login/Register → EmailVerification → Tabs.
+**Auth flow** (spec 031): Splash → Welcome (the three-step carousel, only the first time on each
+device: `welcome_seen`) → Entry → Login/Register → EmailVerification → Tabs. Signing out goes to
+Entry (`goToEntry`). Where Splash goes is `startDestination`, a pure function with its test.
 
 **expect/actual** for maps (`AparKMap`), location (`LocationSource`), the social sign-in buttons,
 permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSettingsHandler`).
@@ -129,18 +131,18 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `domain.model` | `User`, `Vehicle` (with nested `LocationModel`), `VehicleAttributes` (the closed lists), `VehicleDetails` (what can be edited), `VehicleMember`, `VehicleInvite`, `JoinResult`, `Incident`, `Reminder`, `MaintenanceRecord` (with `latestKm` and `parseEuroCents`); `ItvRules`, the ITV deadlines of RD 920/2017 |
 | `domain.repository` | Repository interfaces |
 | `domain.usecase` | One `operator fun invoke()` each |
-| `presentation.splash` · `presentation.auth.*` | Splash, login, register, verification, reset |
-| `presentation.home` | Map + vehicle carousel: park, and open the detail. No edit mode since spec 016. One row per job on each card (spec 022): who it is, how it is — `ShortParkedText` and one icon per open incident type — and «Aparcar» |
+| `presentation.splash` · `presentation.welcome` · `presentation.entry` · `presentation.auth.*` | Splash and `startDestination`; the welcome carousel, its scenes built from the app's own pieces and `MapSketch`; the entry; login, register, verification and reset, sharing `AuthParts.kt`; Google and Apple in `auth.social.SocialLoginViewModel`, which login and register share |
+| `presentation.home` | Map + vehicle carousel: park, and open the detail. No edit mode since spec 016. Each card (spec 031): the name and «1 de 3»; `ShortParkedText` with the parker's avatar; the regulated chip and «N pendientes»; «Aparcar aquí» and the default place (its name, or the house alone — to set one, or one saved without a name). Parking turns the card into «Aparcado aquí» with «Deshacer» |
 | `presentation.vehicles` · `presentation.account` | The vehicle list, with «Pendiente» on top — every vehicle's due dates that warn (spec 025), then its open incidents (spec 020) — and where vehicles are reordered (spec 016); and the account: name, email, password, theme, sign out, delete |
-| `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join, edit, and the detail: where it is, its incidents, its data, its members, transfer and remove |
-| `presentation.maintenance` | The maintenance section of the detail (spec 027): the three latest, «Ver todo (N)», the record sheet, the form, and each type's label and icon; and `MaintenanceHistoryScreen`, the whole history by year |
+| `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join (the code in eight cells; after creating, «¿Dónde lo dejas normalmente?»), edit, and the detail (spec 031): a summary — mini map, plate, who parked, three tiles — and four sections: Estado (due dates and incidents), Historial (maintenance), Datos (default place and data) and Miembros (members, invite, transfer, remove); invite also next to edit |
+| `presentation.maintenance` | «Historial» in the detail (specs 027 and 031): spent this year and the last km, «Añadir intervención», every record by year, the record sheet, the form, and each type's label and icon. There is no separate history screen any more |
 | `presentation.reminders` | The due-dates section of the detail (spec 025): the list, the form sheet, «Hecho» with the proposed next date, and each kind's label, icon and colour |
-| `presentation.regulated` | The paid-parking end time (spec 030): `RegulatedParkingSheet` and its ViewModel — shortcuts, the time picker, how long before to remind, «Como alarma» and the permission notes —, `RegulatedChip` on the map card and `RegulatedRow` in the detail; and `ParkingRemindersViewModel`, which reconciles what this device scheduled against the vehicles |
-| `presentation.incidents` | The incidents section of the detail (spec 019): the list, the report sheet, resolve with «Deshacer», the folded resolved ones, and each code's label, icon, colour and `IncidentTypeIcon`; and `cardIncidents`, what the map card shows (spec 020) |
+| `presentation.regulated` | The paid-parking end time (spec 030): `RegulatedParkingSheet` and its ViewModel — shortcuts, the time picker, how long before to remind, «Como alarma» and the permission notes —, `RegulatedChip` on the map card; and `ParkingRemindersViewModel`, which reconciles what this device scheduled against the vehicles |
+| `presentation.incidents` | The incidents section of the detail (spec 019): the list, the report sheet, resolve with «Deshacer», the folded resolved ones, and each code's label and icon — outlined, in the text colour: categories no longer have colours (spec 031) |
 | `presentation.vehicleform` | The form shared by create and edit, its pure reducer, and the labels, icons and swatches of each code; the type is required when creating (spec 026) |
-| `presentation.components` | Shared composables: map, buttons, dialog, permission handlers, `SectionTitle`, `DraftTextField` (every text field in a sheet or dialog, spec 029), the tab bar with its badges, and `ParkedText` — «Aparcado hace 5 min por Edu», the sentence the list and the detail share; the map card uses `ShortParkedText`, «Hace 5 min · Edu», and still announces the long one (spec 022) |
+| `presentation.components` | The design system (spec 031): `AparkButton` and its variants, `AparkLink`, `SocialButton`, `AparkChip`/`AparkChoiceChip`, `PersonAvatar`, `Plate`, `Tile`/`TileRow`, `SegmentedControl`, `AparkRow`/`RowGroup`, `RoundIconButton`, `AparkTopBar`, `AparkSheet`/`AparkFormSheet`, `AparkDialog`, `AparkSnackbar`, `AparkSwitch`, `AparkTextField`, the mark and wordmark, `VehiclePin` and `MiniMap`; also map, permission handlers, `SectionTitle`, `DraftTextField` (every text field in a sheet or dialog, spec 029), the tab bar with its badges, and `ParkedText` — «Aparcado hace 5 min por Edu», the sentence the list and the detail share; the map card uses `ShortParkedText`, «Hace 5 min · Edu», and still announces the long one (spec 022) |
 | `presentation.navigation` | Navigation 3 setup; `SessionViewModel`, the one exit; `PendingCountViewModel`, the badge on *Vehículos* (spec 020) |
-| `di` · `ui.theme` · `utils` | Koin modules, Material 3 theme, helpers |
+| `di` · `ui.theme` · `utils` | Koin modules; the theme (spec 031): `AparKTheme` with the canvas tokens (`AparkColors`, `AparkType`, `AparkRadius`, spacing, elevation) poured into Material 3, and `RealWorldColors` for body paint and the DGT sticker; helpers |
 
 ### Firestore collections (as they are today)
 
@@ -271,7 +273,6 @@ graphify path "A" "B" --undirected
 | Backend | Firebase Auth + Firestore + Functions (`dev.gitlive:firebase` 2.4.0) |
 | Maps | Google Maps — `maps-compose` on Android, native `GMSMapView` on iOS |
 | Auth | Email/password, Google (Credential Manager / GIDSignIn), Apple |
-| Animations | Compottie |
 | Serialization | kotlinx.serialization |
 
 ## Key Gotchas
@@ -458,12 +459,16 @@ graphify path "A" "B" --undirected
   settings for keys it does not know, silently, and without the text iOS never offers the permission
   and the app falls back to a plain notification. The notification path asks for permission and
   waits for the answer before adding the request; adding it first loses it.
-- **Every Android vehicle pin is a `MarkerComposable`** (`VehiclePin`), not `defaultMarker`, since spec
-  024: the SDK's pin is an opaque `BitmapDescriptor` nothing can be drawn on, and the garage pin needs
-  a house inside. It is drawn on a `Canvas` with the SDK pin's shape and size (30 × 46 dp, a solid
-  head, a dark rim and dot), anchored at its tip. The Material `Place` icon was tried first: it is
-  smaller, and its head is a **hole**, so a white house on it vanished against the light map. iOS
-  keeps the SDK's pin and draws the house over it in Swift (`markerImageAtPlace`).
+- **The vehicle pin is drawn once, in common code, for both platforms** (spec 031): `drawVehiclePin`
+  on a `DrawScope` — the selected one with its type icon, the parker's initial in their colour and
+  the name above; the others small; the one at its default place with the house. Android draws it in
+  a `Canvas` inside `MarkerComposable`; iOS renders it to an `ImageBitmap` with `CanvasDrawScope`,
+  encodes it as PNG with Skia and hands Swift a `UIImage` at screen scale (`VehiclePinImage.ios.kt`),
+  which Swift sets as `marker.icon` anchored at the tip. Identical by construction; Swift no longer
+  draws pins.
+- **A person's colour is their position in `memberIds`** (`personSlot`, four colours that repeat; grey
+  if the parker is no longer a member). It is the same on every phone because the array is, and it
+  needs no field: if someone leaves, those after them change colour, which was accepted.
 - **A long press on a pin is never «park here»** (spec 024). Only the selected vehicle's pin is
   draggable; a long press on it starts the drag, and on any other pin does nothing. Both SDKs also
   report that long press to the map — iOS for every marker, Android for the non-draggable ones — and
@@ -587,7 +592,10 @@ graphify path "A" "B" --undirected
   the style returned it to *that*, not to a light map. Since the app has its own theme selector,
   the trait has to be pinned explicitly. Nothing in Swift mentioned the map's appearance, which is
   exactly why grepping for it found nothing: the behaviour came from the SDK's default.
-- **The map's dark style is one JSON in `commonMain`, applied two different ways.** Android passes
+- **Buildings are switched off on every map** (`isBuildingsEnabled` / `isBuildingEnabled`): the iOS SDK
+  ignores JSON styling for them and painted them cream and blue on the muted map.
+- **The map's styles are JSON in `commonMain` (`mapStyleJson(dark)`), applied two different ways.** Both
+  themes are muted now (spec 031), not only the dark one. Android passes
   it to `MapStyleOptions`; iOS has no maps-compose, so Kotlin hands the string to Swift through
   `updateMapStyle` and Swift builds a `GMSMapStyle` — whose initializer **throws**, so it needs
   `try?`. The Kotlin side compiled happily with the Swift broken; only Xcode caught it.
@@ -656,6 +664,43 @@ graphify path "A" "B" --undirected
   starting window on its own. If it ever matters, what is left to try is making the logo stand out
   on dark too (`windowSplashScreenIconBackgroundColor`, a white circle behind it), not fighting the
   colour.
+
+- **The design tokens live in `ui/theme/Tokens.kt`, copied by hand from the canvas's `tokens.css`**
+  (spec 031), and `AparKTheme` pours them into Material 3 so dialogs, pickers and sheets follow on
+  their own. Six canvas colours were adjusted to reach WCAG 4.5:1 and `brandFill` was added for blue
+  fills in dark; `ContrastTest` guards every text/background pair. **No `Color(0x` in
+  `presentation`**: real-world colours (body paint, DGT sticker) live in `ui/theme/RealWorldColors.kt`.
+- **Fonts are bundled**: Archivo 400–800 and Inter 700 for the plate, static files in
+  `composeResources/font`, because Android 7 ignores variable axes.
+- **The app icon, the splash mark and `AdaptiveLogo` are generated by `tools/brand/render-brand.swift`**
+  from `apark-mark.svg`, with AppKit in explicit sRGB (the blue came out lighter otherwise). The App
+  Store icon must have no alpha: the script writes it opaque. Rerun it if the mark changes.
+- **A form sheet is `AparkFormSheet`**, which already does what each sheet repeated since specs 019 and
+  029: the canvas header with «×» (which hides the sheet with its animation), the iOS keyboard inset
+  (`sheetShrinksAboveKeyboard`), closing the keyboard on a tap outside, and scrolling all of it or only
+  a part. `DraftTextField` is still the field inside.
+- **Choice chips announce themselves as checkboxes** (`AparkChoiceChip`, `Role.Checkbox`), like
+  `FilterChip`. With `Role.RadioButton`, Android stops offering the click on the selected option, and
+  in the vehicle form options can be unselected.
+- **`uiautomator dump` is how to check a field's accessible name**: the label has to appear as a child
+  of the `EditText`. A `contentDescription` set on a `BasicTextField` does not reach that node; what is
+  drawn in its `decorationBox` does — the invite code cells carry their label and hint that way.
+- **Field labels stay inside the field**, Material's. The canvas puts them above, which Material only
+  allows with `TextFieldState`; moving to it touches every field and the spec 029 keyboard fix, so it
+  was left for a spec of its own.
+- **`LightStatusBarIcons` counts the screens asking for it** (welcome and entry, on brand blue): the new
+  screen enters before the old one leaves, and restoring on dispose left dark icons over the blue. On
+  iOS it does nothing, and the status bar may come out dark there.
+- **`welcome_seen` is written before navigating, awaiting it**: leaving the carousel empties the stack,
+  which destroys its ViewModel and would cancel a write launched in `viewModelScope`.
+- **A default place may have no name** (spec 031): the field suggests «Garaje» but saves `""`, which the
+  rules accept (only-spaces is still refused). The map card then shows the house alone, «Datos» says
+  «Sin nombre» and texts call it «su plaza» (`textName()`). Older apps show an empty button for it.
+- **Creating a vehicle returns its id** (`createVehicle`), so «Nuevo vehículo» can offer its default
+  place right after.
+- **Moving an Android resource between folders under the same name** (`drawable-v24/` → `drawable/`)
+  leaves the incremental merge stale, and linking says it does not exist:
+  `./gradlew :composeApp:mergeDebugResources --rerun`.
 
 ### Testing on devices
 

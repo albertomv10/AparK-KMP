@@ -33,13 +33,13 @@ class DefaultPlaceTest {
 
     @Test
     fun `el nombre se guarda sin espacios en los bordes y como mucho de 40`() {
-        assertEquals("Plaza 23", SetDefaultPlaceUseCase.placeName("  Plaza 23 ", "Garaje"))
-        assertEquals(40, SetDefaultPlaceUseCase.placeName("x".repeat(50), "Garaje").length)
+        assertEquals("Plaza 23", SetDefaultPlaceUseCase.placeName("  Plaza 23 "))
+        assertEquals(40, SetDefaultPlaceUseCase.placeName("x".repeat(50)).length)
     }
 
     @Test
-    fun `sin nombre se llama como proponía el campo`() {
-        assertEquals("Garaje", SetDefaultPlaceUseCase.placeName("   ", "Garaje"))
-        assertEquals("Garage", SetDefaultPlaceUseCase.placeName("", "Garage"))
+    fun `sin nombre se guarda sin nombre - el campo solo lo sugiere`() {
+        assertEquals("", SetDefaultPlaceUseCase.placeName("   "))
+        assertEquals("", SetDefaultPlaceUseCase.placeName(""))
     }
 }

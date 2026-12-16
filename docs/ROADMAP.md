@@ -1,6 +1,6 @@
 # AparK — Roadmap y revisión de arquitectura
 
-- **Fecha**: 2026-08-07 · **Última revisión**: 2026-12-10
+- **Fecha**: 2026-08-07 · **Última revisión**: 2026-12-16
 - **Estado**: Acordado. Lo hecho se marca en las tablas de la parte 4, y el detalle está en el
   [CHANGELOG](../CHANGELOG.md)
 
@@ -457,6 +457,12 @@ defecto**. Eso es un ajuste que hay que diseñar en la fase 1, aunque no se use 
   app Android (`androidApp`) y una librería KMP sin variantes. Cuando se retome, dos specs: primero
   partir el módulo con AGP 9 y Compose 1.9.3, después subir Compose. **Tiene fecha de caducidad**: AGP
   10 retira las APIs antiguas, y Kotlin 2.5 depreca `androidTarget`.
+- **El rediseño visual — ✅ hecho en la [spec 031](specs/031-redesign/spec.md), la 2.0.0.** La
+  dirección «Señal»: mapa apagado, la acción en negro, el azul solo para la marca y el avatar de quien
+  aparcó dentro del pin; un tema propio con los tokens del lienzo sobre Material 3, Archivo e Inter
+  dentro de la app, icono y arranque nuevos, el detalle en secciones, y la bienvenida y la entrada.
+  Queda para otra spec, si se quiere, la etiqueta de los campos encima (pide `TextFieldState`) y la
+  hoja del mapa del lienzo en vez de las tarjetas, que se quedaron por decisión de Alberto.
 
 ---
 

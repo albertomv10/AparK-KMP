@@ -1,17 +1,10 @@
 package com.albertomedina.apark.presentation.components
 
 import android.content.Context
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
@@ -35,31 +28,16 @@ actual fun GoogleSignInButton(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    StandardAparKButton(
+    SocialButton(
+        text = buttonText,
+        logo = painterResource(Res.drawable.ic_google_24_webp),
         onClick = {
             coroutineScope.launch {
                 launchCredManBottomSheet(context, true, onTokenReceived, onError)
             }
         },
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.secondaryContainer
-    ) {
-
-        Image(
-            painter = painterResource(Res.drawable.ic_google_24_webp),
-            // Decorativo: el texto del botón ya dice qué es, y un lector de pantalla lo diría dos veces.
-            contentDescription = null,
-            modifier = Modifier.size(24.dp)
-        )
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Text(
-            text = buttonText,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelLarge
-        )
-    }
+        modifier = modifier
+    )
 }
 
 private suspend fun launchCredManBottomSheet(

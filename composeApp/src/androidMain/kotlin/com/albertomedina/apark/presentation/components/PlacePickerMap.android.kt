@@ -52,7 +52,9 @@ actual fun PlacePickerMap(
     val properties = remember(isDarkMode, hasFine) {
         MapProperties(
             isMyLocationEnabled = hasFine,
-            mapStyleOptions = if (isDarkMode) MapStyleOptions(darkMapStyleJson) else null
+            mapStyleOptions = MapStyleOptions(mapStyleJson(isDarkMode)),
+            // Sin edificios, como en iOS, donde el SDK los pinta sin hacer caso del estilo (spec 031).
+            isBuildingEnabled = false
         )
     }
 

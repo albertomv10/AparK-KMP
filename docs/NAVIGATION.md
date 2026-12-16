@@ -158,10 +158,15 @@ Editar · Compartir · Eliminar
 Así cada fase añade su sección sin rediseñar nada, y una sección vacía simplemente no se muestra.
 
 > **Así lo hizo el mantenimiento** ([spec 027](specs/027-maintenance-history/spec.md)): la sección del
-> detalle enseña las tres intervenciones más recientes, y «Ver todo (N)» abre
-> `Destiny.MaintenanceHistory`, en la pila de *Vehículos* y con la barra de pestañas. Es gestión
-> ocasional, a dos toques del detalle. Esa pantalla carga su propio `VehicleDetailViewModel` para los
-> nombres de los miembros y para saber si se ha perdido el acceso, como el detalle.
+> detalle enseñaba las tres intervenciones más recientes, y «Ver todo (N)» abría
+> `Destiny.MaintenanceHistory`.
+>
+> **El rediseño lo ordenó en secciones** ([spec 031](specs/031-redesign/spec.md)): el detalle es un
+> resumen —mini mapa, matrícula, quién aparcó y tres mosaicos— y un selector con cuatro secciones:
+> *Estado* (vencimientos e incidencias), *Historial* (todo el mantenimiento, por años), *Datos*
+> (ubicación predeterminada y ficha) y *Miembros*. `MaintenanceHistory` desapareció: el historial
+> completo está en su sección. La sección elegida se guarda con `rememberSaveable`; el ViewModel no
+> sabe de ella.
 
 ---
 
@@ -172,7 +177,7 @@ desaparecerla al entrar en un detalle da sensación de haberse salido de la app.
 
 Se oculta solo en lo que es **una tarea de pantalla completa**, con principio y fin:
 
-- Splash, login, registro, verificación de email, recuperar contraseña
+- Splash, bienvenida, entrada, login, registro, verificación de email, recuperar contraseña
 - Añadir vehículo
 
 Con barra o sin ella, **lo de abajo es del shell**: toda pantalla que vive dentro de `TabShell` pasa
@@ -212,3 +217,22 @@ de esa pantalla.
 - **Buscar.** Con un puñado de vehículos no hay nada que buscar.
 
 Estas tres se reconsideran si algún día un usuario tiene diez vehículos, no antes.
+
+---
+
+## El acceso, desde la spec 031
+
+```
+Splash ─┬─ con sesión y el email verificado ─────────────► Tabs
+        ├─ sin sesión, primera vez en este móvil ─► Welcome ─┐
+        └─ sin sesión, ya visto ─────────────────────────────┴─► Entry ─┬─► Register
+                                                                        └─► Login
+```
+
+- **Welcome** es el carrusel de tres pasos. «Saltar» y «Empezar» guardan `welcome_seen` en el DataStore
+  —del móvil, no de la cuenta— y llevan a la entrada.
+- **Entry** queda sola en la pila de fuera: al salir del carrusel y al cerrar sesión (`goToEntry`).
+  Desde ella se apila Login o Register, y pasar de uno a otro sustituye, no apila.
+- **«Usar otro email»** en la verificación cierra la sesión y deja Entry → Login, para que atrás no
+  vuelva a la verificación.
+

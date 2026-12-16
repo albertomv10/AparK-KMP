@@ -45,7 +45,6 @@ import com.albertomedina.apark.presentation.defaultplace.DefaultPlaceScreen
 import com.albertomedina.apark.presentation.editvehicle.EditVehicleScreen
 import com.albertomedina.apark.presentation.home.HomeScreen
 import com.albertomedina.apark.presentation.vehicledetail.VehicleDetailScreen
-import com.albertomedina.apark.presentation.maintenance.MaintenanceHistoryScreen
 import com.albertomedina.apark.presentation.vehicles.VehiclesScreen
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -191,6 +190,7 @@ fun TabShell(
                         HomeScreen(
                             onNavigateToDetails = { push(VehicleDetail(it)) },
                             onNavigateToAddVehicle = { push(AddVehicle) },
+                            onAddDefaultPlace = { push(DefaultPlaceEditor(it)) },
                             focusVehicleId = mapFocusVehicleId,
                             onFocusHandled = { mapFocusVehicleId = null }
                         )
@@ -223,12 +223,8 @@ fun TabShell(
                             onBack = { pop() },
                             onShowOnMap = { showOnMap(it) },
                             onEdit = { push(EditVehicle(it)) },
-                            onEditDefaultPlace = { push(DefaultPlaceEditor(it)) },
-                            onOpenMaintenance = { push(MaintenanceHistory(it)) }
+                            onEditDefaultPlace = { push(DefaultPlaceEditor(it)) }
                         )
-                    }
-                    is MaintenanceHistory -> NavEntry(key) {
-                        MaintenanceHistoryScreen(vehicleId = key.vehicleId, onBack = { pop() })
                     }
                     is DefaultPlaceEditor -> NavEntry(key) {
                         DefaultPlaceScreen(vehicleId = key.vehicleId, onBack = { pop() })
@@ -237,7 +233,11 @@ fun TabShell(
                         EditVehicleScreen(vehicleId = key.vehicleId, onBack = { pop() })
                     }
                     is AddVehicle -> NavEntry(key) {
-                        AddVehicleScreen(onBack = { pop() })
+                        AddVehicleScreen(
+                            onBack = { pop() },
+                            // En su lugar, no encima: atrás desde la plaza vuelve adonde se empezó.
+                            onPickDefaultPlace = { pop(); push(DefaultPlaceEditor(it)) }
+                        )
                     }
                     else -> error("Destino inesperado dentro de las pestañas: $key")
                 }

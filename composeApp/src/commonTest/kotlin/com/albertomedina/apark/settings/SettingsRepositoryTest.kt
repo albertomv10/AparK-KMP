@@ -78,4 +78,18 @@ class SettingsRepositoryTest {
         assertEquals(ThemeMode.SYSTEM, ThemeMode.from(null))
         assertEquals(ThemeMode.DARK, ThemeMode.from("DARK"))
     }
+
+    @Test
+    fun `sin nada guardado el carrusel no se ha visto`() = runTest {
+        assertEquals(false, repository().welcomeSeen.first())
+    }
+
+    @Test
+    fun `visto el carrusel se recuerda y no toca el tema`() = runTest {
+        val repository = repository()
+        repository.setThemeMode(ThemeMode.DARK)
+        repository.setWelcomeSeen()
+        assertEquals(true, repository.welcomeSeen.first())
+        assertEquals(ThemeMode.DARK, repository.themeMode.first())
+    }
 }

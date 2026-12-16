@@ -5,9 +5,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MarkEmailRead
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,6 +19,7 @@ import apark.composeapp.generated.resources.change_email_sent_title
 import apark.composeapp.generated.resources.change_email_submit
 import apark.composeapp.generated.resources.change_email_title
 import apark.composeapp.generated.resources.current_password_label
+import com.albertomedina.apark.presentation.components.AparkTextField
 import com.albertomedina.apark.presentation.components.PasswordField
 import com.albertomedina.apark.utils.getErrorMessage
 import org.jetbrains.compose.resources.stringResource
@@ -51,21 +49,16 @@ fun ChangeEmailScreen(
                 onDone = onBack
             )
         } else {
-            Text(
-                text = stringResource(Res.string.change_email_intro),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            FormHint(stringResource(Res.string.change_email_intro))
 
-            OutlinedTextField(
+            AparkTextField(
                 value = state.newEmail,
                 onValueChange = { viewModel.onEvent(ChangeEmailEvent.EmailChanged(it)) },
-                label = { Text(stringResource(Res.string.change_email_new_label)) },
+                label = stringResource(Res.string.change_email_new_label),
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
                 enabled = !state.isSubmitting,
                 isError = state.emailError != null,
-                supportingText = state.emailError?.let { { Text(getErrorMessage(it)) } },
+                supportingText = state.emailError?.let { getErrorMessage(it) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next)
             )
 

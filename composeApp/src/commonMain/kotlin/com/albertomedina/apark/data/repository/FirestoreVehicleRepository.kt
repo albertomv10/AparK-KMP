@@ -79,7 +79,7 @@ class FirestoreVehicleRepository(
         }
     }
 
-    override suspend fun createVehicle(userId: String, details: VehicleDetails): Result<Unit> {
+    override suspend fun createVehicle(userId: String, details: VehicleDetails): Result<String> {
         return try {
             val carRef = firestore.collection(FirestoreConstants.CARS_COLLECTION).document
 
@@ -111,7 +111,7 @@ class FirestoreVehicleRepository(
             batch.update(userRef, FirestoreConstants.CARS_FIELD to FieldValue.arrayUnion(carRef.id))
             batch.commit()
 
-            Result.success(Unit)
+            Result.success(carRef.id)
         } catch (e: Exception) {
             Result.failure(e)
         }

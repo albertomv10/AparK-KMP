@@ -16,7 +16,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +33,10 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.MarkerComposable
+import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.domain.model.parkerSlot
+import com.albertomedina.apark.domain.model.parkerInitial
+import com.albertomedina.apark.domain.model.VehicleType
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 import kotlinx.coroutines.CancellationException
@@ -95,7 +98,10 @@ actual fun AparKMap(
     val mapProperties = remember(isDarkMode, hasFine) {
         MapProperties(
             isMyLocationEnabled = hasFine,
-            mapStyleOptions = if (isDarkMode) MapStyleOptions(darkMapStyleJson) else null
+            // Siempre con estilo (spec 031): el apagado claro o el oscuro, nunca el de Google tal cual.
+            mapStyleOptions = MapStyleOptions(mapStyleJson(isDarkMode)),
+            // Sin edificios, como en iOS, donde el SDK los pinta sin hacer caso del estilo (spec 031).
+            isBuildingEnabled = false
         )
     }
 
@@ -108,6 +114,7 @@ actual fun AparKMap(
     // (`HomeEvent.MapShown`)—, así que izar su estado no arreglaría nada. Lo único que se ve es el
     // hueco mientras el mapa dibuja su primer fotograma, y lo que se hace con eso es taparlo.
     var isMapLoaded by remember { mutableStateOf(false) }
+    val pinPainter = rememberVehiclePinPainter()
 
     Box(modifier = modifier) {
         GoogleMap(
@@ -160,16 +167,26 @@ actual fun AparKMap(
                     }
 
                     val selected = index == selectedVehicleIndex
-                    val atPlace = vehicle.parkedAtPlace != null
+                    // El pin del rediseño (spec 031), dibujado en común: el mismo que recibe iOS como
+                    // imagen. El elegido lleva su nombre y el avatar de quien lo aparcó.
+                    val spec = VehiclePinSpec(
+                        selected = selected,
+                        atPlace = vehicle.parkedAtPlace != null,
+                        type = VehicleType.fromCode(vehicle.type),
+                        label = if (selected) vehicle.name else null,
+                        initial = if (selected) vehicle.parkerInitial else null,
+                        personSlot = vehicle.parkerSlot
+                    )
+                    val geometry = remember(spec, pinPainter, density) { pinPainter.geometry(spec, density) }
 
-                    // Un pin propio y no el del SDK (spec 024): `defaultMarker` es un BitmapDescriptor
-                    // opaco, sin forma de dibujarle encima la casa del garaje. Así el pin normal y el
-                    // de la casa tienen la misma forma. Las claves rehacen la imagen al cambiar.
+                    // Las claves rehacen la imagen del marcador cuando cambia algo de lo que dibuja.
                     MarkerComposable(
-                        selected, atPlace,
+                        spec, pinPainter.colors,
                         state = markerState,
                         title = vehicle.name,
-                        anchor = VehiclePinAnchor,
+                        anchor = geometry.anchor,
+                        // El elegido, por encima de los demás.
+                        zIndex = if (selected) 1f else 0f,
                         // Solo se arrastra el del vehículo elegido (spec 024): para mover otro, se
                         // elige antes, en el carrusel o tocando su pin.
                         draggable = selected,
@@ -180,7 +197,7 @@ actual fun AparKMap(
                             true
                         }
                     ) {
-                        VehiclePin(selected = selected, atPlace = atPlace)
+                        VehiclePin(spec, pinPainter, geometry)
                     }
                 }
             }
@@ -197,7 +214,7 @@ actual fun AparKMap(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                    .background(AparKTheme.colors.mapGround),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()

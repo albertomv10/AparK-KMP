@@ -69,6 +69,8 @@ fun DateField(
         readOnly = true,
         enabled = enabled,
         label = { Text(label) },
+        shape = AparkFieldDefaults.shape,
+        colors = AparkFieldDefaults.colors(),
         supportingText = supportingText,
         singleLine = true,
         trailingIcon = {

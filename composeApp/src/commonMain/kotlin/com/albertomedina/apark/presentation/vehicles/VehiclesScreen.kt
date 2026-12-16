@@ -1,5 +1,22 @@
 package com.albertomedina.apark.presentation.vehicles
 
+import com.albertomedina.apark.presentation.components.StandardAparKTextButton
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.ui.semantics.heading
+import com.albertomedina.apark.domain.model.VehicleType
+import com.albertomedina.apark.domain.model.parkerInitial
+import com.albertomedina.apark.domain.model.parkerSlot
+import com.albertomedina.apark.presentation.components.AvatarSize
+import com.albertomedina.apark.presentation.components.PersonAvatar
+import com.albertomedina.apark.presentation.components.AparkSnackbar
+import com.albertomedina.apark.utils.SnackbarMessage
+import com.albertomedina.apark.presentation.components.RoundIconButton
+import com.albertomedina.apark.presentation.components.RowGroup
+import com.albertomedina.apark.presentation.components.ShortParkedText
+import com.albertomedina.apark.presentation.vehicleform.icon
+import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.presentation.components.textName
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,8 +54,6 @@ import com.albertomedina.apark.domain.model.parkedAtPlace
 import com.albertomedina.apark.presentation.components.ParkedText
 import com.albertomedina.apark.presentation.navigation.TabShellDefaults
 import com.albertomedina.apark.presentation.components.SectionTitle
-import com.albertomedina.apark.presentation.vehicleform.VehicleAvatar
-import com.albertomedina.apark.presentation.vehicleform.hasAvatar
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sh.calvin.reorderable.ReorderableItem
@@ -87,15 +102,32 @@ fun VehiclesScreen(
 
     Scaffold(
         contentWindowInsets = TabShellDefaults.contentWindowInsets,
-        topBar = { TopAppBar(title = { Text(stringResource(Res.string.tab_vehicles)) }) },
-        floatingActionButton = {
-            if (!state.isReordering) {
-                FloatingActionButton(onClick = onNavigateToAddVehicle) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.home_add_vehicle))
+        // El título grande y el «+» a su lado, como en el lienzo (spec 031), en lugar de la barra y el
+        // botón flotante. Mientras se ordena, el «+» se va: no es momento de añadir.
+        topBar = {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                    .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(Res.string.tab_vehicles),
+                    style = AparKTheme.type.titleL,
+                    modifier = Modifier.weight(1f).semantics { heading() }
+                )
+                if (!state.isReordering) {
+                    RoundIconButton(
+                        icon = Icons.Outlined.Add,
+                        contentDescription = stringResource(Res.string.home_add_vehicle),
+                        onClick = onNavigateToAddVehicle
+                    )
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        // Aquí solo hay errores: de cargar o de ordenar.
+        snackbarHost = { SnackbarHost(snackbarHostState) { data -> AparkSnackbar(data, SnackbarMessage.Error(data.visuals.message)) } }
     ) { padding ->
         when {
             state.isLoading -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
@@ -166,121 +198,148 @@ private fun VehicleList(
         state = listState,
         contentPadding = PaddingValues(vertical = 8.dp)
     ) {
-        if (pending != null) pendingSection(pending, onOpen)
+        if (pending != null) pendingSection(pending, vehicles, onOpen)
 
         // El título de la lista lleva «Ordenar», que es lo que se hace con ella; mientras se ordena,
         // «Hecho» en el mismo sitio. Se ve en los dos modos, así que es lo primero de la lista al
         // ordenar y el botón no se mueve de la vista al cambiar.
         item(key = "vehicles_header") {
-            SectionTitle(stringResource(Res.string.vehicles_list_title), start = 16.dp) {
+            SectionTitle(stringResource(Res.string.vehicles_list_title), start = 20.dp) {
                 if (isReordering) {
-                    TextButton(onClick = onReorderDone) { Text(stringResource(Res.string.vehicles_reorder_done)) }
+                    StandardAparKTextButton(text = stringResource(Res.string.vehicles_reorder_done), onClick = onReorderDone)
                 } else if (vehicles.size >= 2) {
-                    TextButton(onClick = onReorder) { Text(stringResource(Res.string.vehicles_reorder)) }
+                    StandardAparKTextButton(text = stringResource(Res.string.vehicles_reorder), onClick = onReorder)
                 }
             }
         }
 
-        items(vehicles, key = { it.id }) { vehicle ->
-            ReorderableItem(reorderState, key = vehicle.id, enabled = isReordering) { isDragging ->
+        // Sin ordenar, los vehículos van juntos en un grupo, como en el lienzo (spec 031). Al ordenar, cada
+        // uno es un elemento de la lista, que es lo que necesita la librería para arrastrarlos.
+        if (!isReordering) {
+            item(key = "vehicles_group") {
+                RowGroup(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    vehicles.forEachIndexed { index, vehicle ->
+                        VehicleRow(
+                            vehicle = vehicle,
+                            currentUserId = currentUserId,
+                            onClick = { onOpen(vehicle.id) },
+                            divider = index < vehicles.lastIndex,
+                            trailing = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = AparKTheme.colors.textTertiary
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        } else items(vehicles, key = { it.id }) { vehicle ->
+            ReorderableItem(reorderState, key = vehicle.id, enabled = true) { isDragging ->
                 val elevation by animateDpAsState(if (isDragging) 6.dp else 0.dp)
                 val index = vehicles.indexOf(vehicle)
 
                 // Para el lector de pantalla, que no arrastra: subir y bajar de uno en uno.
-                val accessibility = if (isReordering) {
-                    Modifier.semantics {
-                        customActions = listOfNotNull(
-                            CustomAccessibilityAction(moveUp) { onMove(index, index - 1); true }
-                                .takeIf { index > 0 },
-                            CustomAccessibilityAction(moveDown) { onMove(index, index + 1); true }
-                                .takeIf { index < vehicles.lastIndex }
-                        )
-                    }
-                } else {
-                    Modifier
+                val accessibility = Modifier.semantics {
+                    customActions = listOfNotNull(
+                        CustomAccessibilityAction(moveUp) { onMove(index, index - 1); true }
+                            .takeIf { index > 0 },
+                        CustomAccessibilityAction(moveDown) { onMove(index, index + 1); true }
+                            .takeIf { index < vehicles.lastIndex }
+                    )
                 }
 
-                Surface(shadowElevation = elevation, modifier = accessibility) {
-                    Column {
-                        VehicleRow(
-                            vehicle = vehicle,
-                            currentUserId = currentUserId,
-                            onClick = if (isReordering) null else ({ onOpen(vehicle.id) }),
-                            trailing = {
-                                if (isReordering) {
-                                    Icon(
-                                        imageVector = Icons.Default.DragHandle,
-                                        // Decorativa: el lector de pantalla tiene «Subir» y «Bajar».
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier
-                                            .draggableHandle(
-                                                onDragStarted = {
-                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                }
-                                            )
-                                            .padding(8.dp)
+                Surface(
+                    shadowElevation = elevation,
+                    color = AparKTheme.colors.bgBase,
+                    modifier = accessibility.padding(horizontal = 16.dp)
+                ) {
+                    VehicleRow(
+                        vehicle = vehicle,
+                        currentUserId = currentUserId,
+                        onClick = null,
+                        divider = true,
+                        trailing = {
+                            Icon(
+                                imageVector = Icons.Default.DragHandle,
+                                // Decorativa: el lector de pantalla tiene «Subir» y «Bajar».
+                                contentDescription = null,
+                                tint = AparKTheme.colors.textSecondary,
+                                modifier = Modifier
+                                    .draggableHandle(
+                                        onDragStarted = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        }
                                     )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        )
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    }
+                                    .padding(8.dp)
+                            )
+                        }
+                    )
                 }
             }
         }
     }
 }
 
+/**
+ * Un vehículo de la lista (spec 031): el icono de su tipo, su nombre, y quién lo aparcó —su inicial en
+ * su color— con cuándo y la matrícula.
+ */
 @Composable
 private fun VehicleRow(
     vehicle: Vehicle,
     currentUserId: String?,
     /** `null` mientras se ordena: la fila no se puede tocar, para que tocar y arrastrar no se pisen. */
     onClick: (() -> Unit)?,
+    divider: Boolean,
     trailing: @Composable () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // El tipo y el color, como en la tarjeta del mapa (spec 015). Sin ninguno, nada.
-        if (vehicle.hasAvatar) {
-            VehicleAvatar(vehicle, size = 40.dp)
-            Spacer(Modifier.width(16.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = vehicle.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            ParkedText(
-                location = vehicle.lastLocation,
-                currentUserId = currentUserId,
-                placeName = vehicle.parkedAtPlace?.name,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (vehicle.licensePlate.isNotBlank()) {
+    val colors = AparKTheme.colors
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .heightIn(min = 64.dp)
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SquareIcon(VehicleType.fromCode(vehicle.type).icon)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = vehicle.licensePlate,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = vehicle.name,
+                    style = AparKTheme.type.bodyStrong,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    vehicle.parkerInitial?.let { initial ->
+                        PersonAvatar(initial, colors.person(vehicle.parkerSlot), size = AvatarSize.XS)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    ShortParkedText(
+                        location = vehicle.lastLocation,
+                        currentUserId = currentUserId,
+                        placeName = vehicle.parkedAtPlace?.textName(),
+                        style = AparKTheme.type.rowSub,
+                        color = colors.textSecondary,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (vehicle.licensePlate.isNotBlank()) {
+                        Text(
+                            " · ${vehicle.licensePlate}",
+                            style = AparKTheme.type.rowSub,
+                            color = colors.textSecondary,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
+            trailing()
         }
-        trailing()
+        if (divider) HorizontalDivider(color = colors.borderSubtle)
     }
 }
 
@@ -289,7 +348,8 @@ private fun EmptyState(modifier: Modifier) {
     Column(modifier.padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         Text(
             text = stringResource(Res.string.vehicles_empty),
-            style = MaterialTheme.typography.titleMedium,
+            style = AparKTheme.type.bodyStrong,
+            color = AparKTheme.colors.textSecondary,
             textAlign = TextAlign.Center
         )
     }

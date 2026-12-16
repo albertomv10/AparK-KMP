@@ -1,5 +1,27 @@
 package com.albertomedina.apark.reminders
 
+import android.text.format.DateFormat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.sp
+import com.albertomedina.apark.domain.settings.ThemeMode
+import com.albertomedina.apark.ui.theme.AparkFixedColors
+import com.albertomedina.apark.ui.theme.AparkRadius
+import kotlinx.coroutines.delay
+import java.util.Date
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -62,55 +84,102 @@ class ParkingAlarmActivity : ComponentActivity() {
         }
 
         setContent {
-            AparKTheme {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-                    Column(
-                        Modifier
-                            .fillMaxSize()
-                            .safeDrawingPadding()
-                            .padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            Icons.Outlined.Alarm,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(72.dp)
+            // En oscuro solo para la barra de estado: sobre el azul, sus iconos tienen que ser blancos.
+            AparKTheme(themeMode = ThemeMode.DARK) {
+                AlarmScreen(
+                    title = payload.title,
+                    text = payload.text,
+                    onStop = { ParkingAlarmService.stop(this@ParkingAlarmActivity) },
+                    onSnooze = {
+                        ParkingAlarmService.stop(this@ParkingAlarmActivity)
+                        scheduleAt(
+                            this@ParkingAlarmActivity,
+                            payload,
+                            System.currentTimeMillis() + ParkingAlarmService.SNOOZE_MILLIS
                         )
-                        Spacer(Modifier.height(24.dp))
-                        Text(
-                            payload.title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            payload.text,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(Modifier.height(48.dp))
-                        Button(
-                            onClick = { ParkingAlarmService.stop(this@ParkingAlarmActivity) },
-                            modifier = Modifier.fillMaxWidth().height(56.dp)
-                        ) { Text(stringResource(R.string.parking_alarm_stop)) }
-                        Spacer(Modifier.height(12.dp))
-                        OutlinedButton(
-                            onClick = {
-                                ParkingAlarmService.stop(this@ParkingAlarmActivity)
-                                scheduleAt(
-                                    this@ParkingAlarmActivity,
-                                    payload,
-                                    System.currentTimeMillis() + ParkingAlarmService.SNOOZE_MILLIS
-                                )
-                            },
-                            modifier = Modifier.fillMaxWidth().height(56.dp)
-                        ) { Text(stringResource(R.string.parking_alarm_snooze)) }
                     }
-                }
+                )
             }
         }
+    }
+}
+
+/**
+ * La alarma del lienzo (spec 031): el azul de la marca a pantalla completa, la hora grande, qué vehículo
+ * y por qué, y los dos botones al alcance del pulgar. Los colores son los fijos de la marca, no los del
+ * tema: es la misma de día y de noche, como la de un reloj.
+ */
+@Composable
+private fun AlarmScreen(title: String, text: String, onStop: () -> Unit, onSnooze: () -> Unit) {
+    val context = LocalContext.current
+    val blue = AparkFixedColors.markBlue
+    val white = AparkFixedColors.markWhite
+    // La hora de ahora, como en la alarma del Reloj; se repasa cada pocos segundos por si cambia el minuto.
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(5_000)
+            now = Date()
+        }
+    }
+    val clock = DateFormat.getTimeFormat(context).format(now)
+
+    Box(Modifier.fillMaxSize().background(blue)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier.size(168.dp).clip(CircleShape).background(white.copy(alpha = 0.10f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier.size(112.dp).clip(CircleShape).background(white.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Outlined.Alarm, contentDescription = null, tint = white, modifier = Modifier.size(56.dp))
+                }
+            }
+            Spacer(Modifier.height(28.dp))
+            Text(
+                clock,
+                style = AparKTheme.type.display.copy(fontSize = 72.sp, lineHeight = 76.sp),
+                color = white
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(title, style = AparKTheme.type.heading, color = white, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text,
+                style = AparKTheme.type.bodyL,
+                color = white.copy(alpha = 0.88f),
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.weight(1f))
+            AlarmButton(stringResource(R.string.parking_alarm_stop), container = white, content = blue, onClick = onStop)
+            Spacer(Modifier.height(12.dp))
+            AlarmButton(
+                stringResource(R.string.parking_alarm_snooze),
+                container = white.copy(alpha = 0.18f),
+                content = white,
+                onClick = onSnooze
+            )
+        }
+    }
+}
+
+@Composable
+private fun AlarmButton(text: String, container: Color, content: Color, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        shape = RoundedCornerShape(AparkRadius.button),
+        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content)
+    ) {
+        Text(text, style = AparKTheme.type.button)
     }
 }

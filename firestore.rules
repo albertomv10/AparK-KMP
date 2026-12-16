@@ -70,7 +70,8 @@ service cloud.firestore {
             && d.defaultPlace.keys().hasOnly(['name', 'latitude', 'longitude'])
             && d.defaultPlace.keys().hasAll(['name', 'latitude', 'longitude'])
             && d.defaultPlace.name is string
-            && d.defaultPlace.name.trim().size() > 0
+            // Vacía del todo es «sin nombre» (spec 031); solo espacios, no.
+            && (d.defaultPlace.name == '' || d.defaultPlace.name.trim().size() > 0)
             && d.defaultPlace.name.size() <= 40
             && d.defaultPlace.latitude is number
             && d.defaultPlace.latitude >= -90 && d.defaultPlace.latitude <= 90

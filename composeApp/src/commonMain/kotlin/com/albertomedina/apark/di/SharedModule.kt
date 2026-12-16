@@ -77,6 +77,7 @@ import com.albertomedina.apark.domain.usecase.UpdateVehicleUseCase
 import com.albertomedina.apark.domain.usecase.GetVehicleCatalogUseCase
 import com.albertomedina.apark.presentation.auth.login.LoginViewModel
 import com.albertomedina.apark.presentation.auth.register.RegisterViewModel
+import com.albertomedina.apark.presentation.auth.social.SocialLoginViewModel
 import com.albertomedina.apark.presentation.auth.resetPassword.ResetPassWordViewmodel
 import com.albertomedina.apark.presentation.auth.verification.EmailVerificationViewModel
 import com.albertomedina.apark.presentation.addvehicle.AddVehicleViewModel
@@ -91,6 +92,7 @@ import com.albertomedina.apark.presentation.regulated.ParkingRemindersViewModel
 import com.albertomedina.apark.presentation.regulated.RegulatedParkingViewModel
 import com.albertomedina.apark.presentation.defaultplace.DefaultPlaceViewModel
 import com.albertomedina.apark.presentation.splash.SplashViewModel
+import com.albertomedina.apark.presentation.welcome.WelcomeViewModel
 import com.albertomedina.apark.presentation.vehicles.VehiclesViewModel
 import com.albertomedina.apark.presentation.vehicledetail.VehicleDetailViewModel
 import com.albertomedina.apark.presentation.incidents.IncidentsViewModel
@@ -226,7 +228,8 @@ val sharedModule = module {
     factory { DeleteMaintenanceUseCase(repository = get()) }
     factory { RestoreMaintenanceUseCase(repository = get()) }
 
-    viewModel { SplashViewModel(authRepository = get()) }
+    viewModel { SplashViewModel(authRepository = get(), settingsRepository = get()) }
+    viewModel { WelcomeViewModel(settingsRepository = get()) }
 
     viewModel {
         VehiclesViewModel(
@@ -321,6 +324,12 @@ val sharedModule = module {
     viewModel {
         LoginViewModel(
             loginUseCase = get(),
+            crashReporter = get()
+        )
+    }
+
+    viewModel {
+        SocialLoginViewModel(
             loginGoogleUseCase = get(),
             loginAppleUseCase = get(),
             userRepository = get(),
@@ -355,6 +364,7 @@ val sharedModule = module {
             getVehicleListUseCase = get(),
             locateUserUseCase = get(),
             observeOpenIncidents = get(),
+            observeVehicleReminders = get(),
             crashReporter = get()
         )
     }

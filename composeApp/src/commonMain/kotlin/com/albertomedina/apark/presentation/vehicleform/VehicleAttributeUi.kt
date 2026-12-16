@@ -1,36 +1,21 @@
 package com.albertomedina.apark.presentation.vehicleform
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AirportShuttle
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Garage
-import androidx.compose.material.icons.filled.RvHookup
-import androidx.compose.material.icons.filled.TwoWheeler
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.TwoWheeler
+import androidx.compose.material.icons.outlined.AirportShuttle
+import androidx.compose.material.icons.outlined.RvHookup
+import androidx.compose.material.icons.outlined.Garage
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.domain.model.EmissionsLabel
 import com.albertomedina.apark.domain.model.Fuel
 import com.albertomedina.apark.domain.model.Powertrain
-import com.albertomedina.apark.domain.model.Vehicle
 import com.albertomedina.apark.domain.model.VehicleColor
 import com.albertomedina.apark.domain.model.VehicleType
+import com.albertomedina.apark.ui.theme.RealWorldColors
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -49,11 +34,11 @@ val VehicleType.label: StringResource
 
 val VehicleType?.icon: ImageVector
     get() = when (this) {
-        VehicleType.CAR -> Icons.Filled.DirectionsCar
-        VehicleType.MOTORCYCLE -> Icons.Filled.TwoWheeler
-        VehicleType.VAN -> Icons.Filled.AirportShuttle
-        VehicleType.MOTORHOME -> Icons.Filled.RvHookup
-        VehicleType.OTHER, null -> Icons.Filled.Garage
+        VehicleType.CAR -> Icons.Outlined.DirectionsCar
+        VehicleType.MOTORCYCLE -> Icons.Outlined.TwoWheeler
+        VehicleType.VAN -> Icons.Outlined.AirportShuttle
+        VehicleType.MOTORHOME -> Icons.Outlined.RvHookup
+        VehicleType.OTHER, null -> Icons.Outlined.Garage
     }
 
 val Powertrain.label: StringResource
@@ -96,22 +81,22 @@ val VehicleColor.label: StringResource
 
 /**
  * La muestra de cada color. Son colores de carrocería y no del tema, así que no cambian en modo
- * oscuro; el borde de [VehicleAvatar] y de la paleta es lo que hace visible el blanco o el negro.
+ * oscuro; el borde de la paleta es lo que hace visible el blanco o el negro.
  */
 val VehicleColor.swatch: Color
     get() = when (this) {
-        VehicleColor.WHITE -> Color(0xFFFFFFFF)
-        VehicleColor.BLACK -> Color(0xFF1C1C1E)
-        VehicleColor.GREY -> Color(0xFF8E8E93)
-        VehicleColor.SILVER -> Color(0xFFC9CDD2)
-        VehicleColor.BLUE -> Color(0xFF1F5AA6)
-        VehicleColor.RED -> Color(0xFFC62828)
-        VehicleColor.GREEN -> Color(0xFF2E7D32)
-        VehicleColor.YELLOW -> Color(0xFFF6C700)
-        VehicleColor.ORANGE -> Color(0xFFEF6C00)
-        VehicleColor.BROWN -> Color(0xFF6D4C41)
-        VehicleColor.PINK -> Color(0xFFFF48B6)
-        VehicleColor.PURPLE -> Color(0xFFBD00FF)
+        VehicleColor.WHITE -> RealWorldColors.bodyWhite
+        VehicleColor.BLACK -> RealWorldColors.bodyBlack
+        VehicleColor.GREY -> RealWorldColors.bodyGrey
+        VehicleColor.SILVER -> RealWorldColors.bodySilver
+        VehicleColor.BLUE -> RealWorldColors.bodyBlue
+        VehicleColor.RED -> RealWorldColors.bodyRed
+        VehicleColor.GREEN -> RealWorldColors.bodyGreen
+        VehicleColor.YELLOW -> RealWorldColors.bodyYellow
+        VehicleColor.ORANGE -> RealWorldColors.bodyOrange
+        VehicleColor.BROWN -> RealWorldColors.bodyBrown
+        VehicleColor.PINK -> RealWorldColors.bodyPink
+        VehicleColor.PURPLE -> RealWorldColors.bodyPurple
     }
 
 val EmissionsLabel.label: StringResource
@@ -126,51 +111,9 @@ val EmissionsLabel.label: StringResource
 /** Los colores de la pegatina de la DGT, para reconocerla de un vistazo. Sin etiqueta, ninguno. */
 val EmissionsLabel.badgeColor: Color?
     get() = when (this) {
-        EmissionsLabel.ZERO -> Color(0xFF1565C0)
-        EmissionsLabel.ECO -> Color(0xFF00897B)
-        EmissionsLabel.C -> Color(0xFF2E7D32)
-        EmissionsLabel.B -> Color(0xFFF6C700)
+        EmissionsLabel.ZERO -> RealWorldColors.labelZero
+        EmissionsLabel.ECO -> RealWorldColors.labelEco
+        EmissionsLabel.C -> RealWorldColors.labelC
+        EmissionsLabel.B -> RealWorldColors.labelB
         EmissionsLabel.NONE -> null
     }
-
-/** Negro o blanco, lo que se lea mejor encima de [background]. */
-fun contentColorOn(background: Color): Color =
-    if (background.luminance() > 0.5f) Color(0xDE000000) else Color.White
-
-/**
- * Si tiene algo que enseñar el avatar: el tipo o un color que esta versión conozca. Si no, no se
- * dibuja nada (criterio 9).
- */
-val Vehicle.hasAvatar: Boolean get() = type.isNotBlank() || VehicleColor.fromCode(color) != null
-
-/**
- * El icono del tipo sobre un círculo del color del vehículo: lo que distingue un vehículo de otro de
- * un vistazo, en la tarjeta del mapa, la lista y el detalle. Sin tipo, un icono genérico; sin color,
- * solo el borde.
- */
-@Composable
-fun VehicleAvatar(vehicle: Vehicle, size: Dp, modifier: Modifier = Modifier) {
-    val type = VehicleType.fromCode(vehicle.type)
-    val color = VehicleColor.fromCode(vehicle.color)
-    val fill = color?.swatch
-    val description = listOfNotNull(
-        type?.let { stringResource(it.label) },
-        color?.let { stringResource(it.label) }
-    ).joinToString(", ")
-
-    // Sin color, hueco: un fondo gris se confundiría con un vehículo gris o plata.
-    val background = if (fill != null) Modifier.background(fill, CircleShape) else Modifier
-    val tint = if (fill != null) contentColorOn(fill) else MaterialTheme.colorScheme.onSurfaceVariant
-
-    Box(
-        modifier
-            .size(size)
-            .clip(CircleShape)
-            .then(background)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(type.icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.6f))
-    }
-}

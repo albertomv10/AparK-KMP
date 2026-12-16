@@ -1,19 +1,8 @@
 package com.albertomedina.apark.presentation.components
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.unit.dp
+import com.albertomedina.apark.ui.theme.AparKTheme
 import apark.composeapp.generated.resources.Res
 import apark.composeapp.generated.resources.apple_login
 import apark.composeapp.generated.resources.ic_apple_white
@@ -26,18 +15,26 @@ var iosAppleSignInProvider: ((
     onError: (String, Boolean) -> Unit
 ) -> Unit)? = null
 
+/**
+ * Entrar con Apple está a medias: el target de iOS no tiene el *entitlement*, que exige la cuenta de
+ * pago de Apple Developer, y borrar una cuenta así está sin hacer (spec 012, criterio 6). Hasta
+ * entonces el botón no se compone: antes se veía y fallaba. Al activarlo, esto pasa a `true`.
+ */
+internal const val appleSignInEnabled = false
+
 @Composable
 actual fun AppleSignInButton(
     modifier: Modifier,
     onTokenReceived: (String, String) -> Unit,
     onError: (SocialLoginFailure) -> Unit
 ) {
-    val isDarkTheme = isSystemInDarkTheme()
+    if (!appleSignInEnabled) return
 
-    val backgroundColor = if (isDarkTheme) Color.White else Color.Black
-    val textColor = if (isDarkTheme) Color.Black else Color.White
-
-    StandardAparKButton(
+    SocialButton(
+        text = stringResource(Res.string.apple_login),
+        logo = painterResource(Res.drawable.ic_apple_white),
+        // El logo de Apple, de un solo color, va en el del texto: negro en claro, blanco en oscuro.
+        logoTint = AparKTheme.colors.textPrimary,
         onClick = {
             if (iosAppleSignInProvider != null) {
                 iosAppleSignInProvider?.invoke(
@@ -55,28 +52,6 @@ actual fun AppleSignInButton(
                 onError(SocialLoginFailure(SocialLoginReason.UNKNOWN, "Proveedor de Apple no inicializado en iOS"))
             }
         },
-        modifier = modifier,
-        color = backgroundColor
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-             Image(
-                 painter = painterResource(
-                     Res.drawable.ic_apple_white),
-                 // Decorativo: el texto del botón ya dice qué es, y un lector de pantalla lo diría dos veces.
-                 contentDescription = null,
-                 modifier = Modifier.width(16.dp),
-                 colorFilter = ColorFilter.tint(textColor)
-             )
-             Spacer(modifier = Modifier.width(8.dp))
-
-            Text(
-                text = stringResource(Res.string.apple_login),
-                color = textColor,
-                style = MaterialTheme.typography.labelLarge
-            )
-        }
-    }
+        modifier = modifier
+    )
 }

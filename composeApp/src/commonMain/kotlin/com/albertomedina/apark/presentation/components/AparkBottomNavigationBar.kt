@@ -1,11 +1,17 @@
 package com.albertomedina.apark.presentation.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.albertomedina.apark.ui.theme.AparKTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -18,6 +24,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * La barra no guarda estado: la pestaña activa vive en el shell, que es quien tiene las pilas.
  *
+ * El aspecto es el del lienzo (spec 031): la superficie con una línea fina encima, sin la píldora de
+ * Material bajo el icono, la pestaña activa en el color del texto y las demás en el terciario.
+ *
  * @param badges la chapita de cada pestaña que la lleva (spec 020): hoy, las incidencias abiertas en
  *   *Vehículos*. Con `0`, o sin entrada, no hay chapita.
  */
@@ -28,7 +37,17 @@ fun AparkBottomNavigationBar(
     modifier: Modifier = Modifier,
     badges: Map<Tab, Int> = emptyMap()
 ) {
-    NavigationBar(modifier = modifier) {
+    val c = AparKTheme.colors
+    val itemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = c.textPrimary,
+        selectedTextColor = c.textPrimary,
+        unselectedIconColor = c.textTertiary,
+        unselectedTextColor = c.textTertiary,
+        indicatorColor = Color.Transparent
+    )
+    Column(modifier) {
+    HorizontalDivider(color = c.borderSubtle)
+    NavigationBar(containerColor = c.bgSurface, tonalElevation = 0.dp) {
         Tab.entries.forEach { tab ->
             val label = stringResource(tab.label)
             val count = badges[tab] ?: 0
@@ -38,7 +57,9 @@ fun AparkBottomNavigationBar(
                     BadgedBox(
                         badge = {
                             if (count > 0) {
-                                Badge { Text(if (count > 99) "99+" else count.toString()) }
+                                Badge(containerColor = c.warn, contentColor = c.onWarn) {
+                                    Text(if (count > 99) "99+" else count.toString())
+                                }
                             }
                         }
                     ) {
@@ -51,13 +72,17 @@ fun AparkBottomNavigationBar(
                 label = {
                     Text(
                         label,
+                        style = if (current == tab) AparKTheme.type.micro.copy(fontWeight = AparKTheme.type.label.fontWeight)
+                        else AparKTheme.type.micro,
                         modifier = if (badgeDescription == null) Modifier
                         else Modifier.semantics { contentDescription = "$label, $badgeDescription" }
                     )
                 },
                 selected = current == tab,
-                onClick = { onSelect(tab) }
+                onClick = { onSelect(tab) },
+                colors = itemColors
             )
         }
+    }
     }
 }

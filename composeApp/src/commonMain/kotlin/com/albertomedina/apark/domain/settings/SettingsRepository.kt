@@ -12,4 +12,11 @@ import kotlinx.coroutines.flow.Flow
 interface SettingsRepository {
     val themeMode: Flow<ThemeMode>
     suspend fun setThemeMode(mode: ThemeMode)
+
+    /**
+     * Si en este móvil ya se vio el carrusel de bienvenida (spec 031). Es del móvil y no de la
+     * cuenta: quien instala la app en otro teléfono lo vuelve a ver, y quien cierra sesión, no.
+     */
+    val welcomeSeen: Flow<Boolean>
+    suspend fun setWelcomeSeen()
 }

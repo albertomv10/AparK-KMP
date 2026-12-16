@@ -1,6 +1,8 @@
 package com.albertomedina.apark.presentation.account
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -11,38 +13,42 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import apark.composeapp.generated.resources.Res
 import apark.composeapp.generated.resources.back
 import apark.composeapp.generated.resources.done
-import com.albertomedina.apark.presentation.components.StandardAparKButton
+import com.albertomedina.apark.presentation.components.AparkButton
+import com.albertomedina.apark.presentation.components.AparkButtonVariant
+import com.albertomedina.apark.presentation.components.AparkTopBar
 import com.albertomedina.apark.presentation.navigation.TabShellDefaults
+import com.albertomedina.apark.ui.theme.AparKTheme
 import com.albertomedina.apark.utils.getErrorMessage
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * El armazón de los formularios de la cuenta: barra con «atrás», contenido que se desplaza y sube
- * con el teclado. Sin barra de pestañas, que es lo que declaran sus destinos.
+ * El armazón de los formularios de la cuenta: atrás y el título arriba, como el resto de pantallas
+ * del rediseño (spec 031), y el contenido, que se desplaza y sube con el teclado. Sin barra de
+ * pestañas, que es lo que declaran sus destinos.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AccountFormScaffold(
     title: String,
@@ -52,13 +58,11 @@ internal fun AccountFormScaffold(
     Scaffold(
         contentWindowInsets = TabShellDefaults.contentWindowInsets,
         topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                    }
-                }
+            AparkTopBar(
+                title = title,
+                navigationIcon = Icons.AutoMirrored.Outlined.ArrowBack,
+                navigationDescription = stringResource(Res.string.back),
+                onNavigate = onBack
             )
         }
     ) { padding ->
@@ -69,26 +73,34 @@ internal fun AccountFormScaffold(
                 .consumeWindowInsets(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )
     }
 }
 
-/** El botón de enviar, que se convierte en un indicador mientras la petición está en marcha. */
+/**
+ * El botón de enviar, que se convierte en un indicador mientras la petición está en marcha. Con
+ * [destructive], en rojo: borrar la cuenta.
+ */
 @Composable
 internal fun ColumnScope.SubmitButton(
     text: String,
     isSubmitting: Boolean,
-    color: Color = MaterialTheme.colorScheme.primary,
+    destructive: Boolean = false,
     onClick: () -> Unit
 ) {
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(4.dp))
     if (isSubmitting) {
         CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
     } else {
-        StandardAparKButton(onClick = onClick, color = color) { Text(text) }
+        AparkButton(
+            text = text,
+            onClick = onClick,
+            variant = if (destructive) AparkButtonVariant.Danger else AparkButtonVariant.Primary,
+            fullWidth = true
+        )
     }
 }
 
@@ -96,38 +108,45 @@ internal fun ColumnScope.SubmitButton(
 @Composable
 internal fun GeneralError(key: String?) {
     key ?: return
-    Text(
-        text = getErrorMessage(key),
-        color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodyMedium
-    )
+    Text(text = getErrorMessage(key), color = AparKTheme.colors.danger, style = AparKTheme.type.bodyS)
+}
+
+/** Un texto que explica, en gris: lo que va a pasar, o lo que hace falta. */
+@Composable
+internal fun FormHint(text: String) {
+    Text(text = text, style = AparKTheme.type.bodyS, color = AparKTheme.colors.textSecondary)
 }
 
 /** Lo que se ve cuando la operación ha salido bien: qué ha pasado, y qué toca ahora. */
 @Composable
 internal fun ColumnScope.AccountFormDone(icon: ImageVector, title: String, body: String, onDone: () -> Unit) {
-    Spacer(Modifier.height(48.dp))
-    Icon(
-        icon,
-        contentDescription = null,
-        modifier = Modifier.size(64.dp).align(Alignment.CenterHorizontally),
-        tint = MaterialTheme.colorScheme.primary
-    )
-    Spacer(Modifier.height(16.dp))
+    val c = AparKTheme.colors
+    Spacer(Modifier.height(36.dp))
+    Box(
+        Modifier
+            .size(88.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(c.brandSoft)
+            .align(Alignment.CenterHorizontally),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = c.brand, modifier = Modifier.size(40.dp))
+    }
+    Spacer(Modifier.height(4.dp))
     Text(
         text = title,
-        // `titleLarge` y no `headlineSmall`: en la escala de este proyecto los headline son los
-        // pequeños (14sp), y el título quedaba por debajo del texto que lo explica.
-        style = MaterialTheme.typography.titleLarge,
+        style = AparKTheme.type.titleL,
+        color = c.textPrimary,
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().semantics { heading() }
     )
     Text(
         text = body,
-        style = MaterialTheme.typography.bodyLarge,
+        style = AparKTheme.type.bodyL,
+        color = c.textSecondary,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth()
     )
-    Spacer(Modifier.height(16.dp))
-    StandardAparKButton(onClick = onDone) { Text(stringResource(Res.string.done)) }
+    Spacer(Modifier.height(12.dp))
+    AparkButton(text = stringResource(Res.string.done), onClick = onDone, fullWidth = true)
 }

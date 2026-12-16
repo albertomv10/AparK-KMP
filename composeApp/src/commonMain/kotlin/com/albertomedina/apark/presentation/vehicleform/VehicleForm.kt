@@ -15,18 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,20 +47,25 @@ import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.domain.catalog.VehicleCatalog
 import com.albertomedina.apark.domain.catalog.searchNames
 import com.albertomedina.apark.domain.model.EmissionsLabel
-import com.albertomedina.apark.domain.model.parseDay
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
-import kotlin.time.Clock
-import com.albertomedina.apark.presentation.components.DateField
 import com.albertomedina.apark.domain.model.Powertrain
 import com.albertomedina.apark.domain.model.VehicleColor
 import com.albertomedina.apark.domain.model.VehicleType
+import com.albertomedina.apark.domain.model.parseDay
+import com.albertomedina.apark.presentation.components.AparkChoiceChip
+import com.albertomedina.apark.presentation.components.AparkTextField
+import com.albertomedina.apark.presentation.components.DateField
+import com.albertomedina.apark.presentation.components.FieldLabel
+import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.ui.theme.AparkRadius
+import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * El formulario de un vehículo, compartido por crear y editar (spec 015). Primero el tipo, la marca y
- * el modelo, porque con ellos se rellena el nombre; después la matrícula, y lo demás plegado en «Más
- * datos».
+ * El formulario de un vehículo, compartido por crear y editar (spec 015, con los componentes del lienzo
+ * desde la 031). Primero el tipo, la marca y el modelo, porque con ellos se rellena el nombre; después
+ * la matrícula y la matriculación, y lo demás plegado en «Más datos».
  *
  * No se desplaza solo: lo pone dentro de su pantalla quien lo usa, con lo que haga falta alrededor.
  */
@@ -82,66 +84,71 @@ fun VehicleForm(
     val brands = remember(catalog, type) { catalog.brandsFor(type) }
     val models = remember(catalog, d.make, type) { catalog.modelsOf(d.make, type) }
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        FieldLabel(stringResource(Res.string.vehicle_form_type))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            VehicleType.entries.forEach { option ->
-                FilterChip(
-                    selected = type == option,
-                    onClick = { onEvent(VehicleFormEvent.TypeSelected(option.code)) },
-                    label = { Text(stringResource(option.label)) },
-                    leadingIcon = { Icon(option.icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    enabled = enabled
-                )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FieldLabel(stringResource(Res.string.vehicle_form_type))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VehicleType.entries.forEach { option ->
+                    val selected = type == option
+                    AparkChoiceChip(
+                        text = stringResource(option.label),
+                        selected = selected,
+                        onClick = { onEvent(VehicleFormEvent.TypeSelected(option.code)) },
+                        icon = if (selected) option.icon else null,
+                        large = true,
+                        enabled = enabled
+                    )
+                }
             }
+            TypeHint(state)
         }
-        TypeHint(state)
 
-        SuggestionField(
-            value = d.make,
-            onValueChange = { onEvent(VehicleFormEvent.MakeChanged(it)) },
-            label = stringResource(Res.string.vehicle_form_make),
-            names = brands,
-            enabled = enabled,
-            // Elegida la marca, lo siguiente es el modelo.
-            onPicked = { focusManager.moveFocus(FocusDirection.Down) }
-        )
-
-        SuggestionField(
-            value = d.model,
-            onValueChange = { onEvent(VehicleFormEvent.ModelChanged(it)) },
-            label = stringResource(Res.string.vehicle_form_model),
-            names = models,
-            enabled = enabled,
-            // Elegido el modelo, el nombre ya está escrito: se cierra el teclado para que se vea.
-            onPicked = { focusManager.clearFocus() }
-        )
+        // Marca y modelo, uno al lado del otro: son cortos, y van juntos.
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SuggestionField(
+                value = d.make,
+                onValueChange = { onEvent(VehicleFormEvent.MakeChanged(it)) },
+                label = stringResource(Res.string.vehicle_form_make),
+                names = brands,
+                enabled = enabled,
+                // Elegida la marca, lo siguiente es el modelo.
+                onPicked = { focusManager.moveFocus(FocusDirection.Next) },
+                modifier = Modifier.weight(1f)
+            )
+            SuggestionField(
+                value = d.model,
+                onValueChange = { onEvent(VehicleFormEvent.ModelChanged(it)) },
+                label = stringResource(Res.string.vehicle_form_model),
+                names = models,
+                enabled = enabled,
+                // Elegido el modelo, el nombre ya está escrito: se cierra el teclado para que se vea.
+                onPicked = { focusManager.clearFocus() },
+                modifier = Modifier.weight(1f)
+            )
+        }
 
         val nameIsAutomatic = d.name.isBlank() || d.name.trim() == generatedName(d.make, d.model)
-        OutlinedTextField(
+        AparkTextField(
             value = d.name,
             onValueChange = { onEvent(VehicleFormEvent.NameChanged(it)) },
-            label = { Text(stringResource(Res.string.add_vehicle_name_label)) },
+            label = stringResource(Res.string.add_vehicle_name_label),
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             isError = state.nameError,
-            supportingText = {
-                when {
-                    state.nameError -> Text(stringResource(Res.string.add_vehicle_name_error))
-                    nameIsAutomatic -> Text(stringResource(Res.string.vehicle_form_name_auto))
-                }
+            supportingText = when {
+                state.nameError -> stringResource(Res.string.add_vehicle_name_error)
+                nameIsAutomatic -> stringResource(Res.string.vehicle_form_name_auto)
+                else -> null
             },
-            singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next)
         )
 
-        OutlinedTextField(
+        AparkTextField(
             value = d.licensePlate,
             onValueChange = { onEvent(VehicleFormEvent.PlateChanged(it)) },
-            label = { Text(stringResource(Res.string.add_vehicle_plate_label)) },
+            label = stringResource(Res.string.add_vehicle_plate_label),
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
-            singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done)
         )
 
@@ -172,14 +179,13 @@ private fun MoreDetails(state: VehicleFormState, onEvent: (VehicleFormEvent) -> 
     val d = state.details
     val powertrain = Powertrain.fromCode(d.powertrain)
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        FieldLabel(stringResource(Res.string.vehicle_form_powertrain))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        ChoiceGroup(stringResource(Res.string.vehicle_form_powertrain)) {
             Powertrain.entries.forEach { option ->
-                FilterChip(
+                AparkChoiceChip(
+                    text = stringResource(option.label),
                     selected = powertrain == option,
                     onClick = { onEvent(VehicleFormEvent.PowertrainSelected(option.code)) },
-                    label = { Text(stringResource(option.label)) },
                     enabled = enabled
                 )
             }
@@ -187,48 +193,57 @@ private fun MoreDetails(state: VehicleFormState, onEvent: (VehicleFormEvent) -> 
 
         // El combustible depende del sistema (criterio 3): un eléctrico no se reposta, uno de pila
         // de combustible solo lleva hidrógeno, y sin sistema elegido se ofrece todo.
-        FieldLabel(stringResource(Res.string.vehicle_form_fuel))
         when (powertrain) {
-            Powertrain.ELECTRIC -> Hint(stringResource(Res.string.vehicle_form_fuel_electric))
-            Powertrain.FUEL_CELL -> Hint(stringResource(Res.string.vehicle_form_fuel_hydrogen))
-            else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Powertrain.ELECTRIC, Powertrain.FUEL_CELL -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FieldLabel(stringResource(Res.string.vehicle_form_fuel))
+                Hint(stringResource(if (powertrain == Powertrain.ELECTRIC) Res.string.vehicle_form_fuel_electric else Res.string.vehicle_form_fuel_hydrogen))
+            }
+            else -> ChoiceGroup(stringResource(Res.string.vehicle_form_fuel)) {
                 (powertrain ?: Powertrain.OTHER).allowedFuels.forEach { option ->
-                    FilterChip(
+                    AparkChoiceChip(
+                        text = stringResource(option.label),
                         selected = d.fuel == option.code,
                         onClick = { onEvent(VehicleFormEvent.FuelSelected(option.code)) },
-                        label = { Text(stringResource(option.label)) },
                         enabled = enabled
                     )
                 }
             }
         }
 
-        FieldLabel(stringResource(Res.string.vehicle_form_color))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            VehicleColor.entries.forEach { option ->
-                ColorSwatch(
-                    color = option,
-                    selected = d.color == option.code,
-                    enabled = enabled,
-                    onClick = { onEvent(VehicleFormEvent.ColorSelected(option.code)) }
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            FieldLabel(stringResource(Res.string.vehicle_form_color))
+            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                VehicleColor.entries.forEach { option ->
+                    ColorSwatch(
+                        color = option,
+                        selected = d.color == option.code,
+                        enabled = enabled,
+                        onClick = { onEvent(VehicleFormEvent.ColorSelected(option.code)) }
+                    )
+                }
             }
         }
 
-        FieldLabel(stringResource(Res.string.vehicle_form_emissions))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ChoiceGroup(stringResource(Res.string.vehicle_form_emissions)) {
             EmissionsLabel.entries.forEach { option ->
-                FilterChip(
+                AparkChoiceChip(
+                    text = stringResource(option.label),
                     selected = d.emissionsLabel == option.code,
                     onClick = { onEvent(VehicleFormEvent.EmissionsLabelSelected(option.code)) },
-                    label = { Text(stringResource(option.label)) },
-                    leadingIcon = option.badgeColor?.let { badge ->
-                        { Box(Modifier.size(14.dp).background(badge, CircleShape)) }
-                    },
                     enabled = enabled
                 )
             }
         }
+    }
+}
+
+/** Una etiqueta y sus opciones en chips. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChoiceGroup(label: String, chips: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldLabel(label)
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
     }
 }
 
@@ -244,8 +259,10 @@ private fun SuggestionField(
     label: String,
     names: List<String>,
     enabled: Boolean,
-    onPicked: () -> Unit
+    onPicked: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val c = AparKTheme.colors
     var focused by remember { mutableStateOf(false) }
     // Si ya pone exactamente uno de la lista, porque se ha elegido o se ha escrito igual, no hay nada
     // más que sugerir. «skoda» sí sigue sugiriendo «Škoda», por si se quiere bien escrito.
@@ -253,48 +270,54 @@ private fun SuggestionField(
         if (names.any { it == value.trim() }) emptyList() else searchNames(value, names)
     }
 
-    Column {
-        OutlinedTextField(
+    Column(modifier) {
+        AparkTextField(
             value = value,
             onValueChange = onValueChange,
-            label = { Text(label) },
+            label = label,
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             enabled = enabled,
-            singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
         )
         if (focused && suggestions.isNotEmpty()) {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+            val shape = RoundedCornerShape(AparkRadius.field)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+                    .clip(shape)
+                    .background(c.bgSurface)
+                    .border(1.dp, c.borderSubtle, shape)
             ) {
-                Column {
-                    suggestions.forEachIndexed { index, suggestion ->
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Text(
-                            text = suggestion,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(role = Role.Button) {
-                                    onValueChange(suggestion)
-                                    onPicked()
-                                }
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                        )
-                    }
+                suggestions.forEachIndexed { index, suggestion ->
+                    if (index > 0) HorizontalDivider(color = c.borderSubtle)
+                    Text(
+                        text = suggestion,
+                        style = AparKTheme.type.body,
+                        color = c.textPrimary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Button) {
+                                onValueChange(suggestion)
+                                onPicked()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    )
                 }
             }
         }
     }
 }
 
-/** Una muestra de la paleta: el lector de pantalla dice su nombre y si está elegida (criterio 10). */
+/**
+ * Una muestra de la paleta, como en el lienzo: el círculo del color con su borde fino —el del tema,
+ * para que el blanco se vea en claro y el negro en oscuro—, y la elegida con un aro. El lector de
+ * pantalla dice su nombre y si está elegida (criterio 10).
+ */
 @Composable
 private fun ColorSwatch(color: VehicleColor, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val c = AparKTheme.colors
     val name = stringResource(color.label)
-    val fill = color.swatch
     Box(
         Modifier
             .size(48.dp)
@@ -303,47 +326,39 @@ private fun ColorSwatch(color: VehicleColor, selected: Boolean, enabled: Boolean
             .semantics { contentDescription = name },
         contentAlignment = Alignment.Center
     ) {
-        val ring = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
         Box(
             Modifier
-                .size(36.dp)
-                .background(fill, CircleShape)
-                .border(if (selected) 3.dp else 1.dp, ring, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            if (selected) {
-                Icon(
-                    Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = contentColorOn(fill),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
+                .size(40.dp)
+                .then(if (selected) Modifier.border(2.dp, c.textPrimary, CircleShape) else Modifier)
+                .padding(4.dp)
+                .background(color.swatch, CircleShape)
+                .border(1.dp, c.borderStrong, CircleShape)
+        )
     }
 }
 
+/** «Más datos»: el color, el motor, el combustible y la etiqueta, plegados en una tarjeta gris. */
 @Composable
 private fun MoreToggle(expanded: Boolean, onClick: () -> Unit) {
+    val c = AparKTheme.colors
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
+            .clip(RoundedCornerShape(AparkRadius.card))
+            .background(c.bgSubtle)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            stringResource(Res.string.vehicle_form_more),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f)
-        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(Res.string.vehicle_form_more), style = AparKTheme.type.bodyStrong, color = c.textPrimary)
+            Text(stringResource(Res.string.vehicle_form_more_hint), style = AparKTheme.type.bodyS, color = c.textSecondary)
+        }
         Spacer(Modifier.width(8.dp))
         Icon(
-            if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+            if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary
+            tint = c.textSecondary
         )
     }
 }
@@ -359,25 +374,20 @@ private fun TypeHint(state: VehicleFormState) {
             val message = stringResource(Res.string.vehicle_form_type_error)
             Text(
                 message,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                style = AparKTheme.type.caption,
+                color = AparKTheme.colors.danger,
                 modifier = Modifier.semantics { error(message) }
             )
         }
         state.typeRequired && state.details.type.isBlank() -> Text(
             stringResource(Res.string.vehicle_form_type_required),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = AparKTheme.type.caption,
+            color = AparKTheme.colors.textSecondary
         )
     }
 }
 
 @Composable
-private fun FieldLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
 private fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text, style = AparKTheme.type.bodyS, color = AparKTheme.colors.textSecondary)
 }

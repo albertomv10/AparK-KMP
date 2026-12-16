@@ -101,6 +101,10 @@ struct iOSApp: App {
             
             let mapView = GMSMapView(options: options)
             
+            // Sin la capa de edificios (spec 031): en iOS la pinta el SDK por su cuenta, sin hacer caso del
+            // estilo, y en el centro de una ciudad tiñe manzanas enteras de crema, o de azul en oscuro.
+            mapView.isBuildingsEnabled = false
+
             // Habilita el punto azul de ubicación actual
             mapView.isMyLocationEnabled = true
             mapView.settings.myLocationButton = false
@@ -113,16 +117,17 @@ struct iOSApp: App {
             return mapView
         }
         
-        // El tema del mapa lo decide la app, no el sistema: Kotlin manda el JSON del estilo
-        // oscuro, o nil para el normal. Es el mismo JSON que usa Android, desde commonMain.
-        AparKMap_iosKt.updateMapStyle = { json in
+        // El tema del mapa lo decide la app, no el sistema: Kotlin manda el JSON del estilo —siempre
+        // hay uno, el apagado claro o el oscuro (spec 031)— y si es el oscuro. Es el mismo JSON que usa
+        // Android, desde commonMain.
+        AparKMap_iosKt.updateMapStyle = { json, dark in
             guard let mapView = MapLocationController.shared.mapView else { return }
-            applyMapStyle(mapView, json: json)
+            applyMapStyle(mapView, json: json, dark: dark.boolValue)
         }
 
         // El mapa de elegir la ubicación predeterminada (spec 024): otro mapa, con su propio
         // controlador, que nace donde dice Kotlin y le avisa del centro cada vez que se para.
-        PlacePickerMap_iosKt.iosPlacePickerFactory = { lat, lng, zoom, styleJson in
+        PlacePickerMap_iosKt.iosPlacePickerFactory = { lat, lng, zoom, styleJson, dark in
             let options = GMSMapViewOptions()
             options.camera = GMSCameraPosition.camera(
                 withLatitude: lat.doubleValue,
@@ -130,10 +135,29 @@ struct iOSApp: App {
                 zoom: zoom.floatValue
             )
             let mapView = GMSMapView(options: options)
+            // Sin edificios, como el del carrusel (spec 031).
+            mapView.isBuildingsEnabled = false
             mapView.isMyLocationEnabled = true
             mapView.settings.myLocationButton = false
             mapView.delegate = PlacePickerController.shared
-            applyMapStyle(mapView, json: styleJson)
+            applyMapStyle(mapView, json: styleJson, dark: dark.boolValue)
+            return mapView
+        }
+
+        // El mini mapa del detalle (spec 031): otro mapa, quieto y sin delegado, que nace donde dice
+        // Kotlin y con su estilo. No se guarda en ningún sitio: Compose lo suelta al irse.
+        MiniMap_iosKt.iosMiniMapFactory = { lat, lng, styleJson, dark in
+            let options = GMSMapViewOptions()
+            options.camera = GMSCameraPosition.camera(
+                withLatitude: lat.doubleValue,
+                longitude: lng.doubleValue,
+                zoom: 16
+            )
+            let mapView = GMSMapView(options: options)
+            mapView.isBuildingsEnabled = false
+            mapView.settings.setAllGesturesEnabled(false)
+            mapView.isUserInteractionEnabled = false
+            applyMapStyle(mapView, json: styleJson, dark: dark.boolValue)
             return mapView
         }
 
@@ -198,18 +222,15 @@ struct iOSApp: App {
                 for marker in markers {
                     let position = CLLocationCoordinate2D(latitude: marker.lat, longitude: marker.lng)
                     let gmsMarker = GMSMarker(position: position)
-                    let vehicleIndex = Int(marker.vehicleIndex)
-                    let selectedVehicleIndex = Int(marker.selectedVehicleIndex)
-                    let colorToUse = if(selectedVehicleIndex == vehicleIndex) { UIColor.systemRed } else { UIColor.systemBlue}
-                    
-                    // En su ubicación predeterminada, el mismo pin con una casa (spec 024).
-                    gmsMarker.icon = marker.atPlace
-                        ? markerImageAtPlace(color: colorToUse)
-                        : GMSMarker.markerImage(with: colorToUse)
+                    // El pin viene dibujado de Kotlin (spec 031): el mismo dibujo que el de Android. Su
+                    // ancla es la punta, abajo en el centro.
+                    gmsMarker.icon = marker.icon
+                    gmsMarker.groundAnchor = CGPoint(x: 0.5, y: marker.anchorY)
                     gmsMarker.title = marker.title
                     // Solo se arrastra el del vehículo elegido (spec 024): para mover otro, se elige
-                    // antes, en el carrusel o tocando su pin.
-                    gmsMarker.isDraggable = selectedVehicleIndex == vehicleIndex
+                    // antes, en el carrusel o tocando su pin. Y va por encima de los demás.
+                    gmsMarker.isDraggable = marker.selected
+                    gmsMarker.zIndex = marker.selected ? 1 : 0
                     gmsMarker.userData = marker.id
                     gmsMarker.map = map
                     MapLocationController.shared.markers.append(gmsMarker)

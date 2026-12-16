@@ -2,6 +2,7 @@ package com.albertomedina.apark.data.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.albertomedina.apark.domain.settings.SettingsRepository
@@ -24,7 +25,17 @@ class DataStoreSettingsRepository(
         dataStore.edit { it[THEME_MODE] = mode.name }
     }
 
+    override val welcomeSeen: Flow<Boolean> = dataStore.data
+        // Ilegible, se enseña el carrusel otra vez: es lo que menos daño hace.
+        .catch { emit(androidx.datastore.preferences.core.emptyPreferences()) }
+        .map { it[WELCOME_SEEN] ?: false }
+
+    override suspend fun setWelcomeSeen() {
+        dataStore.edit { it[WELCOME_SEEN] = true }
+    }
+
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val WELCOME_SEEN = booleanPreferencesKey("welcome_seen")
     }
 }
