@@ -9,6 +9,26 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ## [Unreleased]
 
 ### Added
+- **El rediseño visual** ([spec 031](docs/specs/031-redesign/spec.md)), la 2.0.0: la dirección
+  «Señal» del lienzo de diseño, en Android e iOS.
+  - Un tema propio sobre Material 3 con los tokens del lienzo, claro y oscuro, con el contraste
+    comprobado por un test; Archivo como letra, e Inter para la matrícula, dentro de la app.
+  - Icono y arranque nuevos: la K blanca de trazo redondeado sobre el cuadrado azul, con su filete.
+  - El mapa, apagado en los dos temas, y el pin con el icono del tipo y la inicial de quien aparcó en
+    su color, el mismo en todos los móviles; dibujado una vez para las dos plataformas.
+  - La tarjeta del mapa: «N pendientes» y la hora del regulado en chips, y «Aparcado aquí» con
+    «Deshacer» en la propia tarjeta en lugar de un aviso.
+  - *Vehículos*: «Pendiente» agrupado por vehículo y las filas con el avatar de quien aparcó.
+  - El detalle: un resumen —mini mapa, matrícula, quién aparcó, tres mosaicos— y cuatro secciones:
+    Estado, Historial, Datos y Miembros. Invitar, también junto a editar.
+  - Hojas, diálogos, formularios y *Cuenta* con los componentes del lienzo; invitar es una hoja con el
+    código en grande, y unirse, ocho casillas. *Cuenta* enseña la versión.
+  - **La bienvenida**: un carrusel de tres pasos, solo la primera vez en cada móvil, y una entrada con
+    «Crear cuenta» y «Ya tengo cuenta». Cerrar sesión lleva a la entrada.
+  - Iniciar sesión, crear cuenta —ahora también con Google—, verificar el email y recuperar la
+    contraseña, rehechos.
+  - **La ubicación predeterminada se descubre mejor**: la casa en la tarjeta del mapa la pone, y al
+    crear un vehículo se pregunta dónde se deja normalmente. Puede guardarse sin nombre.
 - **El aparcamiento regulado** ([spec 030](docs/specs/030-regulated-parking/spec.md)): después de
   aparcar, se pone a qué hora termina —con atajos de +30 min, +1 h y +2 h, o eligiendo la hora— desde
   la tarjeta del mapa o el detalle.
@@ -176,6 +196,13 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   `docs/specs/_template/` y este `CHANGELOG.md`.
 
 ### Changed
+- **La versión pasa a 2.0.0 (8)**, por el rediseño (spec 031).
+- **Las reglas de Firestore admiten una ubicación predeterminada sin nombre** (`name == ''`; solo
+  espacios, no). Desplegadas en `apark-dev`; en producción, con la 2.0.0.
+- **El botón de Apple no se enseña** hasta que el inicio de sesión con Apple esté activado: se veía y
+  fallaba.
+- **Los iconos de incidencias, vencimientos y mantenimiento son de línea**, y las incidencias dejan de
+  tener un color por categoría.
 - **La fecha de matriculación sale debajo de la matrícula**, al crear y al editar, en lugar de dentro
   de «Más datos» (spec 026), para que se ponga al dar de alta el vehículo.
 - **La versión pasa a 1.4.1 (7).** Antes, a 1.4.0 (6) y a 1.3.0 (5).
@@ -240,6 +267,9 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   a las bases de datos `(default)` y `apark-at`.
 
 ### Removed
+- **La pantalla aparte del historial de mantenimiento** (`MaintenanceHistory`): el historial completo
+  está en la sección «Historial» del detalle (spec 031).
+- **Compottie y la animación del email de verificación**, sustituida por un dibujo fijo.
 - **Cinco imágenes que no usaba nada o que ya no hacen falta**, entre ellas el PNG del splash de
   2000 px: unos 530 KB menos dentro de la app de Android.
 - **El modo edición del carrusel**: la pulsación larga sobre una tarjeta ya no enseña la papelera
@@ -252,6 +282,10 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   y con él se va la vía de respaldo que todavía lo leía en la función de limpieza de vehículos.
 
 ### Fixed
+- **En Android, los iconos de la barra de estado siguen el tema de la app**, no el del sistema: con el
+  móvil en oscuro y la app en claro salían blancos sobre blanco (spec 031).
+- **«Deshacer» tras aparcar ya no deja los botones apagados** si la escritura no termina, sin conexión
+  (spec 031).
 - **En iPhone, escribir rápido en una hoja o un diálogo ya no descoloca letras**
   ([spec 029](docs/specs/029-text-fields-in-layers/spec.md)): en los formularios de incidencias,
   vencimientos y mantenimiento y en el nombre de *Cuenta*, una letra se quedaba a la derecha del

@@ -1,7 +1,7 @@
 # Spec: El rediseño visual
 
 - **ID**: 031-redesign
-- **Estado**: Aprobada — diseño en [design.md](design.md)
+- **Estado**: Implementada — diseño en [design.md](design.md), tareas en [tasks.md](tasks.md)
 - **Fecha**: 2026-12-15
 
 ## Problema / Por qué

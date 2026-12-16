@@ -114,7 +114,7 @@ visual, cuando él lo confirma.
 
 ## Cierre
 
-- [ ] `AGENTS.md`, `NAVIGATION.md`, `ROADMAP.md` y `CHANGELOG.md` (2.0.0). En `AGENTS.md`, además de lo
+- [x] `AGENTS.md`, `NAVIGATION.md`, `ROADMAP.md` y `CHANGELOG.md` (2.0.0). En `AGENTS.md`, además de lo
   del diseño:
   - mover un recurso de Android de carpeta conservando el nombre (`drawable-v24/` → `drawable/`) deja
     anticuada la fusión incremental, y el enlazado dice que no existe: `mergeDebugResources --rerun`;
@@ -130,5 +130,5 @@ visual, cuando él lo confirma.
     vieja, y restaurar al salir dejaba los iconos oscuros sobre el azul;
   - `welcome_seen` se escribe esperando a que termine antes de navegar, porque vaciar la pila destruye
     el ViewModel y cancelaría la escritura.
-- [ ] La spec, marcada como implementada.
+- [x] La spec, marcada como implementada.
 - [ ] El PR a `main`.
