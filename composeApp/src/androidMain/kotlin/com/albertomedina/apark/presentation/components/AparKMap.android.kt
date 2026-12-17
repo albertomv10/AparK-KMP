@@ -53,9 +53,9 @@ actual fun AparKMap(
     vehicles: List<Vehicle>,
     selectedVehicleIndex: Int,
     cameraRequests: Flow<CameraRequest>,
-    onMarkerDragged: (String, Double, Double) -> Unit,
-    onMarkerTapped: (String) -> Unit,
-    onMapLongPressed: (Double, Double) -> Unit
+    onMarkerDragged: (vehicleId: String, latitude: Double, longitude: Double) -> Unit,
+    onMarkerTapped: (vehicleId: String) -> Unit,
+    onMapLongPressed: (latitude: Double, longitude: Double) -> Unit
 ) {
 
     val context = LocalContext.current

@@ -172,13 +172,18 @@ Así cada fase añade su sección sin rediseñar nada, y una sección vacía sim
 
 ## Qué pantallas no llevan pestañas
 
-La barra acompaña a **todo lo que vive dentro de una pestaña**, incluido el detalle de un vehículo:
-desaparecerla al entrar en un detalle da sensación de haberse salido de la app.
-
-Se oculta solo en lo que es **una tarea de pantalla completa**, con principio y fin:
+La barra acompaña a **las raíces de las pestañas** —el mapa, la lista de vehículos y la cuenta—. Se
+oculta en lo que es **una tarea de pantalla completa**, con principio y fin, y en el detalle de un
+vehículo:
 
 - Splash, bienvenida, entrada, login, registro, verificación de email, recuperar contraseña
-- Añadir vehículo
+- Añadir y editar vehículo, su ubicación predeterminada; cambiar email o contraseña, eliminar la cuenta
+- **El detalle del vehículo**, del que se sale siempre con atrás
+
+El detalle llevó la barra hasta la 2.0.0, con la idea de que quitarla daba sensación de haberse salido
+de la app. En la práctica, abrir un vehículo desde el mapa y otro desde *Vehículos* dejaba dos
+detalles abiertos, uno en cada pestaña, y la barra saltaba de uno a otro sin enseñar nunca el mapa ni
+la lista. Sin barra no queda ningún detalle abierto detrás de otra pestaña.
 
 Con barra o sin ella, **lo de abajo es del shell**: toda pantalla que vive dentro de `TabShell` pasa
 `TabShellDefaults.contentWindowInsets` a su `Scaffold`, que pide solo los márgenes de arriba y de los

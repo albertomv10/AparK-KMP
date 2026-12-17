@@ -165,11 +165,12 @@ fun ShortParkedText(
     modifier: Modifier = Modifier,
     placeName: String? = null,
     style: TextStyle = LocalTextStyle.current,
-    color: Color = Color.Unspecified
+    color: Color = Color.Unspecified,
+    maxLines: Int = 1
 ) {
     if (location == null || location.timestamp == 0L) {
         val text = stringResource(Res.string.home_not_parked_yet)
-        Text(text, modifier, color = color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, modifier, color = color, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
         return
     }
     val who = whoParked(location, currentUserId)
@@ -186,7 +187,7 @@ fun ShortParkedText(
         modifier.semantics { contentDescription = long },
         color = color,
         style = style,
-        maxLines = 1,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis
     )
 }

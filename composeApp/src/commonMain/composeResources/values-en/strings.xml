@@ -203,7 +203,9 @@
 
     <!-- Detalle del vehículo, miembros y propiedad (spec 014) -->
     <string name="vehicle_detail_location_title">Where it is</string>
-    <string name="vehicle_detail_show_on_map">Show on map</string>
+    <string name="vehicle_detail_open_in_maps">Open in Maps</string>
+    <string name="maps_open_with">Open with</string>
+    <string name="maps_apple">Maps</string>
     <string name="vehicle_detail_members_title">Members</string>
     <string name="vehicle_detail_member_owner">Owner</string>
     <string name="vehicle_detail_member_you">You</string>
@@ -335,7 +337,6 @@
     <!-- Spec 020 -->
     <string name="pending_title">Pending</string>
     <string name="pending_all_clear">All good</string>
-    <string name="pending_more">And %1$d more</string>
     <string name="vehicles_list_title">Your vehicles</string>
     <string name="time_just_now">just now</string>
     <string name="time_minutes_ago">%1$d min ago</string>

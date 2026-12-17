@@ -3,6 +3,10 @@ package com.albertomedina.apark.presentation.entry
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,9 +47,13 @@ import org.jetbrains.compose.resources.stringResource
 fun EntryScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
     LightStatusBarIcons()
     val c = AparKTheme.colors
-    Column(Modifier.fillMaxSize().background(c.bgBase)) {
+    // El texto y los botones miden lo que necesiten, y como poco el 41 % de abajo; el azul, lo que
+    // quede. Con un reparto fijo, la letra grande dejaba «Ya tengo cuenta» cortado por abajo.
+    BoxWithConstraints(Modifier.fillMaxSize().background(c.bgBase)) {
+    val bottomMin = maxHeight * 0.41f
+    Column(Modifier.fillMaxSize()) {
         Box(
-            Modifier.fillMaxWidth().weight(0.59f).background(c.brandFill),
+            Modifier.fillMaxWidth().weight(1f).clipToBounds().background(c.brandFill),
             contentAlignment = Alignment.Center
         ) {
             MapSketch(c.onBrand.copy(alpha = 0.09f), c.onBrand.copy(alpha = 0.09f), Modifier.fillMaxSize())
@@ -63,27 +71,32 @@ fun EntryScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
                 ) {
                     AparkMark(112.dp)
                 }
-                AparkWordmark(44.sp, color = c.onBrand, kColor = c.onBrand)
+                // Es el logo, no texto: no crece con la letra del sistema.
+                AparkWordmark(with(LocalDensity.current) { 44.dp.toSp() }, color = c.onBrand, kColor = c.onBrand)
             }
         }
         Column(
             Modifier
                 .fillMaxWidth()
-                .weight(0.41f)
+                .heightIn(min = bottomMin)
                 .navigationBarsPadding()
                 .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(stringResource(Res.string.entry_title), style = AparKTheme.type.titleL, color = c.textPrimary, modifier = Modifier.semantics { heading() })
-            Text(stringResource(Res.string.entry_body), style = AparKTheme.type.bodyL, color = c.textSecondary)
-            Spacer(Modifier.weight(1f))
-            AparkButton(text = stringResource(Res.string.entry_create), onClick = onCreateAccount, fullWidth = true)
-            AparkButton(
-                text = stringResource(Res.string.entry_sign_in),
-                onClick = onSignIn,
-                variant = AparkButtonVariant.Tonal,
-                fullWidth = true
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(Res.string.entry_title), style = AparKTheme.type.titleL, color = c.textPrimary, modifier = Modifier.semantics { heading() })
+                Text(stringResource(Res.string.entry_body), style = AparKTheme.type.bodyL, color = c.textSecondary)
+            }
+            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AparkButton(text = stringResource(Res.string.entry_create), onClick = onCreateAccount, fullWidth = true)
+                AparkButton(
+                    text = stringResource(Res.string.entry_sign_in),
+                    onClick = onSignIn,
+                    variant = AparkButtonVariant.Tonal,
+                    fullWidth = true
+                )
+            }
         }
+    }
     }
 }

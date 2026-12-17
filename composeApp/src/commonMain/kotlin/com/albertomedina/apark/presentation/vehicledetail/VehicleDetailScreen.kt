@@ -32,6 +32,8 @@ import com.albertomedina.apark.presentation.components.AvatarSize
 import com.albertomedina.apark.presentation.components.CenteredVehiclePin
 import com.albertomedina.apark.presentation.components.ChipTone
 import com.albertomedina.apark.presentation.components.MiniMap
+import com.albertomedina.apark.presentation.components.rememberOpenInMaps
+import com.albertomedina.apark.ui.theme.isLargeFont
 import com.albertomedina.apark.presentation.components.PersonAvatar
 import com.albertomedina.apark.presentation.components.Plate
 import com.albertomedina.apark.presentation.components.RoundIconButton
@@ -182,7 +184,6 @@ fun VehicleDetailScreen(
     vehicleId: String,
     viewModel: VehicleDetailViewModel = koinViewModel(),
     onBack: () -> Unit,
-    onShowOnMap: (String) -> Unit,
     onEdit: (String) -> Unit,
     /** Abrir la ubicación predeterminada del vehículo, para ponerla, cambiarla o quitarla (spec 024). */
     onEditDefaultPlace: (String) -> Unit,
@@ -311,7 +312,6 @@ fun VehicleDetailScreen(
                     currentUserId = state.currentUserId,
                     openIncidents = incidents.incidents.count { it.status == Incident.STATUS_OPEN },
                     nextDue = reminders.today?.let { today -> nextDueOf(reminders.reminders, today) },
-                    onShowOnMap = { onShowOnMap(vehicle.id) },
                     onRegulated = { editingRegulated = true }
                 )
                 SegmentedControl(
@@ -380,7 +380,8 @@ internal fun nextDueOf(reminders: List<Reminder>, today: LocalDate): Pair<Remind
     reminders.mapNotNull { reminder -> reminder.daysLeft(today)?.let { reminder to it } }.minByOrNull { it.second }
 
 /**
- * El resumen del detalle (spec 031): el mini mapa —tocarlo lleva al mapa—, el nombre y la matrícula,
+ * El resumen del detalle (spec 031): el mini mapa —tocarlo abre la app de mapas del teléfono con un
+ * marcador, para saber volver andando—, el nombre y la matrícula,
  * quién lo aparcó, y tres mosaicos con lo que hay que saber de un vistazo: hasta cuándo puede estar
  * ahí, cuántas incidencias tiene abiertas y cuánto falta para el próximo vencimiento.
  */
@@ -390,20 +391,19 @@ private fun Summary(
     currentUserId: String?,
     openIncidents: Int,
     nextDue: Pair<Reminder, Int>?,
-    onShowOnMap: () -> Unit,
     onRegulated: () -> Unit
 ) {
     val colors = AparKTheme.colors
     val parked = (vehicle.lastLocation?.timestamp ?: 0L) != 0L
     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         vehicle.mapLocation?.let { point ->
-            val showOnMap = stringResource(Res.string.vehicle_detail_show_on_map)
+            val openInMapsLabel = stringResource(Res.string.vehicle_detail_open_in_maps)
+            val openInMaps = rememberOpenInMaps()
             Box(
                 Modifier
                     .fillMaxWidth()
                     .height(160.dp)
                     .clip(RoundedCornerShape(AparkRadius.media))
-                    .clickable(onClickLabel = showOnMap, role = Role.Button, onClick = onShowOnMap)
             ) {
                 MiniMap(point, Modifier.fillMaxSize())
                 CenteredVehiclePin(
@@ -418,11 +418,20 @@ private fun Summary(
                     Modifier.align(Alignment.Center)
                 )
                 AparkChip(
-                    text = showOnMap,
+                    text = openInMapsLabel,
                     tone = ChipTone.Neutral,
                     icon = Icons.Outlined.Map,
                     // A la derecha: abajo a la izquierda va el logo de Google, que tiene que verse.
                     modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp)
+                )
+                // El toque lo recoge una capa encima de todo, no el Box: el mapa lite de Android se lo
+                // quedaba y abría Google Maps a su manera, sin marcador.
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .clickable(onClickLabel = openInMapsLabel, role = Role.Button) {
+                            openInMaps(point, vehicle.name)
+                        }
                 )
             }
         }
@@ -431,10 +440,18 @@ private fun Summary(
             Text(vehicle.name, style = AparKTheme.type.titleL, modifier = Modifier.semantics { heading() })
             val details = vehicleDetailsLine(vehicle)
             if (vehicle.licensePlate.isNotBlank() || details.isNotEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (vehicle.licensePlate.isNotBlank()) Plate(vehicle.licensePlate)
-                    if (details.isNotEmpty()) {
-                        Text(details, style = AparKTheme.type.bodyS, color = colors.textSecondary, maxLines = 2)
+                // Con la letra grande, la marca y el modelo debajo de la matrícula: a su lado se cortaban.
+                if (isLargeFont()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (vehicle.licensePlate.isNotBlank()) Plate(vehicle.licensePlate)
+                        if (details.isNotEmpty()) Text(details, style = AparKTheme.type.bodyS, color = colors.textSecondary)
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (vehicle.licensePlate.isNotBlank()) Plate(vehicle.licensePlate)
+                        if (details.isNotEmpty()) {
+                            Text(details, style = AparKTheme.type.bodyS, color = colors.textSecondary, maxLines = 2)
+                        }
                     }
                 }
             }
@@ -573,15 +590,24 @@ private fun DataSection(vehicle: Vehicle, isOwner: Boolean, knownKm: KnownKm?, o
 /** Una fila de la ficha: qué es a la izquierda, su valor a la derecha, con su muestra si la tiene. */
 @Composable
 private fun DataRow(label: String, value: String? = null, marker: (@Composable () -> Unit)? = null) {
+    val labelText = @Composable { modifier: Modifier ->
+        Text(label, style = AparKTheme.type.bodyS, color = AparKTheme.colors.textSecondary, modifier = modifier)
+    }
+    // Con la letra grande, la etiqueta encima del valor: en el 45 % del ancho se partía «Combustibl / e».
+    if (isLargeFont()) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            labelText(Modifier)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                marker?.invoke()
+                if (value != null) Text(value, style = AparKTheme.type.body)
+            }
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            label,
-            style = AparKTheme.type.bodyS,
-            color = AparKTheme.colors.textSecondary,
-            // Un hueco entre las dos columnas: una etiqueta que ocupa justo su ancho quedaba pegada al
-            // valor («Fecha de matriculación21 dic 2020»).
-            modifier = Modifier.weight(0.45f).padding(end = 12.dp)
-        )
+        // Un hueco entre las dos columnas: una etiqueta que ocupa justo su ancho quedaba pegada al valor
+        // («Fecha de matriculación21 dic 2020»).
+        labelText(Modifier.weight(0.45f).padding(end = 12.dp))
         Row(
             Modifier.weight(0.55f),
             verticalAlignment = Alignment.CenterVertically,

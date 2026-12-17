@@ -691,6 +691,26 @@ graphify path "A" "B" --undirected
 - **`LightStatusBarIcons` counts the screens asking for it** (welcome and entry, on brand blue): the new
   screen enters before the old one leaves, and restoring on dispose left dark icons over the blue. On
   iOS it does nothing, and the status bar may come out dark there.
+- **Large system fonts are part of the design, from 1.3** (`isLargeFont()`, `ui/theme/LargeFont.kt`).
+  Above it, what sits side by side stacks: tiles, a row's trailing action when it takes over a quarter
+  (`AparkRow` is a custom `Layout` for that), data rows. Below it nothing
+  changes. Single-line labels that must stay single-line (segments, a bar's title) shrink to fit, but
+  never below what a 1.0 reader sees; button labels shrink with `ButtonLabel`. To check a screen:
+  `adb shell settings put system font_scale 2.0` (Android 14+ goes up to 2.0), and back to `1.0`.
+  Words broken mid-word («Incidenc / ias») are the sign something needs stacking.
+- **The map cards never stack or wrap, at any font size**: they must all be the same height, or the
+  pager jumps (it is as tall as the tallest page it has measured) and the Google logo with it.
+  `cardHeight()` adds up the line heights of each row, so it grows with the font; every row is one
+  line; the chips shorten through `AdaptiveChips` (a `SubcomposeLayout` that tries each level until it
+  fits) instead of wrapping; the default-place button is always the house alone.
+- **The detail's mini map opens the phone's maps app** with a pin named after the vehicle
+  (`rememberOpenInMaps()`: `geo:0,0?q=lat,lng(Name)` on Android, which gets the system chooser;
+  `maps.apple.com/?ll=…&q=…` on iOS). iOS has no chooser, so if Google Maps (`comgooglemaps://`) or
+  Waze is installed it asks with a `UIAlertController` action sheet; `canOpenURL` only answers for
+  schemes listed in `LSApplicationQueriesSchemes` (Info.plist). The tap is taken by a transparent
+  layer **on top** of the map: Android's lite-mode map swallows taps and opens Google Maps by itself, without a pin, so a `clickable` on the parent
+  never fired there. Coordinates are written with six decimals by hand, because `Double.toString`
+  gives `5.0E-4` near Greenwich.
 - **`welcome_seen` is written before navigating, awaiting it**: leaving the carousel empties the stack,
   which destroys its ViewModel and would cancel a write launched in `viewModelScope`.
 - **A default place may have no name** (spec 031): the field suggests «Garaje» but saves `""`, which the

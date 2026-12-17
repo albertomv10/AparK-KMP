@@ -203,7 +203,9 @@
 
     <!-- Detalle del vehículo, miembros y propiedad (spec 014) -->
     <string name="vehicle_detail_location_title">Dónde está</string>
-    <string name="vehicle_detail_show_on_map">Ver en el mapa</string>
+    <string name="vehicle_detail_open_in_maps">Abrir en Mapas</string>
+    <string name="maps_open_with">Abrir con</string>
+    <string name="maps_apple">Mapas</string>
     <string name="vehicle_detail_members_title">Miembros</string>
     <string name="vehicle_detail_member_owner">Dueño</string>
     <string name="vehicle_detail_member_you">Tú</string>
@@ -335,7 +337,6 @@
     <!-- Spec 020: lo pendiente de todos los vehículos, la tarjeta y la chapita -->
     <string name="pending_title">Pendiente</string>
     <string name="pending_all_clear">Todo en orden</string>
-    <string name="pending_more">Y %1$d más</string>
     <string name="vehicles_list_title">Tus vehículos</string>
     <string name="time_just_now">hace un momento</string>
     <string name="time_minutes_ago">hace %1$d min</string>

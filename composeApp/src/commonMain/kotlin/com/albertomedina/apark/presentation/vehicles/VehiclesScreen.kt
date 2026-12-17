@@ -1,5 +1,6 @@
 package com.albertomedina.apark.presentation.vehicles
 
+import com.albertomedina.apark.ui.theme.isLargeFont
 import com.albertomedina.apark.presentation.components.StandardAparKTextButton
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.outlined.Add
@@ -198,7 +199,7 @@ private fun VehicleList(
         state = listState,
         contentPadding = PaddingValues(vertical = 8.dp)
     ) {
-        if (pending != null) pendingSection(pending, vehicles, onOpen)
+        if (pending != null) pendingSection(pending, onOpen)
 
         // El título de la lista lleva «Ordenar», que es lo que se hace con ella; mientras se ordena,
         // «Hecho» en el mismo sitio. Se ve en los dos modos, así que es lo primero de la lista al
@@ -307,11 +308,14 @@ private fun VehicleRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             SquareIcon(VehicleType.fromCode(vehicle.type).icon)
+            // Con la letra grande, la matrícula en su propia línea y la frase en dos: al lado de la
+            // matrícula, «Su plaza · hoy a las 15:32» se quedaba en «Su pla…».
+            val large = isLargeFont()
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = vehicle.name,
                     style = AparKTheme.type.bodyStrong,
-                    maxLines = 1,
+                    maxLines = if (large) 2 else 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -325,9 +329,10 @@ private fun VehicleRow(
                         placeName = vehicle.parkedAtPlace?.textName(),
                         style = AparKTheme.type.rowSub,
                         color = colors.textSecondary,
+                        maxLines = if (large) 2 else 1,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    if (vehicle.licensePlate.isNotBlank()) {
+                    if (vehicle.licensePlate.isNotBlank() && !large) {
                         Text(
                             " · ${vehicle.licensePlate}",
                             style = AparKTheme.type.rowSub,
@@ -335,6 +340,9 @@ private fun VehicleRow(
                             maxLines = 1
                         )
                     }
+                }
+                if (vehicle.licensePlate.isNotBlank() && large) {
+                    Text(vehicle.licensePlate, style = AparKTheme.type.rowSub, color = colors.textSecondary)
                 }
             }
             trailing()

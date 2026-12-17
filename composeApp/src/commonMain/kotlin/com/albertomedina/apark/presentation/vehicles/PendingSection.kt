@@ -1,18 +1,13 @@
 package com.albertomedina.apark.presentation.vehicles
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,18 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.domain.model.Pending
-import com.albertomedina.apark.domain.model.PendingGroup
-import com.albertomedina.apark.domain.model.PendingItem
-import com.albertomedina.apark.domain.model.Vehicle
-import com.albertomedina.apark.domain.model.VehicleType
-import com.albertomedina.apark.domain.model.groupPending
-import com.albertomedina.apark.presentation.components.AparkChip
-import com.albertomedina.apark.presentation.components.ChipTone
+import com.albertomedina.apark.domain.model.PendingIncident
+import com.albertomedina.apark.domain.model.PendingReminder
+import com.albertomedina.apark.presentation.components.AparkRow
 import com.albertomedina.apark.presentation.components.RowGroup
 import com.albertomedina.apark.presentation.components.SectionTitle
 import com.albertomedina.apark.presentation.components.TimeAgoSentences
@@ -44,15 +33,15 @@ import com.albertomedina.apark.presentation.incidents.icon
 import com.albertomedina.apark.presentation.reminders.displayName
 import com.albertomedina.apark.presentation.reminders.icon
 import com.albertomedina.apark.presentation.reminders.reminderColor
-import com.albertomedina.apark.presentation.vehicleform.icon
 import com.albertomedina.apark.ui.theme.AparKTheme
 import com.albertomedina.apark.ui.theme.AparkRadius
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * «Pendiente», arriba en *Vehículos*: lo que avisa de cada vehículo, **agrupado por vehículo** (spec
- * 031). Cada grupo dice cuántas cosas tiene y enseña las tres más urgentes —los vencimientos primero,
- * porque tienen fecha límite (spec 025), y después las incidencias (spec 020)—; tocarlo abre el detalle.
+ * «Pendiente», arriba en *Vehículos*: los vencimientos que avisan de todos los vehículos, el más
+ * próximo primero (spec 025), y después las incidencias abiertas, la más reciente primero (spec 020),
+ * en una sola lista y cada uno con su vehículo. Los vencimientos van arriba porque tienen fecha límite.
+ * La spec 031 los agrupó por vehículo y se volvió a la lista: lo que importa es qué urge, no de quién.
  * Lo que justifica la pestaña: el carrusel dice **dónde está** cada vehículo, y esto, **cómo está**
  * (`docs/NAVIGATION.md`). El título de la lista, con «Ordenar», va aparte: se ve también mientras se
  * ordena.
@@ -62,15 +51,28 @@ import org.jetbrains.compose.resources.stringResource
  *
  * Las claves llevan prefijo para no chocar con las de los vehículos, que son sus ids.
  */
-fun LazyListScope.pendingSection(pending: Pending, vehicles: List<Vehicle>, onOpen: (vehicleId: String) -> Unit) {
+fun LazyListScope.pendingSection(pending: Pending, onOpen: (vehicleId: String) -> Unit) {
     if (!pending.isShown) return
 
     item(key = "pending_title") {
         SectionTitle(stringResource(Res.string.pending_title), start = 20.dp)
     }
-    val types = vehicles.associate { it.id to VehicleType.fromCode(it.type) }
-    items(groupPending(pending), key = { "pending_${it.vehicleId}" }) { group ->
-        PendingGroupCard(group, types[group.vehicleId], onClick = { onOpen(group.vehicleId) })
+    if (!pending.isEmpty) {
+        item(key = "pending_group") {
+            RowGroup(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                val last = pending.reminders.size + pending.incidents.size - 1
+                pending.reminders.forEachIndexed { index, row ->
+                    PendingReminderRow(row, divider = index < last, onClick = { onOpen(row.vehicleId) })
+                }
+                pending.incidents.forEachIndexed { index, row ->
+                    PendingIncidentRow(
+                        row,
+                        divider = pending.reminders.size + index < last,
+                        onClick = { onOpen(row.vehicleId) }
+                    )
+                }
+            }
+        }
     }
     if (pending.failed) {
         item(key = "pending_status") {
@@ -87,72 +89,46 @@ fun LazyListScope.pendingSection(pending: Pending, vehicles: List<Vehicle>, onOp
 val Pending.isShown: Boolean
     get() = !isEmpty || complete || failed
 
-/** Un vehículo y lo suyo: su icono, su nombre y cuántas cosas tiene, y debajo las más urgentes. */
+/**
+ * Un vencimiento: el icono de su tipo en el color de lo que falta, su nombre, y de qué vehículo es y
+ * cuánto falta o cuánto hace que venció (spec 025).
+ */
 @Composable
-private fun PendingGroupCard(group: PendingGroup, type: VehicleType?, onClick: () -> Unit) {
-    val colors = AparKTheme.colors
-    RowGroup(
-        Modifier
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(AparkRadius.card))
-            .clickable(role = Role.Button, onClick = onClick)
-    ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            SquareIcon(type.icon)
-            Text(
-                group.vehicleName,
-                style = AparKTheme.type.bodyStrong,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            AparkChip(text = group.total.toString(), tone = ChipTone.Warn)
-        }
-        group.shown.forEach { item ->
-            HorizontalDivider(color = colors.borderSubtle)
-            when (item) {
-                is PendingItem.Due -> PendingLine(
-                    icon = item.row.reminder.reminderKind.icon,
-                    name = item.row.reminder.displayName(),
-                    status = dueText(item.row.daysLeft),
-                    statusColor = reminderColor(item.row.daysLeft)
-                )
-                is PendingItem.Open -> PendingLine(
-                    icon = item.row.incident.icon,
-                    name = item.row.incident.displayName(),
-                    status = whenWhoText(item.row.incident.createdAt, Who.Unknown, TimeAgoSentences),
-                    statusColor = colors.textSecondary
-                )
-            }
-        }
-        if (group.more > 0) {
-            HorizontalDivider(color = colors.borderSubtle)
-            Text(
-                stringResource(Res.string.pending_more, group.more),
-                style = AparKTheme.type.label,
-                color = colors.brand,
-                modifier = Modifier.padding(vertical = 12.dp)
-            )
-        }
-    }
+private fun PendingReminderRow(row: PendingReminder, divider: Boolean, onClick: () -> Unit) {
+    val color = reminderColor(row.daysLeft)
+    AparkRow(
+        title = row.reminder.displayName(),
+        subtitle = "${row.vehicleName} · ${dueText(row.daysLeft)}",
+        subtitleColor = if (row.daysLeft < 0) color else AparKTheme.colors.textSecondary,
+        icon = row.reminder.reminderKind.icon,
+        iconTint = color,
+        divider = divider,
+        onClick = onClick,
+        trailing = { Chevron() }
+    )
 }
 
-/** Una cosa pendiente: su icono, su nombre y, a la derecha, cuánto falta o cuándo se reportó. */
+/** Una incidencia: su icono, su nombre, y de qué vehículo es y cuándo se reportó. Sin quién. */
 @Composable
-private fun PendingLine(icon: ImageVector, name: String, status: String, statusColor: Color) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Icon(icon, contentDescription = null, tint = AparKTheme.colors.textSecondary, modifier = Modifier.size(20.dp))
-        Text(name, style = AparKTheme.type.bodyS, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text(status, style = AparKTheme.type.bodyS, color = statusColor, maxLines = 1)
-    }
+private fun PendingIncidentRow(row: PendingIncident, divider: Boolean, onClick: () -> Unit) {
+    val whenText = whenWhoText(row.incident.createdAt, Who.Unknown, TimeAgoSentences)
+    AparkRow(
+        title = row.incident.displayName(),
+        subtitle = "${row.vehicleName} · $whenText",
+        icon = row.incident.icon,
+        divider = divider,
+        onClick = onClick,
+        trailing = { Chevron() }
+    )
+}
+
+@Composable
+private fun Chevron() {
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        tint = AparKTheme.colors.textTertiary
+    )
 }
 
 /** El icono en su cuadrado gris de las filas del lienzo. */

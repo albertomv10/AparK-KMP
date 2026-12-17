@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -149,11 +152,16 @@ private fun WelcomePage(page: Int) {
         1 -> Res.string.welcome_2_title to Res.string.welcome_2_body
         else -> Res.string.welcome_3_title to Res.string.welcome_3_body
     }
+    // El texto mide lo que necesite, y como poco el 44 % de abajo; la escena, lo que quede, recortada.
+    // Con un reparto fijo, la letra grande metía el texto debajo del botón.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val bottomMin = maxHeight * 0.44f
     Column(Modifier.fillMaxSize()) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .weight(0.56f)
+                .weight(1f)
+                .clipToBounds()
                 .background(c.brandFill)
                 .clearAndSetSemantics { }
                 .statusBarsPadding()
@@ -168,13 +176,20 @@ private fun WelcomePage(page: Int) {
             }
         }
         Column(
-            Modifier.fillMaxWidth().weight(0.44f).padding(start = 24.dp, end = 24.dp, top = 28.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = bottomMin)
+                .navigationBarsPadding()
+                // Debajo va el botón, que está por encima del carrusel: 52 de alto y 16 de margen, y otros
+                // 16 de aire.
+                .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 84.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Dots(page)
             Text(stringResource(title), style = AparKTheme.type.display, color = c.textPrimary, modifier = Modifier.semantics { heading() })
             Text(stringResource(body), style = AparKTheme.type.bodyL, color = c.textSecondary)
         }
+    }
     }
 }
 
