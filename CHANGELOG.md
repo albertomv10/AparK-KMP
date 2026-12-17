@@ -199,7 +199,8 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ### Changed
 - **El detalle de un vehículo es una pantalla completa, sin la barra de pestañas**, y se sale siempre
   con atrás. Antes el mapa y *Vehículos* podían tener cada uno su detalle abierto, y cambiar de
-  pestaña saltaba de uno a otro.
+  pestaña saltaba de uno a otro. Tocar el aviso del aparcamiento regulado devuelve además cada pestaña
+  a su pantalla principal, para no encontrarse luego un detalle abierto donde se esperaba la lista.
 - **El mini mapa del detalle abre la app de mapas del teléfono**, con un marcador con el nombre del
   vehículo: Google Maps en Android (`geo:`), Apple Maps en iOS. Desde ahí, «Cómo llegar» da el camino
   andando. Antes, en iOS llevaba al mapa de AparK, y en Android el mapa *lite* se quedaba el toque y

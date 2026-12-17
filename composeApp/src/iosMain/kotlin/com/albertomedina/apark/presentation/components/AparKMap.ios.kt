@@ -63,9 +63,9 @@ actual fun AparKMap(
     vehicles: List<Vehicle>,
     selectedVehicleIndex: Int,
     cameraRequests: Flow<CameraRequest>,
-    onMarkerDragged: (String, Double, Double) -> Unit,
-    onMarkerTapped: (String) -> Unit,
-    onMapLongPressed: (Double, Double) -> Unit
+    onMarkerDragged: (vehicleId: String, latitude: Double, longitude: Double) -> Unit,
+    onMarkerTapped: (vehicleId: String) -> Unit,
+    onMapLongPressed: (latitude: Double, longitude: Double) -> Unit
 ) {
     // El tema de la app, no el del sistema — igual que en Android, porque el selector de Cuenta
     // puede tenerlos en desacuerdo.

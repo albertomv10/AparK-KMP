@@ -100,14 +100,19 @@ fun TabShell(
 
     // Llevar al mapa un vehículo concreto: hoy, al abrir la app desde un aviso del aparcamiento regulado.
     // (El mini mapa del detalle llevaba aquí hasta que pasó a abrir la app de mapas del teléfono.)
-    // El mapa vuelve a su raíz, porque es ahí donde está el carrusel; desde otra pestaña, además,
-    // se cambia a la suya, y la otra conserva su pila como siempre.
+    // **Todas las pestañas vuelven a su raíz**, no solo el mapa, donde está el carrusel. Lo que hay
+    // encima de una raíz no lleva barra —el detalle, los formularios—, así que no se sale de ahí con
+    // las pestañas, solo con atrás: si el aviso lo dejara abierto, al volver a esa pestaña aparecería
+    // el detalle donde se esperaba la lista. Lo que se pierde es un formulario a medias, y para eso
+    // hace falta tocar el aviso justo mientras se edita.
     var mapFocusVehicleId by remember { mutableStateOf<String?>(null) }
 
     fun showOnMap(vehicleId: String) {
         mapFocusVehicleId = vehicleId
         isTabSwitch = false
-        while (mapStack.size > 1) mapStack.removeLastOrNull()
+        for (tabStack in listOf(mapStack, vehiclesStack, accountStack)) {
+            while (tabStack.size > 1) tabStack.removeLastOrNull()
+        }
         if (currentTab != Tab.MAP) goToTab(Tab.MAP)
     }
 
