@@ -8,26 +8,27 @@ solo se ve en un iPhone, cuando él lo confirma.
 
 ## Fase A — Los portales (Alberto)
 
-- [ ] El formulario de CarPlay, categoría *Parking*. Apuntar la fecha.
-- [ ] La clave `.p8` con *Apple Push Notifications*, *DeviceCheck* y *Sign in with Apple* (App ID
+- [x] El formulario de CarPlay, categoría *Parking*: enviado el 2026-12-18.
+- [x] La clave `.p8` con *Apple Push Notifications*, *DeviceCheck* y *Sign in with Apple* (App ID
   principal: `com.albertomedina.apark`). Guardarla fuera del repositorio, con su *Key ID*.
 - [ ] La capacidad *Push Notifications* en el App ID de release.
-- [ ] APNs: la clave en *Cloud Messaging* de `apark-dev` y de `apark-617fd`.
+- [x] APNs: la clave en *Cloud Messaging* de `apark-dev` y de `apark-617fd`.
 - [ ] Auth: el proveedor Apple activado en los dos proyectos, con *Team ID*, *Key ID* y la clave.
 - [ ] App Distribution (`apark-617fd`): invitar a la hermana y al amigo al grupo `ios-testers`, y
   registrar sus UDID en el portal (*Devices*).
 
 ## Fase B — Firma y reparto
 
-- [ ] `iosApp.entitlements` (Debug) y `iosAppRelease.entitlements` (Release): Sign in with Apple y
+- [x] `iosApp.entitlements` (Debug) y `iosAppRelease.entitlements` (Release): Sign in with Apple y
   App Attest en `development` / `production`.
-- [ ] `CODE_SIGN_ENTITLEMENTS` por configuración en `project.pbxproj`.
-- [ ] `Info.plist`: `ITSAppUsesNonExemptEncryption = NO`.
-- [ ] `tools/ios/ExportOptions.plist` y `tools/ios/distribute.sh`, con el número de build
+- [x] `CODE_SIGN_ENTITLEMENTS` por configuración en `project.pbxproj`.
+- [x] `Info.plist`: `ITSAppUsesNonExemptEncryption = NO`.
+- [x] `tools/ios/ExportOptions.plist` y `tools/ios/distribute.sh`, con el número de build
   `<versionCode>.<commits>`.
-- [ ] `xcodebuild` firmado en Debug y Release; `codesign` muestra los *entitlements* de la IPA.
-- [ ] La primera IPA en el iPhone de Alberto: arranca, entra con email y con Google. *(Alberto)*
-- [ ] App Attest verifica en las métricas, o se cambia a DeviceCheck y se repite.
+- [x] `xcodebuild` firmado (el archivo de Release); `codesign` muestra Apple y App Attest en producción.
+- [x] La primera IPA, 2.0.0 (8.175), en el iPhone de Alberto: arranca y funciona. *(Alberto, 2026-12-20)*
+- [x] App Attest verifica en las métricas de Firestore (100 % tras registrar el proveedor): no hace falta DeviceCheck.
+- [x] Registrar App Attest para *IOS AparK RELEASE* en App Check de `apark-617fd`. *(Alberto)*
 
 ## Fase C — Iniciar sesión con Apple
 
