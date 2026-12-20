@@ -2,12 +2,15 @@ package com.albertomedina.apark.presentation.account
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.albertomedina.apark.domain.auth.AppleAuth
+import com.albertomedina.apark.domain.auth.AppleAuthException
 import com.albertomedina.apark.domain.auth.AuthFailure
 import com.albertomedina.apark.domain.auth.AuthFailureReason
 import com.albertomedina.apark.domain.auth.SignInProvider
 import com.albertomedina.apark.domain.logging.CrashReporter
 import com.albertomedina.apark.domain.repository.AuthRepository
 import com.albertomedina.apark.domain.usecase.AccountDeletionImpact
+import com.albertomedina.apark.domain.usecase.AppleRevocationException
 import com.albertomedina.apark.domain.usecase.DeleteAccountUseCase
 import com.albertomedina.apark.domain.usecase.DeletionProof
 import com.albertomedina.apark.domain.usecase.GetAccountDeletionImpactUseCase
@@ -25,10 +28,21 @@ class DeleteAccountViewModel(
     private val getAccountDeletionImpactUseCase: GetAccountDeletionImpactUseCase,
     private val deleteAccountUseCase: DeleteAccountUseCase,
     private val signOutUseCase: SignOutUseCase,
+    private val appleAuth: AppleAuth,
     private val crashReporter: CrashReporter
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(DeleteAccountUiState(provider = authRepository.signInProvider()))
+    /**
+     * Con Apple en la cuenta, se confirma con Apple aunque tenga también contraseña o Google: es lo
+     * que da el código para revocar su acceso, como exige la App Store (spec 032). Solo se puede en
+     * iPhone; en Android se confirma con lo demás, y sin revocar.
+     */
+    private val _uiState = MutableStateFlow(
+        DeleteAccountUiState(
+            provider = authRepository.signInProvider(),
+            confirmWithApple = appleAuth.isAvailable && authRepository.hasAppleLinked()
+        )
+    )
     val uiState: StateFlow<DeleteAccountUiState> = _uiState.asStateFlow()
 
     init {
@@ -52,6 +66,7 @@ class DeleteAccountViewModel(
             }
             is DeleteAccountEvent.GoogleTokenReceived -> delete(DeletionProof.Google(event.idToken, event.accessToken))
             is DeleteAccountEvent.GoogleFailed -> onGoogleFailed(event.failure)
+            DeleteAccountEvent.AppleClicked -> confirmWithApple()
             // Cerrar sesión hace que la sesión de las pestañas lleve al login, como en cualquier
             // otro cierre. La cuenta ya no existe en el servidor.
             DeleteAccountEvent.DoneAcknowledged -> viewModelScope.launch { signOutUseCase() }
@@ -64,13 +79,13 @@ class DeleteAccountViewModel(
         viewModelScope.launch {
             deleteAccountUseCase(proof).fold(
                 onSuccess = { _uiState.update { it.copy(isSubmitting = false, done = true, password = "") } },
-                onFailure = { error -> onFailed(error) }
+                onFailure = { error -> onFailed(error, withApple = proof is DeletionProof.Apple) }
             )
         }
     }
 
     /** Lo de un campo va en ese campo; el resto, en el formulario, y lo desconocido a Crashlytics. */
-    private fun onFailed(error: Throwable) {
+    private fun onFailed(error: Throwable, withApple: Boolean) {
         val reason = (error as? AuthFailure)?.reason
         _uiState.update {
             when (reason) {
@@ -80,11 +95,40 @@ class DeleteAccountViewModel(
                 // borrado, y basta con volver a confirmar.
                 AuthFailureReason.REQUIRES_RECENT_LOGIN ->
                     it.copy(isSubmitting = false, generalError = "error_reauth_again")
-                else -> it.copy(
+                // Confirmó con otro Apple ID: la sesión sigue buena, como con Google (spec 032).
+                AuthFailureReason.WRONG_ACCOUNT if withApple ->
+                    it.copy(isSubmitting = false, generalError = "error_wrong_apple_account")
+                else -> if (error is AppleRevocationException) {
+                    // No se ha borrado nada: Apple exige revocar antes, y se puede repetir.
+                    crashReporter.recordFailure(DELETE_ACCOUNT_CONTEXT, error.cause?.message)
+                    it.copy(isSubmitting = false, generalError = "error_apple_revoke")
+                } else it.copy(
                     isSubmitting = false,
                     generalError = error.generalAccountErrorKey(crashReporter, DELETE_ACCOUNT_CONTEXT)
                 )
             }
+        }
+    }
+
+    private fun confirmWithApple() {
+        if (_uiState.value.isSubmitting) return
+        _uiState.update { it.copy(isSubmitting = true, generalError = null) }
+        viewModelScope.launch {
+            appleAuth.authorize().fold(
+                onSuccess = { apple ->
+                    _uiState.update { it.copy(isSubmitting = false) }
+                    delete(DeletionProof.Apple(apple))
+                },
+                onFailure = { error ->
+                    // Cerrar la hoja de Apple es una decisión, no un fallo.
+                    if ((error as? AppleAuthException)?.cancelled == true) {
+                        _uiState.update { it.copy(isSubmitting = false) }
+                    } else {
+                        crashReporter.recordFailure(DELETE_ACCOUNT_CONTEXT, error.message)
+                        _uiState.update { it.copy(isSubmitting = false, generalError = "error_apple_login") }
+                    }
+                }
+            )
         }
     }
 
@@ -103,6 +147,8 @@ class DeleteAccountViewModel(
 
 data class DeleteAccountUiState(
     val provider: SignInProvider = SignInProvider.PASSWORD,
+    /** Se confirma con Apple, en lugar de con [provider] (spec 032). */
+    val confirmWithApple: Boolean = false,
     /** `null` mientras se calcula. */
     val impact: AccountDeletionImpact? = null,
     val password: String = "",
@@ -117,5 +163,6 @@ sealed class DeleteAccountEvent {
     data object SubmitPassword : DeleteAccountEvent()
     data class GoogleTokenReceived(val idToken: String, val accessToken: String?) : DeleteAccountEvent()
     data class GoogleFailed(val failure: SocialLoginFailure) : DeleteAccountEvent()
+    data object AppleClicked : DeleteAccountEvent()
     data object DoneAcknowledged : DeleteAccountEvent()
 }

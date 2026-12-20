@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlin.coroutines.cancellation.CancellationException
 
 /** `Code=17009` dentro de la descripcion del NSError. */
+private const val APPLE_PROVIDER_ID = "apple.com"
+
 private val AUTH_ERROR_CODE = Regex("Code=(\\d+)")
 
 /**
@@ -37,7 +39,7 @@ private val ACCOUNT_GONE_CODES = setOf(
 
 /** La operacion que fallo. El mismo error de Firebase no significa lo mismo en todas. */
 private enum class AuthOperation {
-    LOGIN, REGISTER, REAUTHENTICATE, CHANGE_EMAIL, CHANGE_PASSWORD, RELOAD;
+    LOGIN, REGISTER, REAUTHENTICATE, CHANGE_EMAIL, CHANGE_PASSWORD, RELOAD, LINK;
 
     /** Se hace sobre una sesion abierta: si la cuenta ya no vale, es que la sesion termino. */
     val needsSession: Boolean get() = this != LOGIN && this != REGISTER
@@ -101,13 +103,20 @@ class FirebaseAuthRepository(
             this is FirebaseAuthWeakPasswordException || code == 17026L -> AuthFailureReason.WEAK_PASSWORD
             this is FirebaseAuthRecentLoginRequiredException || code == 17014L ->
                 AuthFailureReason.REQUIRES_RECENT_LOGIN
+            // Las dos colisiones de Apple (spec 032), antes que la general: en iOS gitlive las da
+            // todas como `FirebaseAuthUserCollisionException`. 17012 es entrar con Apple y que su
+            // email ya tenga otra cuenta; 17025, vincular un Apple ID que ya es de otra cuenta.
+            code == 17012L || nativeAuthErrorCode() == "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" ->
+                AuthFailureReason.ACCOUNT_EXISTS
+            code == 17025L || nativeAuthErrorCode() == "ERROR_CREDENTIAL_ALREADY_IN_USE" ->
+                AuthFailureReason.CREDENTIAL_IN_USE
             this is FirebaseAuthUserCollisionException || code == 17007L -> AuthFailureReason.EMAIL_ALREADY_IN_USE
             code == 17008L -> AuthFailureReason.INVALID_EMAIL // invalidEmail
 
             this is FirebaseAuthInvalidCredentialsException || code == 17009L -> when (operation) {
                 // Aqui no hay contrasena que pueda estar mal: solo el email que se ha escrito.
                 AuthOperation.REGISTER, AuthOperation.CHANGE_EMAIL -> AuthFailureReason.INVALID_EMAIL
-                AuthOperation.CHANGE_PASSWORD, AuthOperation.RELOAD -> AuthFailureReason.UNKNOWN
+                AuthOperation.CHANGE_PASSWORD, AuthOperation.RELOAD, AuthOperation.LINK -> AuthFailureReason.UNKNOWN
                 AuthOperation.LOGIN, AuthOperation.REAUTHENTICATE -> AuthFailureReason.INVALID_CREDENTIALS
             }
 
@@ -245,23 +254,34 @@ class FirebaseAuthRepository(
         }
     }
 
+    /**
+     * Con el fallo traducido, a diferencia de Google: el caso del email que ya tiene cuenta
+     * ([AuthFailureReason.ACCOUNT_EXISTS]) tiene su propio camino (spec 032).
+     */
     override suspend fun loginWithApple(
         idToken: String,
         nonce: String
     ): Result<FirebaseUser?> {
         return try {
-            // Usamos el companion object directamente con sus parámetros correctos
-            val credential = OAuthProvider.credential(
-                providerId = "apple.com",
-                idToken = idToken,
-                rawNonce = nonce
-            )
-            val authResult = firebaseAuth.signInWithCredential(credential)
-            Result.success(authResult.user)
+            Result.success(firebaseAuth.signInWithCredential(appleCredential(idToken, nonce)).user)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(e.toAuthFailure(AuthOperation.LOGIN))
         }
     }
+
+    override suspend fun reauthenticateWithApple(idToken: String, nonce: String): Result<Unit> =
+        onCurrentUser(AuthOperation.REAUTHENTICATE) { it.reauthenticate(appleCredential(idToken, nonce)) }
+
+    override suspend fun linkApple(idToken: String, nonce: String): Result<Unit> =
+        onCurrentUser(AuthOperation.LINK) { it.linkWithCredential(appleCredential(idToken, nonce)) }
+
+    override fun hasAppleLinked(): Boolean =
+        firebaseAuth.currentUser?.providerData.orEmpty().any { it.providerId == APPLE_PROVIDER_ID }
+
+    private fun appleCredential(idToken: String, nonce: String) =
+        OAuthProvider.credential(providerId = APPLE_PROVIDER_ID, idToken = idToken, rawNonce = nonce)
 
     override suspend fun resetPassword(email: String): Result<Unit> {
         return try {

@@ -125,6 +125,8 @@ class LoginViewModel(
             AuthFailureReason.REQUIRES_RECENT_LOGIN,
             AuthFailureReason.SESSION_EXPIRED,
             AuthFailureReason.WRONG_ACCOUNT,
+            AuthFailureReason.ACCOUNT_EXISTS,
+            AuthFailureReason.CREDENTIAL_IN_USE,
             AuthFailureReason.UNKNOWN -> ERROR_UNKNOWN_KEY
         }
         _uiState.update { it.copy(snackbarMessage = SnackbarMessage.Error(key)) }

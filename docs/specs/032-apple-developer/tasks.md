@@ -13,7 +13,7 @@ solo se ve en un iPhone, cuando él lo confirma.
   principal: `com.albertomedina.apark`). Guardarla fuera del repositorio, con su *Key ID*.
 - [ ] La capacidad *Push Notifications* en el App ID de release.
 - [x] APNs: la clave en *Cloud Messaging* de `apark-dev` y de `apark-617fd`.
-- [ ] Auth: el proveedor Apple activado en los dos proyectos, con *Team ID*, *Key ID* y la clave.
+- [x] Auth: el proveedor Apple activado en los dos proyectos, con *Team ID*, *Key ID* y la clave.
 - [ ] App Distribution (`apark-617fd`): invitar a la hermana y al amigo al grupo `ios-testers`, y
   registrar sus UDID en el portal (*Devices*).
 
@@ -32,20 +32,20 @@ solo se ve en un iPhone, cuando él lo confirma.
 
 ## Fase C — Iniciar sesión con Apple
 
-- [ ] `AppleAuthCoordinator`: el nombre, `authorizationCode`, vincular y revocar.
-- [ ] Los puentes en `iOSApp.swift` y en `iosMain`; `appleSignInEnabled = true`.
-- [ ] `expect val appleSignInAvailable` y `AppleTokenRevoker`.
-- [ ] `AuthRepository`: `linkApple` y `reauthenticateWithApple`; `loginWithApple` por
+- [x] `AppleAuthCoordinator`: el nombre, `authorizationCode`, vincular y revocar.
+- [x] Los puentes en `iOSApp.swift` y en `iosMain`; `appleSignInEnabled = true`.
+- [x] `AppleAuth` (interfaz en `domain/auth`, `IosAppleAuth` y `AndroidAppleAuth`), que sustituye a `appleSignInAvailable` y `AppleTokenRevoker`.
+- [x] `AuthRepository`: `linkApple` y `reauthenticateWithApple`; `loginWithApple` por
   `toAuthFailure`.
-- [ ] `ACCOUNT_EXISTS` (17012) y `APPLE_IN_USE` (17025).
-- [ ] `SocialLoginViewModel`: guardar el nombre si estaba vacío; `pendingAppleLink` y su diálogo.
-- [ ] *Cuenta*: la fila «Vincular con Apple».
-- [ ] Borrar la cuenta: `DeletionProof.Apple`, reautenticar → revocar → `deleteAccount`.
-- [ ] Los textos en `values`, `values-en` y `values-fr`.
-- [ ] Tests: los códigos, `DeleteAccountUseCase` con Apple y `SocialLoginViewModel`.
-- [ ] Compila en Android, iOS-Kotlin y Xcode; los tests pasan.
-- [ ] En el simulador: el botón, cancelar sin error y la fila de *Cuenta*.
-- [ ] En el iPhone: entrar, ocultar el email, el email con cuenta de Google, vincular, borrar y que
+- [x] `ACCOUNT_EXISTS` (17012) y `APPLE_IN_USE` (17025).
+- [x] `SocialLoginViewModel`: guardar el nombre si estaba vacío; `pendingAppleLink` y su diálogo.
+- [x] *Cuenta*: la fila «Vincular con Apple».
+- [x] Borrar la cuenta: `DeletionProof.Apple`, reautenticar → revocar → `deleteAccount`.
+- [x] Los textos en `values`, `values-en` y `values-fr`.
+- [x] Tests: `DeleteAccountUseCase` con Apple, `LinkAppleUseCase` y `PendingAppleLink`. Los códigos 17012 y 17025 se traducen en una función privada del repositorio, y los ViewModels no tienen tests en el proyecto (necesitarían un `FirebaseUser`): se comprueban en el iPhone.
+- [x] Compila en Android, iOS-Kotlin y Xcode; los tests pasan.
+- [x] En el simulador: el botón, cancelar sin error y la fila de *Cuenta*. Cubierto en el iPhone, que además completa el inicio.
+- [x] En el iPhone: entrar, ocultar el email, el email con cuenta de Google, vincular, borrar y que
   AparK desaparezca de *Iniciar sesión con Apple*. *(Alberto)*
 
 ## Fase D — Los testers y la exigencia

@@ -54,6 +54,9 @@ class ChangeCredentialsUseCaseTest {
         override suspend fun reloadUser() = error("no usado")
         override suspend fun tokenEmail(): String? = error("no usado")
         override suspend fun reauthenticateWithGoogle(idToken: String, accessToken: String?) = error("no usado")
+        override suspend fun reauthenticateWithApple(idToken: String, nonce: String) = error("no usado")
+        override suspend fun linkApple(idToken: String, nonce: String) = error("no usado")
+        override fun hasAppleLinked(): Boolean = error("no usado")
     }
 
     private val wrongPassword = Result.failure<Unit>(AuthFailure(AuthFailureReason.INVALID_CREDENTIALS))

@@ -64,7 +64,24 @@ interface AuthRepository {
      */
     suspend fun loginWithGoogle(idToken: String, accessToken: String? = null): Result<FirebaseUser?>
 
+    /**
+     * Signs in with an Apple credential. When the Apple email already belongs to an account with
+     * another method, fails with [com.albertomedina.apark.domain.auth.AuthFailureReason.ACCOUNT_EXISTS].
+     */
     suspend fun loginWithApple(idToken: String, nonce: String): Result<FirebaseUser?>
+
+    /** The recent-sign-in proof for an account that has Apple, from a fresh Apple authorization. */
+    suspend fun reauthenticateWithApple(idToken: String, nonce: String): Result<Unit>
+
+    /**
+     * Adds Apple to the current account, so it can sign in with either. An Apple ID that already
+     * belongs to another account fails with
+     * [com.albertomedina.apark.domain.auth.AuthFailureReason.CREDENTIAL_IN_USE].
+     */
+    suspend fun linkApple(idToken: String, nonce: String): Result<Unit>
+
+    /** Whether Apple is one of the current account's sign-in methods, alone or next to others. */
+    fun hasAppleLinked(): Boolean
 
     /**
      * Attempts to reset the password of a given email address.

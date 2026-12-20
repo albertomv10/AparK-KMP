@@ -55,6 +55,15 @@ enum class AuthFailureReason {
      */
     WRONG_ACCOUNT,
 
+    /**
+     * Al entrar con Apple: su email ya tiene una cuenta de AparK con otro método. Se le pide entrar
+     * como siempre, y después se le añade Apple (spec 032).
+     */
+    ACCOUNT_EXISTS,
+
+    /** Al vincular Apple: ese Apple ID ya es de otra cuenta de AparK. No se toca ninguna (spec 032). */
+    CREDENTIAL_IN_USE,
+
     /** Cualquier otra cosa. Mensaje genérico, y el detalle a Crashlytics. */
     UNKNOWN
 }

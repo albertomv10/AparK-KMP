@@ -6,6 +6,8 @@ import apark.composeapp.generated.resources.error_email_in_use
 import apark.composeapp.generated.resources.error_social_no_accounts
 import apark.composeapp.generated.resources.error_google_login
 import apark.composeapp.generated.resources.error_apple_login
+import apark.composeapp.generated.resources.error_apple_revoke
+import apark.composeapp.generated.resources.error_wrong_apple_account
 import apark.composeapp.generated.resources.error_invalid_credentials
 import apark.composeapp.generated.resources.error_verify_email
 import apark.composeapp.generated.resources.error_reauth_again
@@ -79,6 +81,8 @@ fun getErrorMessage(key: String): String {
         "error_verify_email" -> stringResource(Res.string.error_verify_email)
         "error_google_login" -> stringResource(Res.string.error_google_login)
         "error_apple_login" -> stringResource(Res.string.error_apple_login)
+        "error_apple_revoke" -> stringResource(Res.string.error_apple_revoke)
+        "error_wrong_apple_account" -> stringResource(Res.string.error_wrong_apple_account)
         "error_social_no_accounts" -> stringResource(Res.string.error_social_no_accounts)
         // Antes devolvía la llave tal cual, y una llave en pantalla es un texto técnico más. Los
         // ViewModels solo emiten llaves de esta lista; esto es la red por si alguna se escapa.

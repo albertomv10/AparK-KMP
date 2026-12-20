@@ -1,6 +1,7 @@
 import SwiftUI
 import ComposeApp
 import FirebaseAppCheck
+import FirebaseAuth
 import FirebaseCore
 import GoogleSignIn
 import CoreLocation
@@ -70,11 +71,12 @@ struct iOSApp: App {
             )
         }
         
-        //Apple SignIn
-        AppleSignInButton_iosKt.iosAppleSignInProvider = { onSuccess, onError in
+        // Iniciar sesión con Apple (spec 032). La hoja la abre Kotlin a través de `IosAppleAuth`, desde
+        // el botón, desde «Vincular con Apple» o al borrar la cuenta.
+        IosAppleAuthKt.iosAppleSignInProvider = { onSuccess, onError in
             iOSApp.appleAuthCoordinator.startSignIn(
-                onSuccess: { idToken, nonce in
-                    _ = onSuccess(idToken, nonce)
+                onSuccess: { idToken, nonce, fullName, authorizationCode in
+                    _ = onSuccess(idToken, nonce, fullName, authorizationCode)
                 },
                 onError: { errorMsg, cancelled in
                     _ = onError(errorMsg, KotlinBoolean(bool: cancelled))
@@ -82,6 +84,14 @@ struct iOSApp: App {
             )
         }
         
+        // Revocar el acceso a Apple al borrar la cuenta, como exige la App Store. gitlive no lo tiene;
+        // Firebase lo hace con la clave de Sign in with Apple del proyecto.
+        IosAppleAuthKt.iosAppleTokenRevoker = { authorizationCode, onDone in
+            Auth.auth().revokeToken(withAuthorizationCode: authorizationCode) { error in
+                _ = onDone(error?.localizedDescription)
+            }
+        }
+
         //GoogleMap
         // 1. Proporciona tu API Key
         GMSServices.provideAPIKey(Bundle.main.object(forInfoDictionaryKey: "GoogleMapsAPIKey") as? String ?? "")

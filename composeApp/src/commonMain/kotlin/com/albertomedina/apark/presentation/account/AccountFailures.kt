@@ -27,6 +27,8 @@ internal fun Throwable.generalAccountErrorKey(crashReporter: CrashReporter, cont
         AuthFailureReason.WEAK_PASSWORD,
         AuthFailureReason.INVALID_EMAIL,
         AuthFailureReason.REQUIRES_RECENT_LOGIN,
+        AuthFailureReason.ACCOUNT_EXISTS,
+        AuthFailureReason.CREDENTIAL_IN_USE,
         AuthFailureReason.UNKNOWN -> {
             crashReporter.recordFailure(context, failure.detail ?: failure.reason.name)
             "error_unknown"

@@ -194,7 +194,7 @@
     <string name="delete_account_password_hint">Escribe tu contraseña para confirmar.</string>
     <string name="delete_account_google_hint">Vuelve a entrar con tu cuenta de Google para confirmar.</string>
     <string name="delete_account_google_button">Confirmar con Google</string>
-    <string name="delete_account_apple_unavailable">Las cuentas de Apple todavía no se pueden eliminar desde la app.</string>
+    <string name="delete_account_apple_unavailable">Para eliminar una cuenta que entra con Apple, hazlo desde un iPhone.</string>
     <string name="delete_account_submit">Eliminar la cuenta</string>
     <string name="delete_account_done_title">Cuenta eliminada</string>
     <string name="delete_account_done_body">Tu cuenta y tus datos se han eliminado.</string>
@@ -560,4 +560,17 @@
     <string name="place_unnamed">su plaza</string>
     <string name="default_place_no_name">Sin nombre</string>
     <string name="home_park_at_place_unnamed">Aparcar en la ubicación predeterminada</string>
+    <!-- Spec 032: iniciar sesión con Apple -->
+    <string name="apple_account_exists_title">Ya tienes una cuenta con este email</string>
+    <string name="apple_account_exists_text">Entra como lo hacías, con Google o con tu contraseña, y después añadiremos Apple a tu cuenta para que puedas usar cualquiera de los dos.</string>
+    <string name="account_link_apple">Vincular con Apple</string>
+    <string name="account_link_apple_hint">Para entrar también con tu Apple ID</string>
+    <string name="apple_link_done_title">Apple añadido a tu cuenta</string>
+    <string name="apple_link_done_text">Desde ahora puedes entrar con tu Apple ID o como lo hacías hasta ahora.</string>
+    <string name="apple_link_in_use">Ese Apple ID ya está en otra cuenta de AparK</string>
+    <string name="apple_link_failed">No se pudo añadir Apple. Inténtalo de nuevo desde Cuenta.</string>
+    <string name="delete_account_apple_hint">Vuelve a entrar con tu Apple ID para confirmar. Al eliminar la cuenta, AparK dejará de tener acceso a él.</string>
+    <string name="delete_account_apple_button">Confirmar con Apple</string>
+    <string name="error_apple_revoke">No se pudo desvincular tu Apple ID, así que no se ha borrado nada. Inténtalo de nuevo.</string>
+    <string name="error_wrong_apple_account">Ese no es el Apple ID con el que entraste</string>
 </resources>

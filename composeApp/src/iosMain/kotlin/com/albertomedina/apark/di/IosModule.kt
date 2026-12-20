@@ -5,10 +5,13 @@ import com.albertomedina.apark.reminders.IosParkingReminders
 
 import com.albertomedina.apark.data.location.IosLocationSource
 import com.albertomedina.apark.data.location.LocationSource
+import com.albertomedina.apark.data.auth.IosAppleAuth
+import com.albertomedina.apark.domain.auth.AppleAuth
 import org.koin.dsl.module
 
 val iosModule = module {
 
     single<LocationSource> { IosLocationSource() }
+    single<AppleAuth> { IosAppleAuth() }
     single<ParkingReminders> { IosParkingReminders() }
 }
