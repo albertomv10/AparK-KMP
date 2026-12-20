@@ -97,9 +97,10 @@ en lo que desbloquea, antes de empezar las notificaciones.
 9. **Dado** que cancela la hoja de Apple, **cuando** vuelve a la app, **entonces** no se muestra
    ningún error.
 10. **Dado** que el email de Apple ya pertenece a una cuenta de email o de Google, **cuando** entra
-    con Apple, **entonces** se le explica que ya tiene cuenta y con qué método, entra con ese método
-    y Apple queda añadido a su cuenta. A partir de ahí puede entrar con cualquiera de los dos. Nunca
-    se crea una segunda cuenta ni aparece un error técnico.
+    con Apple, **entonces** entra en esa cuenta y Apple queda añadido. A partir de ahí puede entrar
+    con cualquiera de los dos. Nunca se crea una segunda cuenta ni aparece un error técnico.
+    *Lo hace Firebase solo, sin preguntar (probado el 2026-12-20; ver `design.md`, §6). Si alguna vez
+    no puede, la app dice que ya hay una cuenta con ese email y que entre con su método.*
 10b. **Dado** una persona con sesión en iPhone que aún no tiene Apple en su cuenta, **cuando** elige
     «Vincular con Apple» en *Cuenta*, **entonces** Apple queda añadido, aunque elija «Ocultar mi
     email». Si ese Apple ID ya es de otra cuenta de AparK, se le dice y no se toca ninguna.

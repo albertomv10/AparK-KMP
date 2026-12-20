@@ -113,20 +113,26 @@ Lo que dijo la exploración:
   en su lugar, y *Cuenta* deja ponerlo.
 
 ### 6. Una cuenta que ya existe con el mismo email
-- **Al entrar con Apple**, Firebase responde *account-exists-with-different-credential*: 17012 en
-  iOS; gitlive lo da como `FirebaseAuthUserCollisionException`. Se mapea a un motivo nuevo,
-  `AuthFailureReason.ACCOUNT_EXISTS`.
-- **No se puede saber con qué método entró.** `fetchSignInMethodsForEmail` está obsoleto, y la
-  protección contra enumeración de emails lo deja vacío.
-- **El diálogo dice:** «Ya tienes una cuenta con este email. Entra con Google o con tu contraseña y
-  añadiremos Apple».
-- **Se reintenta en vez de reutilizar la credencial.** Firebase no deja reutilizar una credencial de
-  Apple que ya falló; para eso daría `updatedCredential`, que gitlive no expone.
-  - Se guarda `pendingAppleLink` en `SocialLoginViewModel`.
-  - Cuando la persona entra con su método, la app **abre otra vez la hoja de Apple**: un Face ID
-    más.
-  - Con esa credencial nueva, llama a `user.linkWithCredential`.
-- **Si cancela esa segunda hoja**, ha entrado igualmente. Puede vincular después desde *Cuenta*.
+
+> **Cambiado tras probarlo en el iPhone (2026-12-20).** El diseño suponía que Firebase respondería
+> *account-exists-with-different-credential* (17012), y no lo hace. Firebase vincula solo cuando las
+> dos formas de entrar son de confianza para ese email, y **Apple siempre lo es**: verifica el email
+> de cada Apple ID. Google lo es para `@gmail.com`, y una contraseña lo es con el email verificado.
+> Alberto entró con Apple, compartiendo su gmail, en una cuenta de Google, y quedó vinculada sin
+> preguntar. Fuente: *Verified email addresses* en `firebase.google.com/docs/auth/users`.
+
+- **Lo que hace Firebase al entrar con Apple con un email que ya tiene cuenta:**
+  - Google con gmail, o contraseña verificada: **vincula** Apple a esa cuenta.
+  - Google con otro dominio, o contraseña sin verificar: Apple **sustituye** a ese método. La cuenta
+    y sus datos siguen, pero ese método deja de servir para entrar.
+  - «Ocultar mi email»: el email es otro, así que se crea **una cuenta nueva**. Para unirla a la de
+    siempre está «Vincular con Apple», en *Cuenta*.
+- **Se quitan el diálogo y el vínculo pendiente** (`PendingAppleLink`, que volvía a abrir la hoja de
+  Apple al llegar a las pestañas): era un camino que Firebase no recorre.
+- **Queda `AuthFailureReason.ACCOUNT_EXISTS` con un mensaje genérico**: «Ya hay una cuenta de AparK
+  con este email. Entra con el método con el que la creaste». Ahora llega, por ejemplo, al entrar con
+  Google con un email de empresa que ya entró con Apple. Por eso `loginWithGoogle` también pasa por
+  `toAuthFailure`.
 - ***Cuenta* → «Vincular con Apple»** (criterio 10b):
   - es una fila que solo sale en iOS y si `providerData` no incluye `apple.com`;
   - usa la misma hoja y el mismo `linkWithCredential`;
@@ -205,7 +211,7 @@ Lo que dijo la exploración:
   - `loginWithApple` pasa por `toAuthFailure`;
   - los códigos 17012 y 17025.
 - `domain/auth/AuthFailure*`: `ACCOUNT_EXISTS` y `APPLE_IN_USE`.
-- `presentation/auth/social/SocialLoginViewModel.kt`: el nombre, `pendingAppleLink` y el diálogo.
+- `presentation/auth/social/SocialLoginViewModel.kt`: el nombre y el mensaje de `ACCOUNT_EXISTS`.
 - `presentation/account/`:
   - `AccountScreen` y `AccountViewModel`: la fila «Vincular con Apple»;
   - `DeleteAccountScreen`: el botón de Apple;

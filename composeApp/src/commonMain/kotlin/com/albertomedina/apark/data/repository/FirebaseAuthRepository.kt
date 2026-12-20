@@ -106,6 +106,8 @@ class FirebaseAuthRepository(
             // Las dos colisiones de Apple (spec 032), antes que la general: en iOS gitlive las da
             // todas como `FirebaseAuthUserCollisionException`. 17012 es entrar con Apple y que su
             // email ya tenga otra cuenta; 17025, vincular un Apple ID que ya es de otra cuenta.
+            // 17012 es raro: Apple garantiza el email, y Firebase vincula solo con Google-gmail o
+            // con una contraseña verificada. Llega con Google y un email de empresa, por ejemplo.
             code == 17012L || nativeAuthErrorCode() == "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" ->
                 AuthFailureReason.ACCOUNT_EXISTS
             code == 17025L || nativeAuthErrorCode() == "ERROR_CREDENTIAL_ALREADY_IN_USE" ->
@@ -248,16 +250,15 @@ class FirebaseAuthRepository(
 
             println("AuthRepository: Usuario autenticado con Google")
             Result.success(authResult.user)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             println("AuthRepository: Error al autenticar con Google: ${e.message}")
-            Result.failure(e)
+            Result.failure(e.toAuthFailure(AuthOperation.LOGIN))
         }
     }
 
-    /**
-     * Con el fallo traducido, a diferencia de Google: el caso del email que ya tiene cuenta
-     * ([AuthFailureReason.ACCOUNT_EXISTS]) tiene su propio camino (spec 032).
-     */
+    /** Con el fallo traducido, como Google: ver [AuthFailureReason.ACCOUNT_EXISTS] (spec 032). */
     override suspend fun loginWithApple(
         idToken: String,
         nonce: String

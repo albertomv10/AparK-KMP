@@ -38,11 +38,11 @@ solo se ve en un iPhone, cuando él lo confirma.
 - [x] `AuthRepository`: `linkApple` y `reauthenticateWithApple`; `loginWithApple` por
   `toAuthFailure`.
 - [x] `ACCOUNT_EXISTS` (17012) y `APPLE_IN_USE` (17025).
-- [x] `SocialLoginViewModel`: guardar el nombre si estaba vacío; `pendingAppleLink` y su diálogo.
+- [x] `SocialLoginViewModel`: guardar el nombre si estaba vacío; un mensaje genérico para `ACCOUNT_EXISTS`. El diálogo y el vínculo pendiente se quitaron tras la prueba: Firebase vincula Apple solo (ver `design.md`, §6).
 - [x] *Cuenta*: la fila «Vincular con Apple».
 - [x] Borrar la cuenta: `DeletionProof.Apple`, reautenticar → revocar → `deleteAccount`.
 - [x] Los textos en `values`, `values-en` y `values-fr`.
-- [x] Tests: `DeleteAccountUseCase` con Apple, `LinkAppleUseCase` y `PendingAppleLink`. Los códigos 17012 y 17025 se traducen en una función privada del repositorio, y los ViewModels no tienen tests en el proyecto (necesitarían un `FirebaseUser`): se comprueban en el iPhone.
+- [x] Tests: `DeleteAccountUseCase` con Apple y `LinkAppleUseCase`. Los códigos 17012 y 17025 se traducen en una función privada del repositorio, y los ViewModels no tienen tests en el proyecto (necesitarían un `FirebaseUser`): se comprueban en el iPhone.
 - [x] Compila en Android, iOS-Kotlin y Xcode; los tests pasan.
 - [x] En el simulador: el botón, cancelar sin error y la fila de *Cuenta*. Cubierto en el iPhone, que además completa el inicio.
 - [x] En el iPhone: entrar, ocultar el email, el email con cuenta de Google, vincular, borrar y que

@@ -41,16 +41,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import apark.composeapp.generated.resources.apple_account_exists_text
-import apark.composeapp.generated.resources.apple_account_exists_title
-import apark.composeapp.generated.resources.done
 import apark.composeapp.generated.resources.Res
 import apark.composeapp.generated.resources.back
 import apark.composeapp.generated.resources.google_login
 import com.albertomedina.apark.presentation.auth.social.SocialLoginEvent
 import com.albertomedina.apark.presentation.auth.social.SocialLoginViewModel
 import com.albertomedina.apark.presentation.components.AparkSnackbar
-import com.albertomedina.apark.presentation.components.AparkDialog
 import com.albertomedina.apark.presentation.components.AppleSignInButton
 import com.albertomedina.apark.presentation.components.GoogleSignInButton
 import com.albertomedina.apark.presentation.components.RoundIconButton
@@ -174,17 +170,6 @@ internal fun SocialSignInButtons(
         val key = state.errorKey ?: return@LaunchedEffect
         onError(key)
         viewModel.onEvent(SocialLoginEvent.ErrorShown)
-    }
-    // Su email ya tenía cuenta (spec 032): que entre como siempre, y al llegar a las pestañas se le
-    // vuelve a pedir Apple para añadirlo.
-    if (state.accountExists) {
-        AparkDialog(
-            onDismissRequest = { viewModel.onEvent(SocialLoginEvent.AccountExistsDismissed) },
-            title = stringResource(Res.string.apple_account_exists_title),
-            confirmLabel = stringResource(Res.string.done),
-            onConfirm = { viewModel.onEvent(SocialLoginEvent.AccountExistsDismissed) },
-            text = { Text(stringResource(Res.string.apple_account_exists_text)) }
-        )
     }
     if (state.isLoading) {
         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

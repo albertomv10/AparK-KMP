@@ -6,6 +6,7 @@ import apark.composeapp.generated.resources.error_email_in_use
 import apark.composeapp.generated.resources.error_social_no_accounts
 import apark.composeapp.generated.resources.error_google_login
 import apark.composeapp.generated.resources.error_apple_login
+import apark.composeapp.generated.resources.error_account_exists
 import apark.composeapp.generated.resources.error_apple_revoke
 import apark.composeapp.generated.resources.error_wrong_apple_account
 import apark.composeapp.generated.resources.error_invalid_credentials
@@ -81,6 +82,7 @@ fun getErrorMessage(key: String): String {
         "error_verify_email" -> stringResource(Res.string.error_verify_email)
         "error_google_login" -> stringResource(Res.string.error_google_login)
         "error_apple_login" -> stringResource(Res.string.error_apple_login)
+        "error_account_exists" -> stringResource(Res.string.error_account_exists)
         "error_apple_revoke" -> stringResource(Res.string.error_apple_revoke)
         "error_wrong_apple_account" -> stringResource(Res.string.error_wrong_apple_account)
         "error_social_no_accounts" -> stringResource(Res.string.error_social_no_accounts)

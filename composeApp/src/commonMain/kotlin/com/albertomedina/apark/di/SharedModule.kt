@@ -62,8 +62,6 @@ import com.albertomedina.apark.domain.usecase.JoinVehicleWithCodeUseCase
 import com.albertomedina.apark.domain.usecase.LocateUserUseCase
 import com.albertomedina.apark.domain.usecase.LoginAppleUseCase
 import com.albertomedina.apark.domain.usecase.LinkAppleUseCase
-import com.albertomedina.apark.domain.auth.PendingAppleLink
-import com.albertomedina.apark.presentation.account.PendingAppleLinkViewModel
 import com.albertomedina.apark.domain.usecase.LoginGoogleUseCase
 import com.albertomedina.apark.domain.usecase.LoginUseCase
 import com.albertomedina.apark.domain.usecase.RegisterUseCase
@@ -211,8 +209,6 @@ val sharedModule = module {
     factory { GetAccountDeletionImpactUseCase(authRepository = get(), getVehicleListUseCase = get()) }
     factory { DeleteAccountUseCase(authRepository = get(), accountRepository = get(), appleAuth = get()) }
     factory { LinkAppleUseCase(appleAuth = get(), authRepository = get()) }
-    // Un vínculo con Apple pendiente, de la pantalla de entrar a las pestañas (spec 032).
-    single { PendingAppleLink() }
 
     // Location
     factory { GetCurrentLocationUseCase(repository = get()) }
@@ -343,15 +339,6 @@ val sharedModule = module {
             loginAppleUseCase = get(),
             userRepository = get(),
             appleAuth = get(),
-            pendingAppleLink = get(),
-            crashReporter = get()
-        )
-    }
-
-    viewModel {
-        PendingAppleLinkViewModel(
-            pendingAppleLink = get(),
-            linkAppleUseCase = get(),
             crashReporter = get()
         )
     }

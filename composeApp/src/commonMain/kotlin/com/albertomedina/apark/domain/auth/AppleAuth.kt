@@ -34,20 +34,3 @@ interface AppleAuth {
      */
     suspend fun revoke(authorizationCode: String): Result<Unit>
 }
-
-/**
- * Alguien intentó entrar con Apple y su email ya tenía cuenta (spec 032, criterio 10): al entrar con
- * su método de siempre, la app vuelve a abrir la hoja de Apple y la añade a su cuenta.
- *
- * Vive en memoria a propósito: si cierra la app entre medias, puede vincularla desde *Cuenta*.
- */
-class PendingAppleLink {
-    private var pending = false
-
-    fun request() {
-        pending = true
-    }
-
-    /** `true` una sola vez: quien lo consume se encarga del vínculo. */
-    fun consume(): Boolean = pending.also { pending = false }
-}

@@ -561,8 +561,7 @@
     <string name="default_place_no_name">Sans nom</string>
     <string name="home_park_at_place_unnamed">Garer à l'emplacement par défaut</string>
     <!-- Spec 032: iniciar sesión con Apple -->
-    <string name="apple_account_exists_title">Tu as déjà un compte avec cet e-mail</string>
-    <string name="apple_account_exists_text">Connecte-toi comme d'habitude, avec Google ou ton mot de passe, et nous ajouterons ensuite Apple à ton compte pour que tu puisses utiliser l'un ou l'autre.</string>
+    <string name="error_account_exists">Il existe déjà un compte AparK avec cet e-mail. Connecte-toi comme lors de sa création.</string>
     <string name="account_link_apple">Associer à Apple</string>
     <string name="account_link_apple_hint">Pour te connecter aussi avec ton identifiant Apple</string>
     <string name="apple_link_done_title">Apple ajouté à ton compte</string>

@@ -6,7 +6,6 @@ import com.albertomedina.apark.domain.auth.AppleAuth
 import com.albertomedina.apark.domain.auth.AppleAuthException
 import com.albertomedina.apark.domain.auth.AuthFailure
 import com.albertomedina.apark.domain.auth.AuthFailureReason
-import com.albertomedina.apark.domain.auth.PendingAppleLink
 import com.albertomedina.apark.domain.logging.CrashReporter
 import com.albertomedina.apark.domain.model.User
 import com.albertomedina.apark.domain.repository.UserRepository
@@ -28,16 +27,18 @@ import kotlinx.coroutines.launch
  * la cuenta la primera vez, y aquí se crea su `users/{uid}` si falta.
  *
  * Apple (spec 032) pasa por [AppleAuth], no por el botón: así la misma hoja se abre también desde
- * *Cuenta*. Su nombre solo llega la primera vez, y se guarda al crear el documento. Si su email ya
- * tiene cuenta, se explica y se apunta en [PendingAppleLink]: al entrar con su método de siempre, las
- * pestañas le añaden Apple.
+ * *Cuenta*. Su nombre solo llega la primera vez, y se guarda al crear el documento.
+ *
+ * Que el email ya tenga cuenta casi nunca llega aquí: Firebase vincula solo cuando las dos formas de
+ * entrar garantizan el email (Apple siempre, Google con un gmail). Llega, por ejemplo, al entrar con
+ * Google con un email de empresa que ya entró con Apple, y entonces se dice sin más
+ * ([ERROR_ACCOUNT_EXISTS_KEY]).
  */
 class SocialLoginViewModel(
     private val loginGoogleUseCase: LoginGoogleUseCase,
     private val loginAppleUseCase: LoginAppleUseCase,
     private val userRepository: UserRepository,
     private val appleAuth: AppleAuth,
-    private val pendingAppleLink: PendingAppleLink,
     private val crashReporter: CrashReporter
 ) : ViewModel() {
 
@@ -48,7 +49,6 @@ class SocialLoginViewModel(
         when (event) {
             is SocialLoginEvent.GoogleTokenReceived -> signIn(ERROR_GOOGLE_KEY) { loginGoogleUseCase(event.idToken, event.accessToken) }
             SocialLoginEvent.AppleClicked -> signInWithApple()
-            SocialLoginEvent.AccountExistsDismissed -> _uiState.update { it.copy(accountExists = false) }
             is SocialLoginEvent.Failed -> onFailed(event.failure)
             SocialLoginEvent.SignedInHandled -> _uiState.update { it.copy(signedIn = false) }
             SocialLoginEvent.ErrorShown -> _uiState.update { it.copy(errorKey = null) }
@@ -67,14 +67,13 @@ class SocialLoginViewModel(
                 _uiState.update { it.copy(isLoading = false, signedIn = true) }
             },
             onFailure = { error ->
-                if ((error as? AuthFailure)?.reason == AuthFailureReason.ACCOUNT_EXISTS) {
-                    // Su email ya tiene cuenta: entra como siempre y las pestañas le añaden Apple.
-                    pendingAppleLink.request()
-                    _uiState.update { it.copy(isLoading = false, accountExists = true) }
+                val key = if ((error as? AuthFailure)?.reason == AuthFailureReason.ACCOUNT_EXISTS) {
+                    ERROR_ACCOUNT_EXISTS_KEY
                 } else {
                     crashReporter.recordFailure(SOCIAL_LOGIN_CONTEXT, error.message)
-                    _uiState.update { it.copy(isLoading = false, errorKey = errorKey) }
+                    errorKey
                 }
+                _uiState.update { it.copy(isLoading = false, errorKey = key) }
             }
         )
     }
@@ -141,6 +140,7 @@ class SocialLoginViewModel(
         const val ERROR_GOOGLE_KEY = "error_google_login"
         const val ERROR_APPLE_KEY = "error_apple_login"
         const val ERROR_NO_ACCOUNTS_KEY = "error_social_no_accounts"
+        const val ERROR_ACCOUNT_EXISTS_KEY = "error_account_exists"
     }
 }
 
@@ -149,16 +149,13 @@ data class SocialLoginUiState(
     /** Ya ha entrado: quien lo usa lleva a la app y avisa con [SocialLoginEvent.SignedInHandled]. */
     val signedIn: Boolean = false,
     /** Una llave de `getErrorMessage`, para el aviso de la pantalla. */
-    val errorKey: String? = null,
-    /** Entró con Apple y su email ya tenía cuenta: se le explica cómo seguir (spec 032). */
-    val accountExists: Boolean = false
+    val errorKey: String? = null
 )
 
 sealed interface SocialLoginEvent {
     data class GoogleTokenReceived(val idToken: String, val accessToken: String?) : SocialLoginEvent
     /** «Continuar con Apple»: la hoja la abre [AppleAuth]. */
     data object AppleClicked : SocialLoginEvent
-    data object AccountExistsDismissed : SocialLoginEvent
     /** Un botón falló antes de llegar a Firebase (Credential Manager, Apple ID…). */
     data class Failed(val failure: SocialLoginFailure) : SocialLoginEvent
     data object SignedInHandled : SocialLoginEvent

@@ -5,7 +5,6 @@ import com.albertomedina.apark.domain.auth.AppleAuthException
 import com.albertomedina.apark.domain.auth.AppleAuthorization
 import com.albertomedina.apark.domain.auth.AuthFailure
 import com.albertomedina.apark.domain.auth.AuthFailureReason
-import com.albertomedina.apark.domain.auth.PendingAppleLink
 import com.albertomedina.apark.domain.auth.SignInProvider
 import com.albertomedina.apark.domain.repository.AccountRepository
 import com.albertomedina.apark.domain.repository.AuthRepository
@@ -19,7 +18,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -155,16 +153,5 @@ class AppleAccountTest {
         val result = LinkAppleUseCase(FakeAppleAuth(), auth)()
 
         assertEquals(AuthFailureReason.CREDENTIAL_IN_USE, (result.exceptionOrNull() as AuthFailure).reason)
-    }
-
-    @Test
-    fun `el vínculo pendiente se consume una sola vez`() {
-        val pending = PendingAppleLink()
-        assertFalse(pending.consume())
-
-        pending.request()
-
-        assertTrue(pending.consume())
-        assertFalse(pending.consume())
     }
 }

@@ -10,8 +10,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import com.albertomedina.apark.presentation.regulated.ParkingRemindersViewModel
-import com.albertomedina.apark.presentation.account.AppleLinkResultDialog
-import com.albertomedina.apark.presentation.account.PendingAppleLinkViewModel
 import com.albertomedina.apark.utils.PendingVehicleOpen
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -71,9 +69,7 @@ fun TabShell(
     session: SessionViewModel = koinViewModel(),
     pendingCount: PendingCountViewModel = koinViewModel(),
     /** Cancela los avisos del aparcamiento regulado que ya no valen (spec 030). Solo hace falta crearlo. */
-    @Suppress("UNUSED_PARAMETER") parkingReminders: ParkingRemindersViewModel = koinViewModel(),
-    // Añade Apple si quedó pendiente al entrar con un email que ya tenía cuenta (spec 032).
-    pendingAppleLink: PendingAppleLinkViewModel = koinViewModel()
+    @Suppress("UNUSED_PARAMETER") parkingReminders: ParkingRemindersViewModel = koinViewModel()
 ) {
     // La única salida: el botón de cerrar sesión, una sesión revocada o una cuenta deshabilitada
     // pasan todos por aquí. Ver `SessionViewModel`.
@@ -81,9 +77,6 @@ fun TabShell(
     LaunchedEffect(signedOut) {
         if (signedOut) onSignedOut()
     }
-
-    val appleLinkResult by pendingAppleLink.result.collectAsState()
-    appleLinkResult?.let { AppleLinkResultDialog(it, onDismiss = pendingAppleLink::onResultShown) }
 
     // Tres llamadas separadas y no un bucle: `rememberNavBackStack` no acepta clave y se apoya en la
     // posición en la composición, de modo que en un bucle las tres compartirían posición y
