@@ -19,11 +19,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -41,6 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import apark.composeapp.generated.resources.account_link_apple
+import apark.composeapp.generated.resources.account_link_apple_hint
 import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.domain.auth.SignInProvider
 import com.albertomedina.apark.domain.model.initialOf
@@ -83,6 +87,10 @@ fun AccountScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val c = AparKTheme.colors
+
+    state.appleLinkResult?.let { result ->
+        AppleLinkResultDialog(result, onDismiss = { viewModel.onEvent(AccountEvent.AppleLinkResultShown) })
+    }
 
     state.nameDialog?.let { dialog ->
         EditNameDialog(
@@ -139,6 +147,7 @@ fun AccountScreen(
                         title = stringResource(Res.string.account_change_password),
                         subtitle = "••••••••",
                         icon = Icons.Outlined.Key,
+                        divider = state.canLinkApple,
                         onClick = onNavigateToChangePassword,
                         trailing = { Chevron() }
                     )
@@ -151,7 +160,22 @@ fun AccountScreen(
                             else Res.string.account_managed_by_google
                         ),
                         icon = Icons.Outlined.Info,
-                        titleColor = c.textSecondary
+                        titleColor = c.textSecondary,
+                        divider = state.canLinkApple
+                    )
+                }
+                // Para entrar también con Apple: sobre todo quien oculta su email, que si no acabaría
+                // con una segunda cuenta vacía (spec 032, criterio 10b).
+                if (state.canLinkApple) {
+                    AparkRow(
+                        title = stringResource(Res.string.account_link_apple),
+                        subtitle = stringResource(Res.string.account_link_apple_hint),
+                        icon = Icons.Outlined.Link,
+                        onClick = { viewModel.onEvent(AccountEvent.LinkAppleClicked) }.takeUnless { state.isLinkingApple },
+                        trailing = {
+                            if (state.isLinkingApple) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            else Chevron()
+                        }
                     )
                 }
             }

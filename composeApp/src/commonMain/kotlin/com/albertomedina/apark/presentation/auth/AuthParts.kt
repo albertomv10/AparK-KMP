@@ -178,8 +178,7 @@ internal fun SocialSignInButtons(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         AppleSignInButton(
             modifier = Modifier.fillMaxWidth(),
-            onTokenReceived = { idToken, nonce -> viewModel.onEvent(SocialLoginEvent.AppleTokenReceived(idToken, nonce)) },
-            onError = { viewModel.onEvent(SocialLoginEvent.Failed(it)) }
+            onClick = { viewModel.onEvent(SocialLoginEvent.AppleClicked) }
         )
         GoogleSignInButton(
             modifier = Modifier.fillMaxWidth(),

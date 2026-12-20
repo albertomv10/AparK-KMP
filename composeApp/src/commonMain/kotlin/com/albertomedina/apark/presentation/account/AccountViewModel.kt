@@ -2,6 +2,7 @@ package com.albertomedina.apark.presentation.account
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.albertomedina.apark.domain.auth.AppleAuth
 import com.albertomedina.apark.domain.auth.AuthFailure
 import com.albertomedina.apark.domain.auth.AuthFailureReason
 import com.albertomedina.apark.domain.auth.SignInProvider
@@ -11,6 +12,7 @@ import com.albertomedina.apark.domain.settings.SettingsRepository
 import com.albertomedina.apark.domain.settings.ThemeMode
 import com.albertomedina.apark.domain.usecase.GetUserUseCase
 import com.albertomedina.apark.domain.usecase.InvalidUserNameException
+import com.albertomedina.apark.domain.usecase.LinkAppleUseCase
 import com.albertomedina.apark.domain.usecase.SignOutUseCase
 import com.albertomedina.apark.domain.usecase.SyncUserProfileUseCase
 import com.albertomedina.apark.domain.usecase.USER_NAME_MAX_LENGTH
@@ -30,6 +32,8 @@ class AccountViewModel(
     private val syncUserProfileUseCase: SyncUserProfileUseCase,
     private val signOutUseCase: SignOutUseCase,
     private val settingsRepository: SettingsRepository,
+    private val appleAuth: AppleAuth,
+    private val linkAppleUseCase: LinkAppleUseCase,
     private val crashReporter: CrashReporter
 ) : ViewModel() {
 
@@ -68,9 +72,24 @@ class AccountViewModel(
         }
     }
 
+    private fun linkApple() {
+        if (_uiState.value.isLinkingApple) return
+        _uiState.update { it.copy(isLinkingApple = true) }
+        viewModelScope.launch {
+            val result = linkAppleUseCase().toAppleLinkResult(crashReporter, LINK_APPLE_CONTEXT)
+            _uiState.update { it.copy(isLinkingApple = false, appleLinkResult = result) }
+            refreshAccount()
+        }
+    }
+
     private fun refreshAccount() {
         _uiState.update {
-            it.copy(email = authRepository.getUserEmail().orEmpty(), provider = authRepository.signInProvider())
+            it.copy(
+                email = authRepository.getUserEmail().orEmpty(),
+                provider = authRepository.signInProvider(),
+                // Solo en iPhone, y si aún no tiene Apple (spec 032, criterio 10b).
+                canLinkApple = appleAuth.isAvailable && !authRepository.hasAppleLinked()
+            )
         }
     }
 
@@ -93,6 +112,10 @@ class AccountViewModel(
             }
 
             AccountEvent.NameSaveClicked -> saveName()
+
+            AccountEvent.LinkAppleClicked -> linkApple()
+
+            AccountEvent.AppleLinkResultShown -> _uiState.update { it.copy(appleLinkResult = null) }
 
             AccountEvent.NameDialogDismissed -> _uiState.update { it.copy(nameDialog = null) }
         }
@@ -137,6 +160,8 @@ data class NameDialogState(
     val errorKey: String? = null
 )
 
+private const val LINK_APPLE_CONTEXT = "account_link_apple_failed"
+
 /** Agrupa en Crashlytics los fallos de la escucha del nombre (spec 021). */
 private const val USER_LISTENER_CONTEXT = "account_user_listener"
 
@@ -147,7 +172,10 @@ data class AccountUiState(
     val nameDialog: NameDialogState? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val isSigningOut: Boolean = false,
-    val error: Boolean = false
+    val error: Boolean = false,
+    val canLinkApple: Boolean = false,
+    val isLinkingApple: Boolean = false,
+    val appleLinkResult: AppleLinkResult? = null
 )
 
 sealed class AccountEvent {
@@ -157,4 +185,6 @@ sealed class AccountEvent {
     data class NameDraftChanged(val name: String) : AccountEvent()
     data object NameSaveClicked : AccountEvent()
     data object NameDialogDismissed : AccountEvent()
+    data object LinkAppleClicked : AccountEvent()
+    data object AppleLinkResultShown : AccountEvent()
 }

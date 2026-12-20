@@ -61,6 +61,7 @@ import com.albertomedina.apark.domain.repository.ParkingReminderStore
 import com.albertomedina.apark.domain.usecase.JoinVehicleWithCodeUseCase
 import com.albertomedina.apark.domain.usecase.LocateUserUseCase
 import com.albertomedina.apark.domain.usecase.LoginAppleUseCase
+import com.albertomedina.apark.domain.usecase.LinkAppleUseCase
 import com.albertomedina.apark.domain.usecase.LoginGoogleUseCase
 import com.albertomedina.apark.domain.usecase.LoginUseCase
 import com.albertomedina.apark.domain.usecase.RegisterUseCase
@@ -206,7 +207,8 @@ val sharedModule = module {
     factory { ChangeEmailUseCase(authRepository = get()) }
     factory { ChangePasswordUseCase(authRepository = get()) }
     factory { GetAccountDeletionImpactUseCase(authRepository = get(), getVehicleListUseCase = get()) }
-    factory { DeleteAccountUseCase(authRepository = get(), accountRepository = get()) }
+    factory { DeleteAccountUseCase(authRepository = get(), accountRepository = get(), appleAuth = get()) }
+    factory { LinkAppleUseCase(appleAuth = get(), authRepository = get()) }
 
     // Location
     factory { GetCurrentLocationUseCase(repository = get()) }
@@ -250,6 +252,8 @@ val sharedModule = module {
             syncUserProfileUseCase = get(),
             signOutUseCase = get(),
             settingsRepository = get(),
+            appleAuth = get(),
+            linkAppleUseCase = get(),
             crashReporter = get()
         )
     }
@@ -275,6 +279,7 @@ val sharedModule = module {
             getAccountDeletionImpactUseCase = get(),
             deleteAccountUseCase = get(),
             signOutUseCase = get(),
+            appleAuth = get(),
             crashReporter = get()
         )
     }
@@ -333,6 +338,7 @@ val sharedModule = module {
             loginGoogleUseCase = get(),
             loginAppleUseCase = get(),
             userRepository = get(),
+            appleAuth = get(),
             crashReporter = get()
         )
     }

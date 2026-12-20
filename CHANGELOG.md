@@ -9,6 +9,18 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ## [Unreleased]
 
 ### Added
+- **AparK en iPhone de verdad** ([spec 032](docs/specs/032-apple-developer/spec.md)), con la cuenta
+  de pago de Apple Developer.
+  - **Iniciar sesión con Apple**, también al crear cuenta. Guarda el nombre que da Apple, y si el
+    email ya tenía cuenta de Google o de contraseña, Firebase la vincula sola.
+  - *Cuenta* → **«Vincular con Apple»**, para quien entró de otra forma o con «Ocultar mi email».
+  - **Borrar una cuenta con Apple** la confirma con Apple y revoca el acceso antes de borrar, como
+    pide la App Store.
+  - **La release de iOS se reparte por App Distribution** a los iPhone registrados, con
+    `tools/ios/distribute.sh`, en vez de solo instalarse desde Xcode.
+  - **App Check atestigua en iPhone** con App Attest. La exigencia llega cuando las métricas lo
+    permitan.
+  - Pedido el permiso de CarPlay, categoría *Parking*.
 - **El rediseño visual** ([spec 031](docs/specs/031-redesign/spec.md)), la 2.0.0: la dirección
   «Señal» del lienzo de diseño, en Android e iOS.
   - Un tema propio sobre Material 3 con los tokens del lienzo, claro y oscuro, con el contraste

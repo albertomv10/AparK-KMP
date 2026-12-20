@@ -117,6 +117,8 @@ class RegisterViewModel(
             AuthFailureReason.REQUIRES_RECENT_LOGIN,
             AuthFailureReason.SESSION_EXPIRED,
             AuthFailureReason.WRONG_ACCOUNT,
+            AuthFailureReason.ACCOUNT_EXISTS,
+            AuthFailureReason.CREDENTIAL_IN_USE,
             AuthFailureReason.UNKNOWN ->
                 _uiState.update { it.copy(snackbarMessage = SnackbarMessage.Error("error_unknown")) }
         }

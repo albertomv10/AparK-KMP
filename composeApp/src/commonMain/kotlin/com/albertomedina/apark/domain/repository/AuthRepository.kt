@@ -59,12 +59,30 @@ interface AuthRepository {
     suspend fun logout()
 
     /**
-     * Attempts to log in a user using Google authentication.
-     * @return A Result containing Unit on success, or an error on failure.
+     * Attempts to log in a user using Google authentication. Like [loginWithApple], fails with
+     * [com.albertomedina.apark.domain.auth.AuthFailureReason.ACCOUNT_EXISTS] when the email
+     * already belongs to an account Firebase will not link on its own.
      */
     suspend fun loginWithGoogle(idToken: String, accessToken: String? = null): Result<FirebaseUser?>
 
+    /**
+     * Signs in with an Apple credential. Apple vouches for the email, so Firebase links it on its own
+     * to an account with that email signed in with Google (gmail) or a verified password.
+     */
     suspend fun loginWithApple(idToken: String, nonce: String): Result<FirebaseUser?>
+
+    /** The recent-sign-in proof for an account that has Apple, from a fresh Apple authorization. */
+    suspend fun reauthenticateWithApple(idToken: String, nonce: String): Result<Unit>
+
+    /**
+     * Adds Apple to the current account, so it can sign in with either. An Apple ID that already
+     * belongs to another account fails with
+     * [com.albertomedina.apark.domain.auth.AuthFailureReason.CREDENTIAL_IN_USE].
+     */
+    suspend fun linkApple(idToken: String, nonce: String): Result<Unit>
+
+    /** Whether Apple is one of the current account's sign-in methods, alone or next to others. */
+    fun hasAppleLinked(): Boolean
 
     /**
      * Attempts to reset the password of a given email address.

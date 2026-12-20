@@ -12,12 +12,14 @@ import ComposeApp
 class AppleAuthCoordinator: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
     
     private var currentNonce: String?
-    private var onSuccess: ((String, String) -> Void)?
+    /// `(idToken, nonce, fullName, authorizationCode)`. El nombre solo llega la primera vez que la
+    /// persona autoriza AparK; el código sirve para revocar el acceso al borrar la cuenta (spec 032).
+    private var onSuccess: ((String, String, String, String) -> Void)?
     private var onError: ((String, Bool) -> Void)?
     
     /// `onError` recibe además si el usuario canceló: cerrar la hoja de Apple no es un fallo y no
     /// debe generar ningún mensaje. Kotlin no puede distinguirlo, así que se decide aquí.
-    func startSignIn(onSuccess: @escaping (String, String) -> Void, onError: @escaping (String, Bool) -> Void) {
+    func startSignIn(onSuccess: @escaping (String, String, String, String) -> Void, onError: @escaping (String, Bool) -> Void) {
         self.onSuccess = onSuccess
         self.onError = onError
         
@@ -50,8 +52,12 @@ class AppleAuthCoordinator: NSObject, ASAuthorizationControllerDelegate, ASAutho
                 return
             }
             
-            // ¡Éxito! Devolvemos el Token y el Nonce a Kotlin
-            onSuccess?(idTokenString, nonce)
+            let authorizationCode = appleIDCredential.authorizationCode
+                .flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let fullName = appleIDCredential.fullName
+                .map { PersonNameComponentsFormatter().string(from: $0) } ?? ""
+
+            onSuccess?(idTokenString, nonce, fullName, authorizationCode)
         }
     }
     

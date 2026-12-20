@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import apark.composeapp.generated.resources.delete_account_apple_button
+import apark.composeapp.generated.resources.delete_account_apple_hint
 import apark.composeapp.generated.resources.Res
 import apark.composeapp.generated.resources.current_password_label
 import apark.composeapp.generated.resources.delete_account_apple_unavailable
@@ -33,6 +35,7 @@ import apark.composeapp.generated.resources.delete_account_submit
 import apark.composeapp.generated.resources.delete_account_title
 import com.albertomedina.apark.domain.auth.SignInProvider
 import com.albertomedina.apark.domain.usecase.AccountDeletionImpact
+import com.albertomedina.apark.presentation.components.AppleSignInButton
 import com.albertomedina.apark.presentation.components.GoogleSignInButton
 import com.albertomedina.apark.presentation.components.AparkRow
 import com.albertomedina.apark.presentation.components.FieldLabel
@@ -81,7 +84,21 @@ fun DeleteAccountScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            when (state.provider) {
+            // Con Apple en la cuenta, en iPhone, se confirma con Apple: es lo que permite revocar su
+            // acceso al borrarla (spec 032).
+            if (state.confirmWithApple) {
+                FormHint(stringResource(Res.string.delete_account_apple_hint))
+                GeneralError(state.generalError)
+                if (state.isSubmitting) {
+                    CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                } else {
+                    AppleSignInButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(Res.string.delete_account_apple_button),
+                        onClick = { viewModel.onEvent(DeleteAccountEvent.AppleClicked) }
+                    )
+                }
+            } else when (state.provider) {
                 SignInProvider.PASSWORD -> {
                     FormHint(stringResource(Res.string.delete_account_password_hint))
                     PasswordField(
@@ -120,7 +137,7 @@ fun DeleteAccountScreen(
                     }
                 }
 
-                // Hoy no puede haber cuentas así: falta el entitlement, que exige la cuenta de pago.
+                // Solo con Apple y fuera de un iPhone: Android no puede volver a pedir Apple.
                 SignInProvider.APPLE -> FormHint(stringResource(Res.string.delete_account_apple_unavailable))
             }
         }

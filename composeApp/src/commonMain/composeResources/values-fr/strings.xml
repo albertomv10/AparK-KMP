@@ -194,7 +194,7 @@
     <string name="delete_account_password_hint">Saisissez votre mot de passe pour confirmer.</string>
     <string name="delete_account_google_hint">Reconnectez-vous avec votre compte Google pour confirmer.</string>
     <string name="delete_account_google_button">Confirmer avec Google</string>
-    <string name="delete_account_apple_unavailable">Les comptes Apple ne peuvent pas encore être supprimés depuis l'app.</string>
+    <string name="delete_account_apple_unavailable">Pour supprimer un compte qui se connecte avec Apple, faites-le depuis un iPhone.</string>
     <string name="delete_account_submit">Supprimer le compte</string>
     <string name="delete_account_done_title">Compte supprimé</string>
     <string name="delete_account_done_body">Votre compte et vos données ont été supprimés.</string>
@@ -560,4 +560,16 @@
     <string name="place_unnamed">sa place</string>
     <string name="default_place_no_name">Sans nom</string>
     <string name="home_park_at_place_unnamed">Garer à l'emplacement par défaut</string>
+    <!-- Spec 032: iniciar sesión con Apple -->
+    <string name="error_account_exists">Il existe déjà un compte AparK avec cet e-mail. Connecte-toi comme lors de sa création.</string>
+    <string name="account_link_apple">Associer à Apple</string>
+    <string name="account_link_apple_hint">Pour te connecter aussi avec ton identifiant Apple</string>
+    <string name="apple_link_done_title">Apple ajouté à ton compte</string>
+    <string name="apple_link_done_text">Tu peux désormais te connecter avec ton identifiant Apple ou comme d'habitude.</string>
+    <string name="apple_link_in_use">Cet identifiant Apple appartient déjà à un autre compte AparK</string>
+    <string name="apple_link_failed">Impossible d'ajouter Apple. Réessaie depuis Compte.</string>
+    <string name="delete_account_apple_hint">Reconnectez-vous avec votre identifiant Apple pour confirmer. Une fois le compte supprimé, AparK n'y aura plus accès.</string>
+    <string name="delete_account_apple_button">Confirmer avec Apple</string>
+    <string name="error_apple_revoke">Impossible de dissocier votre identifiant Apple : rien n'a été supprimé. Réessayez.</string>
+    <string name="error_wrong_apple_account">Ce n'est pas l'identifiant Apple avec lequel vous vous êtes connecté</string>
 </resources>
