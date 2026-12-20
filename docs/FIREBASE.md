@@ -196,24 +196,22 @@ petición sin token válido**.
 > métricas de App Check hasta que casi todas las peticiones lleguen verificadas → y **entonces**
 > activar la exigencia, servicio por servicio.
 
-### iOS está bloqueado por la cuenta de Apple
+### iOS: App Attest, desde la spec 032
 
-**App Attest exige el Apple Developer Program de pago** (99 $/año). Hacen falta tres cosas que hoy
-no están: la membresía, el *entitlement* `com.apple.developer.devicecheck.appattest-environment`
-—el proyecto no tiene ningún fichero de entitlements— y distribución por TestFlight o App Store,
-porque App Attest no funciona en builds instaladas de lado. **DeviceCheck**, la alternativa, pide
-una clave `.p8` del portal de desarrollador, que también es de pago.
+Hasta el 2026-12-18 iOS no podía atestiguar: App Attest exige el Apple Developer Program de pago.
+Con la cuenta (spec 032):
 
-El Team ID para el formulario de registro sale del propio proyecto: `DEVELOPMENT_TEAM` en
-`project.pbxproj`. Registrarlo ya es inofensivo y deja el terreno preparado.
-
-> **Consecuencia para el despliegue, y es la que importa**: la exigencia **no se activa por
-> plataforma, sino por servicio**. No existe un «exigir solo en Android»: al encenderla para
-> Firestore, Firebase rechaza toda petición sin token válido venga de donde venga. Con iOS sin
-> atestar, eso deja fuera a los iPhone.
->
-> Así que **App Check queda listo pero dormido**, y se enciende como parte de preparar la
-> publicación —cuando exista la cuenta de Apple—, no antes.
+- **Los *entitlements*, uno por configuración**: `iosApp/iosApp/iosApp.entitlements` (Debug, App
+  Attest en `development`) e `iosAppRelease.entitlements` (Release, en `production`). Firebase **no
+  acepta** tokens del entorno `development`, así que solo la Release cuenta como verificada; la
+  Debug usa el proveedor de depuración y habla con `apark-dev`.
+- ***IOS AparK RELEASE* tiene App Attest registrado** en App Check de `apark-617fd` desde el
+  2026-12-20. Sin ese registro, los tokens llegan pero son «no válidos»: es fácil olvidarlo, porque
+  la app funciona igual mientras la exigencia esté apagada.
+- **Verifica tanto la IPA *ad hoc* de App Distribution como la release ejecutada desde Xcode.**
+  Había un informe en los foros de Apple de una IPA *ad hoc* atestiguando en el *sandbox* pese al
+  *entitlement*; aquí no pasa. Comprobado en las métricas (100 % tras el registro) y en los logs de
+  `getVehicleMembers` (`"app":"VALID"`). DeviceCheck, la alternativa prevista, no hizo falta.
 
 ### Lo que dicen las métricas de producción (diciembre de 2026)
 
@@ -227,16 +225,38 @@ válido**, 11 de clientes desactualizados y 0 sin token. En los últimos 7 días
   certificado de release, y la *Google Play Integrity API* del proyecto de Cloud responde 200 sin
   errores. Si alguna vez se cambia de clave de firma, hay que registrar la huella nueva, o Android
   pasa a «no válido».
-- **Los «no válidos» son los iPhone.** *IOS AparK RELEASE* no tiene proveedor registrado, y sin
-  App Attest el SDK manda un token de relleno que no es un JWT. En los logs de las callables se ve
-  como `Decoding App Check token failed`, seguido de `Allowing request with invalid AppCheck token
-  because enforcement is disabled`. No es un fallo: es el bloqueo de arriba.
+- **Los «no válidos» eran los iPhone**, hasta la spec 032. Sin App Attest el SDK mandaba un token de
+  relleno que no es un JWT: en los logs de las callables se veía como `Decoding App Check token
+  failed`, seguido de `Allowing request with invalid AppCheck token because enforcement is
+  disabled`. Si vuelve a aparecer, lo primero es mirar que el proveedor siga registrado.
 - **Los «desactualizados»** son peticiones sin token de instalaciones anteriores a App Check.
 - **El gráfico no separa por app**: suma todas. Lo que dice de qué plataforma viene cada cosa es el
   registro de la pestaña *Apps*, no el gráfico. Los logs de las funciones tampoco dicen la
   plataforma.
-- La consola anima a «Registrar las apps restantes» y a aplicar la exigencia: **no hasta que iOS
-  atestigüe**. Las dos apps de debug, sin registrar, no cuentan: hablan con `apark-dev`.
+- Las dos apps de debug no cuentan: hablan con `apark-dev`.
+- **2026-12-20**: con App Attest registrado, la última hora llega verificada al 100 %.
+
+### La exigencia: cuándo y cómo
+
+1. **Esperar 7 días** con los iPhone en una build que atestigua (la IPA, o la release desde Xcode),
+   desde el 2026-12-20. Como pronto, el **2026-12-27**.
+2. **Mirar *App Check → Cloud Firestore → Supervisión*** en `apark-617fd`: ≥ 99 % verificadas. Con
+   tan pocos usuarios el porcentaje engaña, así que también cuántas «no válidas» quedan y de dónde
+   vienen: deben ser instalaciones viejas conocidas.
+3. **Firestore**: *Aplicar* en esa misma pantalla. Lo hace Alberto, en la consola.
+4. **Un día después, las *callables***: `enforceAppCheck` en su código, desplegado con `-P prod`.
+   El valor saldrá de `ENFORCE_APP_CHECK` en `functions/.env.apark-617fd`, para que `apark-dev` y el
+   emulador sigan sin exigir. Separado de Firestore para saber cuál de los dos rompe algo, si algo
+   se rompe.
+5. **Volver atrás**: el mismo botón en la consola, o `ENFORCE_APP_CHECK=false` y desplegar.
+
+Fechas en que se encendió cada una: *pendiente*.
+
+**Para leer los logs de producción, `functions:log` no sirve**: a 2026-12-20 solo enseñaba entradas
+hasta el 17, como si no hubiera llamadas. La herramienta `functions_get_logs` del MCP de Firebase sí
+las da, con `"verifications":{"app":"VALID","auth":"VALID"}` por llamada. Lee el proyecto activo, así
+que hay que cambiarlo a `prod` y **devolverlo a `default` al terminar**: `default` es desarrollo a
+propósito.
 
 ### El token de depuración
 
@@ -252,6 +272,73 @@ En iOS aparece en la consola de Xcode al arrancar.
 
 Sin registrarlo no pasa nada mientras la exigencia esté apagada — pero tus pruebas no contarán como
 verificadas en las métricas, que son justo lo que dice cuándo es seguro encenderla.
+
+## La cuenta de Apple (spec 032)
+
+**Apple Developer Program de pago desde el 2026-12-18**, Team ID `7669724259` — el mismo que ya
+llevaba `DEVELOPMENT_TEAM`. Firma automática en Xcode, en Debug y en Release.
+
+### Las dos claves `.p8`
+
+Apple deja descargarlas **una sola vez**, así que viven en el gestor de contraseñas de Alberto, nunca
+en el repositorio. Cada una tiene su *Key ID*, que se ve en el portal (*Keys*).
+
+| Clave | Servicios | Dónde está copiada |
+|-------|-----------|--------------------|
+| «AparK» | APNs, DeviceCheck, Sign in with Apple (App ID principal `com.albertomedina.apark`) | APNs de `apark-dev` y `apark-617fd`; proveedor Apple de Auth de `apark-617fd` |
+| «AparK debug» | Sign in with Apple (App ID principal `com.albertomedina.apark.debug`) | Proveedor Apple de Auth de `apark-dev` |
+
+**Por qué dos.** Una clave de Sign in with Apple va atada a un App ID principal, y el de debug tiene
+que ser **principal**, no agrupado con el de release. Agrupado, Xcode no consigue firmar la debug:
+«The capability associated with "APPLE_ID_AUTH" could not be determined», sin más pistas. Y Firebase
+necesita la clave del bundle que inicia sesión para **revocar** el token al borrar una cuenta.
+
+### Sign in with Apple en Firebase
+
+- **El proveedor Apple de Auth**, en cada proyecto: *Services ID*, *Team ID*, *Key ID* y la clave
+  privada. Sin los tres últimos se puede entrar, pero **revocar falla**, y sin revocar la app no
+  borra la cuenta.
+- **El Services ID es `com.albertomedina.apark.signin`**, con los dominios
+  `apark-617fd.firebaseapp.com` y `apark-dev.firebaseapp.com` y sus `/__/auth/handler` como URL de
+  vuelta.
+- **Una cuenta de Google con gmail, o de contraseña con el email verificado, se vincula sola** al
+  entrar con Apple con el mismo email: Apple es un proveedor de confianza para Firebase. Con «Ocultar
+  mi email» el email es otro y se crea una cuenta nueva; para unirla está «Vincular con Apple» en
+  *Cuenta*.
+
+### App Distribution en iOS
+
+TestFlight pasa por la revisión de Apple para quien no es del equipo de App Store Connect; App
+Distribution no, a cambio de que **solo instalan los iPhone registrados** en el portal (hasta 100 por
+año de membresía). Para tres personas que prueban cada cambio, compensa.
+
+```sh
+tools/ios/distribute.sh --dry-run   # archiva y exporta la IPA en build/ios-distribution, sin subir
+tools/ios/distribute.sh             # y la sube al grupo ios-testers de apark-617fd
+```
+
+- **Subirla es enviarla a otras personas**: se lanza cuando Alberto lo decide.
+- El número de build es `<versionCode>.<commits>` (p. ej. `8.175`), solo para esa build; las notas
+  dicen la versión, la rama y el commit.
+- La exportación es *release-testing* (*ad hoc*) con firma automática: `-allowProvisioningUpdates`
+  deja que Xcode regenere el perfil con los iPhone que haya registrados.
+- **No va en el CI**: necesitaría el certificado de distribución en los secretos. Se puede hacer
+  cuando llegue TestFlight.
+
+**Añadir un tester:**
+1. Invitarlo al grupo `ios-testers` en App Distribution de `apark-617fd`.
+2. Abre el email **en su iPhone** y registra el dispositivo.
+3. App Distribution avisa con su UDID; se registra en el portal de Apple (*Devices → +*).
+4. Volver a ejecutar el script: el perfil nuevo lo incluye.
+
+### Cuando Xcode no firma
+
+- **Un error sin motivo**, o «no account», suele ser la sesión de la cuenta caducada en Xcode:
+  *Settings → Accounts*, y volver a entrar.
+- **«APPLE_ID_AUTH could not be determined»**: el App ID tiene Sign in with Apple agrupado en vez de
+  principal (ver arriba).
+- **Tras cambiar una capacidad en el portal**, el perfil tarda unos minutos en regenerarse; *Try
+  Again* en *Signing & Capabilities*.
 
 ## Tests de reglas
 
@@ -352,6 +439,14 @@ ejemplo—, lo limpio es **hacer en Firestore lo mismo que `planVehicle`** (en
 `lastLocation.user.uid`; borrar sus `invites` y `users/{uid}`; y solo entonces la cuenta de Auth.
 Los 11 usuarios que se borraron de producción el 2026-11-23 no dejaron nada porque ya no tenían
 documento ni vehículos: se comprobó antes.
+
+**Con Apple (spec 032), la app revoca antes de llamar a la callable**, como exige la App Store:
+reautentica con Apple, revoca el token con `Auth.revokeToken(withAuthorizationCode:)` —que usa la
+clave del proveedor Apple de ese proyecto— y solo entonces llama a `deleteAccount`. Si la revocación
+falla, no se borra nada. Una cuenta con Apple vinculado se confirma con Apple en iPhone; en Android,
+donde no hay Apple, se confirma con su otro método y no se revoca, y una cuenta solo de Apple pide
+hacerlo desde un iPhone. Borrar desde la consola tampoco revoca: AparK seguiría en *Ajustes →
+Iniciar sesión con Apple* de esa persona.
 
 ## Limpieza pendiente en el proyecto de producción
 

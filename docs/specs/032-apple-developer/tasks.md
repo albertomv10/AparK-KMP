@@ -51,7 +51,7 @@ solo se ve en un iPhone, cuando él lo confirma.
 ## Fase D — Los testers y la exigencia
 
 - [ ] La hermana y el amigo con la IPA. *(Alberto)*
-- [ ] La release de Xcode del iPhone de Alberto, sustituida por la IPA.
+- [x] La release de Xcode del iPhone de Alberto, sustituida por la IPA. Al final no hacía falta: la release desde Xcode también verifica (`"app":"VALID"`, 2026-12-20).
 - [ ] 7 días de métricas con ≥ 99 % verificadas en Firestore.
 - [ ] Firestore: exigencia encendida en `apark-617fd`. *(Alberto)*
 - [ ] *Callables*: `enforceAppCheck` desde `ENFORCE_APP_CHECK`, `functions/.env.apark-617fd`,
@@ -59,8 +59,8 @@ solo se ve en un iPhone, cuando él lo confirma.
 
 ## Cierre
 
-- [ ] `FIREBASE.md`: la cuenta y la clave, App Distribution en iOS, añadir un tester, App Check.
-- [ ] `AGENTS.md`: *Known Incomplete* y los avisos nuevos.
-- [ ] `ROADMAP.md`: la cuenta hecha, CarPlay pedido, la pregunta 5 cerrada.
-- [ ] `CHANGELOG.md`.
-- [ ] La spec, «Implementada»; el PR a `main`.
+- [x] `FIREBASE.md`: la cuenta y las dos claves, App Distribution en iOS, añadir un tester, App Check y el plan de la exigencia.
+- [x] `AGENTS.md`: *Known Incomplete* y los avisos nuevos.
+- [x] `ROADMAP.md`: la cuenta hecha, CarPlay pedido, la pregunta 5 cerrada.
+- [x] `CHANGELOG.md`.
+- [x] La spec, «Implementada» salvo la fase D; el PR a `main`. La exigencia irá en otro PR cuando pasen los 7 días.

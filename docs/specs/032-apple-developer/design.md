@@ -178,6 +178,8 @@ Lo que dijo la exploración:
 - **`FIREBASE.md`** apunta las fechas.
 
 ## Una sola clave `.p8`, para tres servicios
+
+> Al final fueron dos: ver «Lo que cambió al construirlo».
 - Alberto crea en el portal **una clave** con *Apple Push Notifications*, *DeviceCheck* y *Sign in
   with Apple*, esta última con el App ID de release como principal.
 - Se sube a los dos proyectos de Firebase:
@@ -294,6 +296,22 @@ Lo que dijo la exploración:
 - borrar una cuenta de Apple de prueba y comprobar en *Ajustes → Apple ID → Iniciar sesión con
   Apple* que AparK ha desaparecido;
 - las métricas de *App Check* en la consola.
+
+## Lo que cambió al construirlo
+
+- **Dos claves `.p8`, no una.** El App ID de debug tiene que tener Sign in with Apple como
+  **principal**: agrupado con el de release, Xcode no firma la debug («APPLE_ID_AUTH could not be
+  determined»). Una clave de Sign in with Apple va con un App ID principal, así que hay una segunda,
+  «AparK debug», solo para el proveedor Apple de `apark-dev`.
+- **No hay `appleSignInAvailable` ni `AppleTokenRevoker`**: los sustituye una interfaz, `AppleAuth`
+  (`domain/auth`), con `IosAppleAuth` y `AndroidAppleAuth` inyectadas por Koin. La misma hoja sirve
+  para entrar, vincular, reautenticar y revocar.
+- **Sin diálogo para el email que ya tiene cuenta**: Firebase vincula Apple solo (§6).
+- **Una cuenta con Apple vinculado se confirma con Apple en iPhone**, aunque entrara con Google o
+  contraseña, para poder revocar. En Android, que no tiene Apple, se confirma con su otro método y no
+  se revoca; una cuenta solo de Apple pide hacerlo desde un iPhone.
+- **App Attest verificó a la primera** en la IPA y en la release desde Xcode, una vez registrado el
+  proveedor: DeviceCheck no hizo falta (§3).
 
 Sources:
 - [Apple forums — App Attest production entitlement not honoured for ad-hoc distributed build](https://developer.apple.com/forums/thread/845265)

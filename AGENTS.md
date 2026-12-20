@@ -133,7 +133,7 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `domain.usecase` | One `operator fun invoke()` each |
 | `presentation.splash` · `presentation.welcome` · `presentation.entry` · `presentation.auth.*` | Splash and `startDestination`; the welcome carousel, its scenes built from the app's own pieces and `MapSketch`; the entry; login, register, verification and reset, sharing `AuthParts.kt`; Google and Apple in `auth.social.SocialLoginViewModel`, which login and register share |
 | `presentation.home` | Map + vehicle carousel: park, and open the detail. No edit mode since spec 016. Each card (spec 031): the name and «1 de 3»; `ShortParkedText` with the parker's avatar; the regulated chip and «N pendientes»; «Aparcar aquí» and the default place (its name, or the house alone — to set one, or one saved without a name). Parking turns the card into «Aparcado aquí» with «Deshacer» |
-| `presentation.vehicles` · `presentation.account` | The vehicle list, with «Pendiente» on top — every vehicle's due dates that warn (spec 025), then its open incidents (spec 020) — and where vehicles are reordered (spec 016); and the account: name, email, password, theme, sign out, delete |
+| `presentation.vehicles` · `presentation.account` | The vehicle list, with «Pendiente» on top — every vehicle's due dates that warn (spec 025), then its open incidents (spec 020) — and where vehicles are reordered (spec 016); and the account: name, email, password, «Vincular con Apple» (spec 032), theme, sign out, delete |
 | `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join (the code in eight cells; after creating, «¿Dónde lo dejas normalmente?»), edit, and the detail (spec 031): a summary — mini map, plate, who parked, three tiles — and four sections: Estado (due dates and incidents), Historial (maintenance), Datos (default place and data) and Miembros (members, invite, transfer, remove); invite also next to edit |
 | `presentation.maintenance` | «Historial» in the detail (specs 027 and 031): spent this year and the last km, «Añadir intervención», every record by year, the record sheet, the form, and each type's label and icon. There is no separate history screen any more |
 | `presentation.reminders` | The due-dates section of the detail (spec 025): the list, the form sheet, «Hecho» with the proposed next date, and each kind's label, icon and colour |
@@ -339,6 +339,33 @@ graphify path "A" "B" --undirected
   survived with `retryWhen` + `catch`. **Spec 008 removed the need**: vehicles come from a query
   Firestore can prove safe, so nothing is ever asked for that cannot be answered. Keep it in mind
   before reading a document by id somewhere new — the hazard is still there, just not on that path.
+- **Sign in with Apple needs the debug App ID as *primary*, not grouped with release's** (spec 032).
+  Grouped, Xcode cannot sign the debug build and says only «The capability associated with
+  "APPLE_ID_AUTH" could not be determined». A Sign in with Apple key is tied to one primary App ID,
+  so there are **two `.p8` keys**: «AparK» (APNs, DeviceCheck, release sign-in → `apark-617fd`) and
+  «AparK debug» (debug sign-in → `apark-dev`). Each project's Apple provider needs its key, or
+  revoking fails — and without revoking the app will not delete the account.
+- **Firebase links Apple to an existing account on its own** (spec 032): Apple is a *trusted*
+  provider, so signing in with Apple with the gmail of a Google account, or the email of a verified
+  password account, simply adds `apple.com` to it. *account-exists-with-different-credential*
+  (17012) practically never comes from Apple — the design expected it, and the dialog built for it
+  was removed after testing. With «Hide my email» the address differs and a **new** account is
+  created; that is what «Vincular con Apple» in *Cuenta* is for.
+- **Apple gives the person's name only on the first authorization**, ever, per Apple ID and app.
+  `SocialLoginViewModel` saves it when it creates `users/{uid}`. To get it again while testing,
+  remove AparK in *Settings → Apple ID → Sign in with Apple*.
+- **Deleting an account with Apple revokes first** (spec 032): re-authenticate with Apple → revoke
+  with `Auth.revokeToken(withAuthorizationCode:)` (Swift, through `iosAppleTokenRevoker`) →
+  `deleteAccount`. If revoking fails nothing is deleted. Android has no Apple: an account with Apple
+  linked confirms with its other method there, and an Apple-only one is told to use an iPhone.
+- **App Attest verifies on the ad hoc IPA and on a Release run from Xcode**, because both carry
+  `iosAppRelease.entitlements` with the `production` environment; Firebase rejects `development`
+  tokens. What made iPhones «invalid» before spec 032 was the missing entitlement and, after it,
+  the App Attest provider not yet registered for *IOS AparK RELEASE* in App Check.
+- **`firebase functions:log` does not show recent entries**: on 2026-12-20 it stopped at the 17th,
+  which looked like nobody calling `getVehicleMembers`. The Firebase MCP's `functions_get_logs`
+  shows them, with `"verifications":{"app":…,"auth":…}` per call. It reads the *active* project:
+  switch it to `prod`, and back to `default` when done.
 
 ### App code
 
@@ -754,15 +781,12 @@ graphify path "A" "B" --undirected
 
 > The full picture and the order to tackle it: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-- **App Check sends tokens but enforcement is off**, and cannot be turned on until there is a paid
-  Apple Developer account: iOS attests with App Attest, and enforcement is **per service, not per
-  platform**, so enabling it would lock out the iPhones. See [`docs/FIREBASE.md`](docs/FIREBASE.md).
+- **App Check enforcement is still off.** Every platform attests since spec 032; enforcement waits
+  for seven days of production metrics at ≥ 99 % verified (from 2026-12-20, so 2026-12-27 at the
+  earliest), then Firestore in the console and, a day later, the callables with `enforceAppCheck`.
+  It is **per service, not per platform**. The plan: [`docs/FIREBASE.md`](docs/FIREBASE.md).
 - `ComposeAppCommonTest.kt` is still a placeholder, though real tests now exist beside it
   (`commonTest/.../settings/`) and in `tools/test/`.
-- **Deleting an account with Apple sign-in is not implemented**, and neither is Apple sign-in itself:
-  the iOS target has no entitlements, and that one needs the paid Apple Developer account. When it
-  is switched on, account deletion must re-authenticate with Apple **and revoke the token** — App
-  Store review checks both. See [spec 012](docs/specs/012-delete-account/spec.md), criterion 6.
 - **Deleting a user from the Firebase console leaves their data behind**: there is no Auth trigger,
   only the callable. See [`docs/FIREBASE.md`](docs/FIREBASE.md).
 

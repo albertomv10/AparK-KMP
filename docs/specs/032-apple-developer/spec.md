@@ -1,7 +1,7 @@
 # Spec: AparK en iPhone de verdad
 
 - **ID**: 032-apple-developer
-- **Estado**: Aprobada
+- **Estado**: Implementada, salvo la exigencia de App Check (fase D), que espera a las métricas
 - **Fecha**: 2026-12-17
 
 ## Problema / Por qué

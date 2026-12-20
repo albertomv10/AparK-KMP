@@ -276,8 +276,9 @@ Esto no es opinión: son motivos de rechazo.
    una pantalla, es backend**: hay que borrar los vehículos de los que eres dueño (con su cascada),
    salirte de los compartidos, borrar tu documento de usuario y borrar el usuario de Auth. El
    cliente no puede hacer casi nada de eso, así que es una callable.
-   **Hecho en la [spec 012](specs/012-delete-account/spec.md)**, salvo para las cuentas de Apple,
-   que esperan a la cuenta de pago de Apple Developer junto con el propio inicio de sesión.
+   **Hecho en la [spec 012](specs/012-delete-account/spec.md)**, y para las cuentas de Apple en la
+   [spec 032](specs/032-apple-developer/spec.md): reautentica con Apple y revoca el token antes de
+   borrar.
 2. **Política de privacidad publicada, con URL.** Manejas ubicación, que es dato sensible. Google
    Play pide además **una página web para borrar la cuenta**, aparte del botón de la app. Con el
    repo público, las dos pueden vivir gratis en GitHub Pages.
@@ -285,10 +286,10 @@ Esto no es opinión: son motivos de rechazo.
    y lo que recojan Crashlytics/Analytics si los añades.
 4. **Cuenta de demostración para la revisión de Apple**, porque la app requiere login para
    hacer cualquier cosa. Sin ella, rechazo casi seguro.
-5. **La cuenta de desarrollador de Apple bloquea más de lo que parece.** Además del IPA y de
-   TestFlight, de ella depende **activar la exigencia de App Check**: iOS atestigua con App Attest,
-   que exige la membresía de pago. Y como la exigencia es **por servicio y no por plataforma**, no
-   se puede encender solo para Android sin dejar fuera a los iPhone.
+5. ~~**La cuenta de desarrollador de Apple bloquea más de lo que parece.**~~ → **Pagada el
+   2026-12-18** ([spec 032](specs/032-apple-developer/spec.md)). Desbloqueó el reparto a iPhone por
+   App Distribution, iniciar sesión con Apple, App Attest y la clave de APNs. La exigencia de App
+   Check, que es **por servicio y no por plataforma**, ya solo espera a una semana de métricas.
 6. **Una prueba cerrada en Google Play antes de producción**, si la cuenta de desarrollador es
    personal y se creó después del 13 de noviembre de 2023: **al menos 12 testers apuntados sin
    interrupción durante 14 días** ([ayuda de Play Console](https://support.google.com/googleplay/android-developer/answer/14151465)).
@@ -321,7 +322,7 @@ Ninguna se ve en la pantalla, y todas hacen que lo siguiente cueste menos.*
 | 0.5 | **Crashlytics** + un log mínimo compartido | S | ✅ hecho | Lo que más devuelve por lo que cuesta. **Subido de prioridad**: ver abajo |
 | 0.6 | **CI en GitHub Actions**: Android + iOS (Xcode) + functions | S | ✅ hecho | A partir de aquí cada PR se valida solo |
 | 0.7 | **Firma y `bundleRelease`** | S | ✅ hecho | Sin esto no hay subida posible |
-| 0.8 | **App Check** (§2.6) | M | ✅ código; **exigencia bloqueada por la cuenta de Apple** | Antes de tener usuarios, no después |
+| 0.8 | **App Check** (§2.6) | M | ✅ código, y App Attest en iOS desde la [spec 032](specs/032-apple-developer/spec.md); **la exigencia, tras 7 días de métricas** (desde el 2026-12-27) | Antes de tener usuarios, no después |
 | 0.9 | **Separar proyectos Firebase dev/prod** (§2.4) | M | ✅ hecho: `apark-dev` y `apark-617fd` | Hoy media tarde; después, una migración |
 
 > **Por qué 0.5 subió de prioridad.** Diagnosticar por qué fallaba el login con Google en Android
@@ -347,7 +348,7 @@ prerequisito de cualquier pantalla nueva — hoy las tres pestañas no llevan a 
 | 1.1 | **Navegación real de las 3 pestañas** (un backstack por pestaña en Navigation 3) | M | ✅ [spec 009](specs/009-tab-navigation/spec.md) |
 | 1.2 | **Pantalla de perfil**: nombre, cambiar email, cambiar contraseña, cerrar sesión | M | ✅ [spec 011](specs/011-account-profile/spec.md) |
 | 1.3 | **Foto de perfil** → estrena **Firebase Storage** (pieza nueva: reglas, subida, recorte, caché) | M | Aplazada el 2026-11-24: ver la parte 5 |
-| 1.4 | **Eliminar cuenta** — callable + cascada. **Bloqueante de tienda** | M | ✅ [spec 012](specs/012-delete-account/spec.md), salvo Apple |
+| 1.4 | **Eliminar cuenta** — callable + cascada. **Bloqueante de tienda** | M | ✅ [spec 012](specs/012-delete-account/spec.md); Apple, en la [032](specs/032-apple-developer/spec.md) |
 | 1.5 | **Ajustes**: tema (claro/oscuro/sistema) e idioma | S | ✅ el tema. El selector de idioma, aplazado el 2026-11-24: la app sigue el idioma del sistema |
 | 1.6 | **Sacar a recursos las cadenas incrustadas** (el snackbar de GPS y "Logout" en `HomeScreen`) | S | ✅ hecho: el snackbar, el botón de Apple y cuatro descripciones de accesibilidad. "Logout" ya no existía |
 
@@ -417,7 +418,7 @@ Multiplatform, y nada vive en `commonMain`.*
 | 5.1 | **Widget Android** (Glance) | M | Glance es Compose-*like*, pero no es tu Compose. Código en `androidMain` |
 | 5.2 | **Widget iOS** (WidgetKit) | L | **SwiftUI en una extensión aparte**, con App Group para compartir datos, y Firebase dentro de la extensión |
 | 5.3 | **Android Auto** (Car App Library) | L | Plantillas nativas, no Compose. "Parking" es categoría soportada |
-| 5.4 | **CarPlay** | XL | Plantillas UIKit (`CPTemplate`) **+ entitlement que Apple tiene que aprobar** |
+| 5.4 | **CarPlay** | XL | Plantillas UIKit (`CPTemplate`) **+ entitlement que Apple tiene que aprobar** — pedido el 2026-12-18, categoría *Parking* |
 
 Tres avisos concretos sobre esta fase:
 
@@ -479,7 +480,9 @@ defecto**. Eso es un ajuste que hay que diseñar en la fase 1, aunque no se use 
 4. ~~**¿Las ubicaciones predeterminadas van por vehículo?** (§3.4)~~ → **Sí, una por vehículo**, en
    el propio documento ([spec 024](specs/024-default-place/spec.md)). Dos coches en la misma plaza la
    definen dos veces.
-5. **¿Se pide el entitlement de CarPlay ya**, aunque no se vaya a tocar hasta dentro de meses?
+5. ~~**¿Se pide el entitlement de CarPlay ya**, aunque no se vaya a tocar hasta dentro de meses?~~ →
+   **Sí: pedido el 2026-12-18**, categoría *Parking*, en cuanto hubo cuenta de pago
+   ([spec 032](specs/032-apple-developer/spec.md)).
 
 ---
 
