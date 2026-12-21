@@ -47,7 +47,7 @@ export const DUE_TIME_ZONE = "Europe/Madrid";
 
 /** Los canales de Android, uno por grupo, que la app crea al arrancar con su nombre traducido. */
 const ANDROID_CHANNEL: Record<NoticeType, string> = {
-    parking: "parking_events",
+    parking: "parking",
     incidentOpened: "incidents",
     incidentResolved: "incidents",
     dueDates: "due_dates",

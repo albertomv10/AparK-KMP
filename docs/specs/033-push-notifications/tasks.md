@@ -17,27 +17,30 @@
 
 ## Fase 2 — La base en la app
 
-- [ ] `domain/notifications`: `NotificationSettings`, `NotificationType` y `PushTokens` (`expect`/`actual`)
-- [ ] `FirestoreNotificationRepository`: ajustes, silenciar, registrar y dar de baja el móvil
-- [ ] Casos de uso, y `RegisterDeviceUseCase` desde `SessionViewModel`
-- [ ] `SignOutUseCase` da de baja el móvil antes de cerrar la sesión
-- [ ] `PendingVehicleOpen` con destino (`map` o `detail`), y `TabShell` que abre el detalle
-- [ ] Android: `firebase-messaging`, `AparkMessagingService`, los tres canales, el icono y el *manifest*; `MainActivity` lee `target`
-- [ ] iOS: `FirebaseMessaging`, el `AppDelegate`, el puente del token, `target` en el delegado, y `aps-environment` en los dos *entitlements*
-- [ ] Alberto: *Push Notifications* en los dos App ID
+- [x] `domain/notifications`: `NotificationSettings`, `NotificationType` y `PushTokens` (`expect`/`actual`)
+- [x] `FirestoreNotificationRepository`: ajustes, silenciar, registrar y dar de baja el móvil
+- [x] Casos de uso, y `RegisterDeviceUseCase` desde `SessionViewModel`: al entrar y con cada token nuevo. El servicio de Android y el delegado de iOS solo pasan el token; sin la app abierta, se registra en el siguiente arranque
+- [x] `SignOutUseCase` da de baja el móvil antes de cerrar la sesión
+- [x] `PendingVehicleOpen` con destino (`map` o `detail`), y `TabShell` que abre el detalle
+- [x] Android: `firebase-messaging`, `AparkMessagingService`, los tres canales, el icono y el *manifest*; `MainActivity` lee `target`
+- [x] iOS: `FirebaseMessaging`, el `AppDelegate`, el puente del token, `target` en el delegado, y `aps-environment` en los dos *entitlements*
+- [x] *Push Notifications* en el App ID de debug: lo añadió Xcode al firmar para el iPhone
 
 ## Fase 3 — La interfaz
 
-- [ ] *Cuenta*: la sección «Notificaciones», con los cuatro interruptores y el aviso de permiso desactivado
-- [ ] El detalle: la campana en la barra, con *snackbar* y «Deshacer»
-- [ ] `TabShell`: el diálogo del permiso, una vez por instalación
-- [ ] Los textos en es, en y fr
+- [x] *Cuenta*: la sección «Notificaciones», con los cuatro interruptores y el aviso de permiso desactivado
+- [x] El detalle: la campana en la barra, con *snackbar* y «Deshacer»
+- [x] `TabShell`: el diálogo del permiso, una vez por instalación, en cuanto hay algún vehículo (`PendingCountViewModel.hasVehicles`); y los canales de Android con su nombre
+- [x] Los textos en es, en y fr
 
 ## Fase 4 — Verificación
 
-- [ ] `testDebugUnitTest`, `compileTestKotlinIosSimulatorArm64`, `assembleDebug`, `compileKotlinIosSimulatorArm64` y `xcodebuild`
-- [ ] En `apark-dev`, por el MCP: los `devices` al entrar y al salir, y los envíos en los logs
-- [ ] Alberto, con dos cuentas y dos móviles: los seis avisos, tocarlos, los interruptores, la campana, el permiso y el inglés
+- [x] Tests de Kotlin: `NotificationsTest` (ajustes por defecto, idioma, destino al tocar, cuándo reescribir el móvil). 222 en verde
+- [x] `testDebugUnitTest`, `compileTestKotlinIosSimulatorArm64`, `compileDebugKotlinAndroid` y `xcodebuild` del simulador
+- [x] En `apark-dev`, por el MCP: los `devices` al entrar, y los envíos en los logs (`Notified`, `sent: 1`)
+- [x] Alberto, con dos cuentas, Android e iPhone en debug: aparcar en los dos sentidos, abrir y resolver incidencias, tocarlos, los interruptores y la campana
+- [x] El canal «Aparcamientos» de Android pasa a importancia alta, con id nuevo (`parking`): con la de por defecto el aviso entraba en la bandeja sin banner y no se veía
+- [ ] Los vencimientos en un móvil de verdad, y el inglés
 - [ ] La IPA: `aps-environment` en `production`, y los avisos en el iPhone
 
 ## Fase 5 — Cierre

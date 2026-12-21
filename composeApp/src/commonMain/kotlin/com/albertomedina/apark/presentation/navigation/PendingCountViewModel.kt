@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -44,8 +45,7 @@ class PendingCountViewModel(
 
     private val isSignedIn = { authRepository.getCurrentUser() != null }
 
-    /** `0` sin nada pendiente, sin sesión, o mientras carga: entonces no hay chapita. */
-    val pendingCount: StateFlow<Int> = authRepository.authStateChanges
+    private val vehicleIds = authRepository.authStateChanges
         .map { it?.uid }
         // También emite al refrescarse el token, cada hora más o menos; eso no es un cambio.
         .distinctUntilChanged()
@@ -63,6 +63,19 @@ class PendingCountViewModel(
         .map { vehicles -> vehicles.mapTo(mutableSetOf(), Vehicle::id) }
         // Las escuchas de cada vehículo solo se reabren si cambia el conjunto de vehículos.
         .distinctUntilChanged()
+        .shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
+
+    /**
+     * Si hay algún vehículo: hasta entonces no se ofrece activar las notificaciones (spec 033), porque
+     * no habría de qué avisar.
+     */
+    val hasVehicles: StateFlow<Boolean> = vehicleIds
+        .map { it.isNotEmpty() }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+
+    /** `0` sin nada pendiente, sin sesión, o mientras carga: entonces no hay chapita. */
+    val pendingCount: StateFlow<Int> = vehicleIds
         .flatMapLatest { ids ->
             combine(
                 observeOpenIncidents(ids, isSignedIn) { error ->

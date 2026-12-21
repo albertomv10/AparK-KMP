@@ -2,9 +2,15 @@ package com.albertomedina.apark.presentation.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.albertomedina.apark.domain.notifications.PushMessaging
 import com.albertomedina.apark.domain.repository.AuthRepository
+import com.albertomedina.apark.domain.usecase.RegisterDeviceUseCase
 import com.albertomedina.apark.domain.usecase.SyncUserProfileUseCase
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -23,7 +29,9 @@ import kotlinx.coroutines.launch
  */
 class SessionViewModel(
     authRepository: AuthRepository,
-    private val syncUserProfileUseCase: SyncUserProfileUseCase
+    private val syncUserProfileUseCase: SyncUserProfileUseCase,
+    private val registerDeviceUseCase: RegisterDeviceUseCase,
+    private val push: PushMessaging
 ) : ViewModel() {
 
     private val uid = authRepository.authStateChanges
@@ -42,6 +50,16 @@ class SessionViewModel(
                 // Si falla —sin red, típicamente— no pasa nada: se vuelve a intentar en la próxima
                 // entrada, y mientras tanto lo único que se retrasa es el email de las tarjetas.
                 syncUserProfileUseCase()
+            }
+        }
+        // Este móvil, apuntado en la cuenta para recibir avisos (spec 033): al entrar, y con cada token
+        // nuevo mientras dure la sesión. Sin red no termina nunca, y no hace falta: no se espera.
+        viewModelScope.launch {
+            @OptIn(ExperimentalCoroutinesApi::class)
+            uid.flatMapLatest { uid ->
+                if (uid == null) emptyFlow() else push.tokenChanges.onStart { emit("") }.map { uid to it }
+            }.collect { (uid, token) ->
+                launch { registerDeviceUseCase(uid, token.ifEmpty { null }) }
             }
         }
     }
