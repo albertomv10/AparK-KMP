@@ -20,7 +20,52 @@ service cloud.firestore {
                         && request.resource.data.name.size() > 0
                         && request.resource.data.name.size() <= 40
                       )
+                    )
+                    && (
+                      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['notifications'])
+                      || notificationSettingsOk(request.resource.data.notifications)
+                    )
+                    && (
+                      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['mutedVehicles'])
+                      || (request.resource.data.mutedVehicles is list
+                          && request.resource.data.mutedVehicles.size() <= 100)
                     );
+
+      // Qué avisos quiere (spec 033): los cuatro interruptores de *Cuenta*, todos booleanos. La app
+      // cambia uno cada vez con una ruta (`notifications.parking`), así que el mapa puede tener solo
+      // algunos; el que falta vale «encendido».
+      function notificationSettingsOk(n) {
+        return n is map
+            && n.keys().hasOnly(['parking', 'incidentOpened', 'incidentResolved', 'dueDates'])
+            && n.get('parking', true) is bool
+            && n.get('incidentOpened', true) is bool
+            && n.get('incidentResolved', true) is bool
+            && n.get('dueDates', true) is bool;
+      }
+
+      // Los móviles de esta persona (spec 033), uno por instalación, con el token de FCM al que el
+      // servidor manda los avisos. Solo su dueño los ve: un token sirve para mandarle notificaciones.
+      match /devices/{deviceId} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null
+                              && request.auth.uid == userId
+                              && deviceOk(request.resource.data);
+
+        function deviceOk(d) {
+          return d.keys().hasOnly(['token', 'platform', 'language', 'updatedAt', 'expiresAt'])
+              && d.keys().hasAll(['token', 'platform', 'language', 'updatedAt', 'expiresAt'])
+              && d.token is string && d.token.size() > 0 && d.token.size() <= 4096
+              && d.platform in ['android', 'ios']
+              && d.language in ['es', 'en', 'fr']
+              && d.updatedAt is int
+              && d.expiresAt is timestamp;
+        }
+      }
+    }
+
+    // Los avisos ya enviados (spec 033), para no repetirlos. Solo los escribe el servidor.
+    match /notificationLog/{key} {
+      allow read, write: if false;
     }
 
     // Invitations are handled entirely by Cloud Functions, which use the Admin SDK and bypass

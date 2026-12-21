@@ -107,7 +107,11 @@ final class ParkingNotificationDelegate: NSObject, UNUserNotificationCenterDeleg
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         if let vehicleId = response.notification.request.content.userInfo["vehicleId"] as? String {
-            PendingVehicleOpen.shared.open(vehicleId: vehicleId)
+            // Un aviso push (spec 033) trae además adónde llevar: `target`, «map» o «detail».
+            PendingVehicleOpen.shared.open(
+                vehicleId: vehicleId,
+                target: response.notification.request.content.userInfo["target"] as? String
+            )
         }
         completionHandler()
     }

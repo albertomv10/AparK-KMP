@@ -53,6 +53,18 @@
             android:name=".reminders.ParkingAlarmService"
             android:exported="false"
             android:foregroundServiceType="systemExempted" />
+        <!-- Las notificaciones push (spec 033): los tokens nuevos, y los avisos con la app delante. -->
+        <service
+            android:name=".notifications.AparkMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- El icono de los avisos que pinta el sistema con la app en segundo plano. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_apark" />
         <receiver
             android:name=".reminders.ParkingReminderReceiver"
             android:exported="false" />

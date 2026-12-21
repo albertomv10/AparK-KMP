@@ -1,6 +1,6 @@
 [versions]
-app-version-code = "8"
-app-version-name = "2.0.0"
+app-version-code = "9"
+app-version-name = "2.1.0"
 
 agp = "8.13.2"
 android-compileSdk = "36"
@@ -80,6 +80,9 @@ firebase-crashlytics = { module = "dev.gitlive:firebase-crashlytics", version.re
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
 firebase-appcheck-playintegrity = { module = "com.google.firebase:firebase-appcheck-playintegrity" }
 firebase-appcheck-debug = { module = "com.google.firebase:firebase-appcheck-debug" }
+# Las notificaciones push (spec 033): tampoco están en gitlive para iOS, así que, como App Check,
+# el SDK nativo en cada plataforma.
+firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }

@@ -137,6 +137,7 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join (the code in eight cells; after creating, «¿Dónde lo dejas normalmente?»), edit, and the detail (spec 031): a summary — mini map, plate, who parked, three tiles — and four sections: Estado (due dates and incidents), Historial (maintenance), Datos (default place and data) and Miembros (members, invite, transfer, remove); invite also next to edit |
 | `presentation.maintenance` | «Historial» in the detail (specs 027 and 031): spent this year and the last km, «Añadir intervención», every record by year, the record sheet, the form, and each type's label and icon. There is no separate history screen any more |
 | `presentation.reminders` | The due-dates section of the detail (spec 025): the list, the form sheet, «Hecho» with the proposed next date, and each kind's label, icon and colour |
+| `domain.notifications` · `presentation.notifications` | Push notifications (spec 033): `NotificationSettings` and `NotificationType`, `PushMessaging` (the token, its changes, the language and the Android channels — one implementation per platform, bound in Koin); the *Cuenta* section with the four switches and the permission row, `NotificationPrompt` (the Android channels and the one-time permission dialog, in `TabShell`) and `NotificationSettingsViewModel`. The bell in the detail uses the same ViewModel |
 | `presentation.regulated` | The paid-parking end time (spec 030): `RegulatedParkingSheet` and its ViewModel — shortcuts, the time picker, how long before to remind, «Como alarma» and the permission notes —, `RegulatedChip` on the map card; and `ParkingRemindersViewModel`, which reconciles what this device scheduled against the vehicles |
 | `presentation.incidents` | The incidents section of the detail (spec 019): the list, the report sheet, resolve with «Deshacer», the folded resolved ones, and each code's label and icon — outlined, in the text colour: categories no longer have colours (spec 031) |
 | `presentation.vehicleform` | The form shared by create and edit, its pure reducer, and the labels, icons and swatches of each code; the type is required when creating (spec 026) |
@@ -148,7 +149,9 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 
 | Collection | Document ID | Key fields |
 |------------|-------------|------------|
-| `users` | `FirebaseAuth.uid` | `email`, `name` — **the only copy the client writes**; `userVehicles: List<String>` — **an ordering hint only**, never the source of the list |
+| `users` | `FirebaseAuth.uid` | `email`, `name` — **the only copy the client writes**; `userVehicles: List<String>` — **an ordering hint only**, never the source of the list; spec 033's `notifications: {parking, incidentOpened, incidentResolved, dueDates}` (booleans, a missing one means on) and `mutedVehicles` (≤ 100 ids), both written with `update()` paths only |
+| `users/{uid}/devices` | The install id, a UUID in DataStore | `token` (FCM), `platform` (`android` · `ios`), `language` (`es` · `en` · `fr`), `updatedAt` (epoch ms), `expiresAt` (timestamp, +60 days, TTL) — its owner writes it; spec 033 |
+| `notificationLog` | The trigger's `event.id`, or `due_{vehicle}_{reminder}_{kind}_{date}` | `expiresAt` (+30 days, TTL) — server only, clients are denied all access; it is what stops a notice going out twice |
 | `vehicles` | Auto-generated | `name`, `licensePlate`, `ownerId`, `memberIds: List<String>` (owner included), `lastLocation`, `createdAt`, `updatedAt`; and spec 015's `type`, `powertrain`, `fuel`, `make`, `model`, `color`, `emissionsLabel` — codes or text, `""` meaning no data; spec 024's `defaultPlace: {name, latitude, longitude}` (absent or `null` if none) and `lastLocation.atDefaultPlace`; spec 025's `registrationDate` (`AAAA-MM-DD` or `""`, owner only); spec 030's `lastLocation.regulatedUntil` (epoch milliseconds, absent or `null` if none — any member sets it) |
 | `invites` | The 8-character code | `vehicleId`, `createdBy`, `expiresAt`, `usedBy` — clients are denied all access |
 | `vehicles/{id}/incidents` | Auto-generated | `type` (one of 16 codes, or `custom`), `title` (a custom one's name, 1–40; `""` otherwise, always present), `note` (≤ 280), `status` (`open` · `resolved`), `reportedBy` (uid only), `createdAt`; once resolved, `resolvedBy`, `resolvedAt` and `expiresAt` — spec 019 |
@@ -167,6 +170,32 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 vehicle's invites, and its `incidents` (spec 019), `reminders` (spec 025) and `maintenance` (spec 027) subcollections with
 `recursiveDelete` — plus two
 callables for sharing that exist because the rules deny clients any access to `invites` at all.
+
+**Push notifications** (spec 033) are five more functions in `notifications.ts`, with the decisions in
+`notificationPlan.ts` and the texts in `notificationText.ts`, both import-free and tested from `tools/`:
+
+- `notifyParking` (`onDocumentUpdated` on `vehicles`), `notifyIncidentOpened` (`onDocumentCreated` on
+  `incidents`, only if `open`) and `notifyIncidentResolved` (`onDocumentUpdated`, `open` → `resolved`)
+  notify the **other** members — minus whoever turned that type off or muted the vehicle. Reopening
+  does not notify.
+- `notifyDueDates` is the project's **first scheduled function**: `0 9 * * *`, `Europe/Madrid`, which
+  creates a Cloud Scheduler job (`firebase-schedule-notifyDueDates-europe-west4`). It queries
+  `collectionGroup(reminders)` for `dueDate in [today+7, today+1, today−1]` — "expired" arrives the
+  day after — and notifies **every** member, since due dates have no author. To run it now: Cloud
+  Scheduler → *Forzar ejecución*.
+- `claimDeviceToken` (`onDocumentWritten` on `users/{uid}/devices/{id}`) deletes the same token under
+  any other account, so a phone that changed account stops getting the old one's notices.
+- Every send first `create()`s its `notificationLog` key; `ALREADY_EXISTS` means already sent, which
+  makes retries and a forced scheduler run harmless. Then `sendEach`, and the devices FCM answers
+  `registration-token-not-registered` or `invalid-registration-token` for are deleted — **not**
+  `invalid-argument`, which is a malformed message and would wipe every device.
+- **Texts are written on the server, in the device's language** (`devices.language`). The incident
+  and due-date labels are duplicated in TypeScript; `tools/test/notifications.test.ts` compares them
+  with `strings.xml`, so changing one without the other fails CI.
+- **In the emulator nothing is sent**: with `FUNCTIONS_EMULATOR` it logs «Would notify» with the
+  recipients. The scheduled function does not run there at all (no Pub/Sub emulator); call the handler
+  directly.
+- `deleteAccount` deletes the person's `devices` before their `users` document.
 
 `propagateUserProfile` (spec 011) is an `onDocumentUpdated` trigger on `users/{uid}`. The client
 writes the name **only there**; the function copies it into `lastLocation.user` of every vehicle that
@@ -486,6 +515,26 @@ graphify path "A" "B" --undirected
   settings for keys it does not know, silently, and without the text iOS never offers the permission
   and the app falls back to a plain notification. The notification path asks for permission and
   waits for the answer before adding the request; adding it first loses it.
+- **A parking notice needs the timestamp to move forward** (spec 033): `after.timestamp >
+  before.timestamp`. «Deshacer» restores the old location with its old time, and a change to
+  `regulatedUntil` alone keeps it, so neither notifies. **The same person parking again within 5
+  minutes of their previous parking does not notify either** — that is moving the pin; anyone else
+  parking always does. The window counts from their previous parking, not from the last notice.
+- **Push uses the native SDKs, not gitlive** (spec 033), which has no messaging on iOS: Android
+  `firebase-messaging` with `AparkMessagingService`, iOS the `FirebaseMessaging` SPM product with an
+  `AppDelegate` (`PushNotifications.swift`, via `@UIApplicationDelegateAdaptor`) that hands the APNs
+  token to Messaging and the FCM token to Kotlin (`iosOnPushTokenChanged`). `SessionViewModel`
+  registers the device on sign-in and on every new token; it rewrites the document only if the token or
+  the language changed, or every 7 days to keep the TTL alive. Signing out deletes it first (3 s at
+  most), then signs out. A notice's `data` carries `vehicleId` and `target` (`map` for parking,
+  `detail` otherwise), and both platforms feed `PendingVehicleOpen`.
+- **An Android channel's importance cannot be raised once it exists** — the user owns it. Parking
+  started on `parking_events` at `IMPORTANCE_DEFAULT`, and the notice arrived in the shade with no
+  banner, so nobody saw it. It is now `parking`, at `HIGH`, and the old channel is deleted on start.
+  Changing a channel's importance again means a new id, in the app and in `ANDROID_CHANNEL` on the server.
+- **The permission dialog only shows if the permission is not granted**, once per install
+  (`notifications_asked`), the first time there is a vehicle. A phone that already granted it — for
+  the paid-parking reminder — never sees it.
 - **The vehicle pin is drawn once, in common code, for both platforms** (spec 031): `drawVehiclePin`
   on a `DrawScope` — the selected one with its type icon, the parker's initial in their colour and
   the name above; the others small; the one at its default place with the house. Android draws it in
@@ -787,6 +836,9 @@ graphify path "A" "B" --undirected
   It is **per service, not per platform**. The plan: [`docs/FIREBASE.md`](docs/FIREBASE.md).
 - `ComposeAppCommonTest.kt` is still a placeholder, though real tests now exist beside it
   (`commonTest/.../settings/`) and in `tools/test/`.
+- **Push on the release build is untested** (spec 033). The debug App ID got *Push Notifications*
+  when Xcode signed it for the iPhone; the release one has to have it before the first IPA with 2.1.0,
+  and production needs the rules, indexes and functions deployed with `-P prod` first.
 - **Deleting a user from the Firebase console leaves their data behind**: there is no Auth trigger,
   only the callable. See [`docs/FIREBASE.md`](docs/FIREBASE.md).
 

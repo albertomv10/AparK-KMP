@@ -572,4 +572,27 @@
     <string name="delete_account_apple_button">Confirmar con Apple</string>
     <string name="error_apple_revoke">No se pudo desvincular tu Apple ID, así que no se ha borrado nada. Inténtalo de nuevo.</string>
     <string name="error_wrong_apple_account">Ese no es el Apple ID con el que entraste</string>
+
+    <!-- Notificaciones push (spec 033) -->
+    <string name="notifications_title">Notificaciones</string>
+    <string name="notifications_parking">Aparcamientos</string>
+    <string name="notifications_parking_hint">Cuando otro miembro aparca</string>
+    <string name="notifications_incident_opened">Incidencias nuevas</string>
+    <string name="notifications_incident_resolved">Incidencias resueltas</string>
+    <string name="notifications_due_dates">Vencimientos</string>
+    <string name="notifications_due_dates_hint">Una semana antes, el día anterior y al vencer</string>
+    <string name="notifications_disabled_title">Notificaciones desactivadas</string>
+    <string name="notifications_disabled_hint">El móvil no deja a AparK avisarte</string>
+    <string name="notifications_disabled_action">Activar</string>
+    <string name="notifications_channel_parking">Aparcamientos</string>
+    <string name="notifications_channel_incidents">Incidencias</string>
+    <string name="notifications_channel_due_dates">Vencimientos</string>
+    <string name="notifications_prompt_title">¿Te avisamos?</string>
+    <string name="notifications_prompt_body">Cuando otro miembro aparque, cuando haya una incidencia y antes de que venza la ITV o el seguro. Puedes elegir cuáles en Cuenta.</string>
+    <string name="notifications_prompt_enable">Activar</string>
+    <string name="notifications_prompt_later">Ahora no</string>
+    <string name="vehicle_notifications_mute">Silenciar notificaciones</string>
+    <string name="vehicle_notifications_unmute">Activar notificaciones</string>
+    <string name="vehicle_notifications_muted">No recibirás avisos de este vehículo</string>
+    <string name="vehicle_notifications_unmuted">Volverás a recibir avisos de este vehículo</string>
 </resources>

@@ -38,7 +38,8 @@ class MainActivity : ComponentActivity() {
         val vehicleId = intent?.getStringExtra("vehicleId") ?: return
         // Tocar la alarma mientras suena la calla, como «Detener».
         if (ParkingAlarmService.ringing.value?.vehicleId == vehicleId) ParkingAlarmService.stop(this)
-        PendingVehicleOpen.open(vehicleId)
+        // Un aviso push (spec 033) trae además adónde llevar: `target`, «map» o «detail».
+        PendingVehicleOpen.open(vehicleId, intent.getStringExtra("target"))
     }
 }
 
