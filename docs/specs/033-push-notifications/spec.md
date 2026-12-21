@@ -1,7 +1,7 @@
 # Spec: Notificaciones — lo que pasa en tus vehículos, aunque no abras la app
 
 - **ID**: 033-push-notifications
-- **Estado**: Aprobada
+- **Estado**: Implementada, salvo los avisos en la release, que esperan al despliegue en producción — diseño en [design.md](design.md), tareas en [tasks.md](tasks.md)
 - **Fecha**: 2026-12-20
 
 ## Problema / Por qué

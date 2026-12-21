@@ -40,12 +40,12 @@
 - [x] En `apark-dev`, por el MCP: los `devices` al entrar, y los envíos en los logs (`Notified`, `sent: 1`)
 - [x] Alberto, con dos cuentas, Android e iPhone en debug: aparcar en los dos sentidos, abrir y resolver incidencias, tocarlos, los interruptores y la campana
 - [x] El canal «Aparcamientos» de Android pasa a importancia alta, con id nuevo (`parking`): con la de por defecto el aviso entraba en la bandeja sin banner y no se veía
-- [ ] Los vencimientos en un móvil de verdad, y el inglés
+- [x] Los vencimientos en un móvil de verdad, forzando el job de Cloud Scheduler, y el inglés
 - [ ] La IPA: `aps-environment` en `production`, y los avisos en el iPhone
 
 ## Fase 5 — Cierre
 
-- [ ] Versión 2.1.0 (código 9)
-- [ ] `AGENTS.md`, `FIREBASE.md`, `ROADMAP.md`, `DATA-MODEL.md` y `CHANGELOG.md`
+- [x] Versión 2.1.0 (código 9)
+- [x] `AGENTS.md`, `FIREBASE.md`, `ROADMAP.md`, `DATA-MODEL.md` y `CHANGELOG.md`
 - [ ] PR
 - [ ] Producción, cuando Alberto lo pida: reglas, índices y funciones con `-P prod`
