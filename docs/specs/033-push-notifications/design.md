@@ -166,7 +166,8 @@ un modelo aparte, `NotificationSettings`.
 - **Alberto** activa *Push Notifications* en los dos App ID: el de debug y el de release.
 
 **Versión:** `app-version-name = "2.1.0"` y `app-version-code = "9"` en `libs.versions.toml`.
-`Config.xcconfig` la toma de ahí.
+`Config.xcconfig` no la toma de ahí: se cambia a mano a la vez (`MARKETING_VERSION` y
+`CURRENT_PROJECT_VERSION`).
 
 ## Ficheros principales
 

@@ -18,6 +18,14 @@ env:
   MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
 
 jobs:
+  # La versión se cambia a mano en dos ficheros, y olvidar el de iOS no rompe nada que compile.
+  version:
+    name: Versión
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/check-versions.sh
+
   android:
     name: Android
     runs-on: ubuntu-latest

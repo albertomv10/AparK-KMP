@@ -836,9 +836,9 @@ graphify path "A" "B" --undirected
   It is **per service, not per platform**. The plan: [`docs/FIREBASE.md`](docs/FIREBASE.md).
 - `ComposeAppCommonTest.kt` is still a placeholder, though real tests now exist beside it
   (`commonTest/.../settings/`) and in `tools/test/`.
-- **Push on the release build is untested** (spec 033). The debug App ID got *Push Notifications*
-  when Xcode signed it for the iPhone; the release one has to have it before the first IPA with 2.1.0,
-  and production needs the rules, indexes and functions deployed with `-P prod` first.
+- **Push on the release build is untested** (spec 033). Production has the rules, indexes and
+  functions since 2026-12-26, and the release IPA is signed with `aps-environment` `production`;
+  what is missing is receiving a notice on both release builds — on Android, the first time through R8.
 - **Deleting a user from the Firebase console leaves their data behind**: there is no Auth trigger,
   only the callable. See [`docs/FIREBASE.md`](docs/FIREBASE.md).
 

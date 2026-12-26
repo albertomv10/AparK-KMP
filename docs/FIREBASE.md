@@ -471,6 +471,11 @@ Iniciar sesión con Apple* de esa persona.
 
 ## Limpieza pendiente en el proyecto de producción
 
+> **Ojo al leer las reglas de producción con el MCP**: `firebase_get_security_rules` devuelve las de
+> `apark-at`, con `sharedUsers`. La base se borró, pero su publicación de reglas sigue ahí y la
+> herramienta coge la más reciente que empiece por `cloud.firestore`. Las de `(default)` se ven en la
+> consola.
+
 Nada de esto es urgente, y todo es destructivo, así que está sin tocar:
 
 1. **La huella SHA-1 duplicada.** La app *Android AparK DEBUG* de producción todavía lleva
