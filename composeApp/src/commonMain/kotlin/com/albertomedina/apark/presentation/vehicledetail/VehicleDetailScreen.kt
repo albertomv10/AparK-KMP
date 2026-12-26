@@ -167,6 +167,16 @@ import com.albertomedina.apark.utils.SnackbarMessage
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsOff
+import com.albertomedina.apark.presentation.notifications.NotificationSettingsViewModel
+import kotlinx.coroutines.launch
+import apark.composeapp.generated.resources.vehicle_notifications_mute
+import apark.composeapp.generated.resources.vehicle_notifications_unmute
+import apark.composeapp.generated.resources.vehicle_notifications_muted
+import apark.composeapp.generated.resources.vehicle_notifications_unmuted
+import apark.composeapp.generated.resources.undo
 
 /**
  * El detalle de un vehículo (spec 014, reordenado en la 031): arriba, un resumen —dónde está, quién lo
@@ -201,6 +211,10 @@ fun VehicleDetailScreen(
     val reminders by remindersViewModel.uiState.collectAsState()
     var section by rememberSaveable { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    // Si este vehículo está silenciado para mí (spec 033).
+    val notificationsViewModel: NotificationSettingsViewModel = koinViewModel()
+    val notificationSettings by notificationsViewModel.settings.collectAsState()
     var activeSnackbarMessage by remember { mutableStateOf<SnackbarMessage?>(null) }
 
     val inviteError = stringResource(Res.string.share_vehicle_error)
@@ -268,6 +282,26 @@ fun VehicleDetailScreen(
                 // Solo el dueño invita y edita (specs 014 y 015); al resto ni se le ofrece. Invitar está
                 // también aquí arriba, y no solo en «Miembros», para que se vea sin buscarlo.
                 val vehicle = state.vehicle
+                // La campana es de cada miembro (spec 033): silencia este vehículo solo para quien la toca.
+                if (vehicle != null) {
+                    val muted = notificationSettings.isMuted(vehicle.id)
+                    val mutedText = stringResource(Res.string.vehicle_notifications_muted)
+                    val unmutedText = stringResource(Res.string.vehicle_notifications_unmuted)
+                    val undoText = stringResource(Res.string.undo)
+                    RoundIconButton(
+                        if (muted) Icons.Outlined.NotificationsOff else Icons.Outlined.Notifications,
+                        stringResource(if (muted) Res.string.vehicle_notifications_unmute else Res.string.vehicle_notifications_mute),
+                        onClick = {
+                            notificationsViewModel.setMuted(vehicle.id, !muted)
+                            snackbarScope.launch {
+                                val result = showSnackbar(
+                                    SnackbarMessage.Success(if (muted) unmutedText else mutedText, actionLabel = undoText)
+                                )
+                                if (result == SnackbarResult.ActionPerformed) notificationsViewModel.setMuted(vehicle.id, muted)
+                            }
+                        }
+                    )
+                }
                 if (state.isOwner && vehicle != null) {
                     RoundIconButton(
                         Icons.Outlined.IosShare,

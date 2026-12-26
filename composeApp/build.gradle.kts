@@ -72,6 +72,7 @@ kotlin {
 
             implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.appcheck.playintegrity)
+            implementation(libs.firebase.messaging)
 
             implementation(libs.koin.android)
             implementation(libs.androidx.credentials)

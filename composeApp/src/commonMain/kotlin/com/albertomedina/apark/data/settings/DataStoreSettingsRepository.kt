@@ -4,12 +4,16 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.albertomedina.apark.domain.settings.SettingsRepository
 import com.albertomedina.apark.domain.settings.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 class DataStoreSettingsRepository(
     private val dataStore: DataStore<Preferences>
@@ -34,8 +38,40 @@ class DataStoreSettingsRepository(
         dataStore.edit { it[WELCOME_SEEN] = true }
     }
 
+    @OptIn(ExperimentalUuidApi::class)
+    override suspend fun installId(): String {
+        dataStore.data.catch { emit(emptyPreferences()) }.first()[INSTALL_ID]?.let { return it }
+        var id = ""
+        // Dentro de `edit`, por si dos llamadas llegan a la vez: la segunda ve la primera.
+        dataStore.edit { prefs ->
+            id = prefs[INSTALL_ID] ?: Uuid.random().toString().also { prefs[INSTALL_ID] = it }
+        }
+        return id
+    }
+
+    override val notificationsAsked: Flow<Boolean> = dataStore.data
+        // Ilegible, no se vuelve a preguntar: es la opción que menos molesta.
+        .catch { emit(emptyPreferences()) }
+        .map { it[NOTIFICATIONS_ASKED] ?: false }
+
+    override suspend fun setNotificationsAsked() {
+        dataStore.edit { it[NOTIFICATIONS_ASKED] = true }
+    }
+
+    override suspend fun lastDeviceRegistration(): String? =
+        dataStore.data.catch { emit(emptyPreferences()) }.first()[DEVICE_REGISTRATION]
+
+    override suspend fun setLastDeviceRegistration(value: String?) {
+        dataStore.edit { prefs ->
+            if (value == null) prefs.remove(DEVICE_REGISTRATION) else prefs[DEVICE_REGISTRATION] = value
+        }
+    }
+
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val WELCOME_SEEN = booleanPreferencesKey("welcome_seen")
+        val INSTALL_ID = stringPreferencesKey("install_id")
+        val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
+        val DEVICE_REGISTRATION = stringPreferencesKey("device_registration")
     }
 }

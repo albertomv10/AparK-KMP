@@ -3,6 +3,7 @@ import { DocumentReference, getFirestore } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import { CallableRequest } from "firebase-functions/v2/https";
 import { isRecentLogin, planVehicle, VehiclePlan } from "./accountPlan";
+import { deleteDevicesOf } from "./notifications";
 import { requireUid } from "./requireUid";
 
 const VEHICLES_COLLECTION = "vehicles";
@@ -104,6 +105,8 @@ export async function deleteAccountHandler(request: CallableRequest): Promise<{ 
     }
     const invites = await deleteInvitesCreatedBy(uid);
 
+    // Sus móviles primero (spec 033): sin ellos, un documento a medio borrar no recibe avisos.
+    await deleteDevicesOf(uid);
     await getFirestore().collection(USERS_COLLECTION).doc(uid).delete();
 
     try {

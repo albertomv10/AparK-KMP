@@ -572,4 +572,27 @@
     <string name="delete_account_apple_button">Confirmer avec Apple</string>
     <string name="error_apple_revoke">Impossible de dissocier votre identifiant Apple : rien n'a été supprimé. Réessayez.</string>
     <string name="error_wrong_apple_account">Ce n'est pas l'identifiant Apple avec lequel vous vous êtes connecté</string>
+
+    <!-- Notificaciones push (spec 033) -->
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_parking">Stationnements</string>
+    <string name="notifications_parking_hint">Quand un autre membre se gare</string>
+    <string name="notifications_incident_opened">Nouveaux incidents</string>
+    <string name="notifications_incident_resolved">Incidents résolus</string>
+    <string name="notifications_due_dates">Échéances</string>
+    <string name="notifications_due_dates_hint">Une semaine avant, la veille et à l'échéance</string>
+    <string name="notifications_disabled_title">Notifications désactivées</string>
+    <string name="notifications_disabled_hint">Ton téléphone ne laisse pas AparK te prévenir</string>
+    <string name="notifications_disabled_action">Activer</string>
+    <string name="notifications_channel_parking">Stationnements</string>
+    <string name="notifications_channel_incidents">Incidents</string>
+    <string name="notifications_channel_due_dates">Échéances</string>
+    <string name="notifications_prompt_title">On te prévient ?</string>
+    <string name="notifications_prompt_body">Quand un autre membre se gare, quand il y a un incident et avant l'échéance du contrôle technique ou de l'assurance. Tu peux choisir lesquelles dans Compte.</string>
+    <string name="notifications_prompt_enable">Activer</string>
+    <string name="notifications_prompt_later">Pas maintenant</string>
+    <string name="vehicle_notifications_mute">Couper les notifications</string>
+    <string name="vehicle_notifications_unmute">Activer les notifications</string>
+    <string name="vehicle_notifications_muted">Tu ne recevras plus de notifications pour ce véhicule</string>
+    <string name="vehicle_notifications_unmuted">Tu recevras à nouveau les notifications de ce véhicule</string>
 </resources>

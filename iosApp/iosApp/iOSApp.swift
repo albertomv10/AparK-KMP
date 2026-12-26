@@ -11,6 +11,9 @@ import GoogleMaps
 struct iOSApp: App {
     
     static let appleAuthCoordinator = AppleAuthCoordinator()
+
+    // Las notificaciones push (spec 033): el token de APNs solo llega a un `AppDelegate`.
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     
     init() {
         

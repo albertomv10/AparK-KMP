@@ -62,6 +62,8 @@ política TTL (ver [spec 007](specs/007-invite-cleanup/spec.md)).
 | 8 | Desplegar reglas y funciones | `firebase deploy --only firestore:rules,functions` |
 | 9 | Crear la **política TTL** de `invites` sobre `expiresAt` | **Consola** — `firebase-tools` no tiene comando de TTL. Sin ella, las invitaciones se acumulan para siempre |
 | 10 | Crear la **política TTL** del grupo de colecciones `incidents` sobre `expiresAt` | **Consola**, igual que el paso 9. Solo llevan `expiresAt` las incidencias resueltas: se borran 30 días después de resolverlas (spec 019). Sin ella se acumulan, aunque la app ya no las enseña |
+| 11 | Subir la **clave de APNs** («AparK», `.p8`) en *Configuración del proyecto → Cloud Messaging*, en la app de iOS | **Consola**. Sin ella FCM no llega a los iPhone (spec 033); ya está en los dos proyectos |
+| 12 | Desplegar los **índices**, que traen las políticas TTL de `devices` y `notificationLog` y el índice de `devices.token` | `firebase deploy --only firestore:indexes`. La primera función programada, `notifyDueDates`, crea su job de Cloud Scheduler al desplegar funciones y habilita la API sola |
 
 La huella SHA del paso 5 se saca del keystore de debug:
 
@@ -339,6 +341,25 @@ tools/ios/distribute.sh             # y la sube al grupo ios-testers de apark-61
   principal (ver arriba).
 - **Tras cambiar una capacidad en el portal**, el perfil tarda unos minutos en regenerarse; *Try
   Again* en *Signing & Capabilities*.
+
+## Notificaciones (spec 033)
+
+FCM manda los avisos desde las funciones de `notifications.ts`; las apps solo registran su token en
+`users/{uid}/devices`. En iOS, FCM entrega a través de APNs con la clave «AparK» del paso 11.
+
+- **Comprobar un envío**: en los logs de `notifyParking`, `notifyIncidentOpened`,
+  `notifyIncidentResolved` o `notifyDueDates`, la línea `Notified` dice a cuántos destinatarios y
+  móviles, cuántos aceptó FCM (`sent`) y cuántos tokens borró por muertos (`removed`). Que FCM lo
+  acepte no quiere decir que se vea: en Android depende del canal (ver `AGENTS.md`).
+- **Lanzar los vencimientos sin esperar a las 9**: Google Cloud → Cloud Scheduler →
+  `firebase-schedule-notifyDueDates-europe-west4` → *Forzar ejecución*. No repite lo que ya avisó ese
+  día: `notificationLog` lo impide.
+- **Los móviles de una persona**: `users/{uid}/devices`. Se crean al entrar, se borran al cerrar sesión
+  y, si no, la política TTL los borra 60 días después de la última vez que la app se abrió.
+
+**Para llevarlo a producción**, en este orden: `deploy --only firestore:rules,firestore:indexes -P prod`,
+después `deploy --only functions -P prod`, y *Push Notifications* en el App ID de release antes de la
+primera IPA con la 2.1.0.
 
 ## Tests de reglas
 

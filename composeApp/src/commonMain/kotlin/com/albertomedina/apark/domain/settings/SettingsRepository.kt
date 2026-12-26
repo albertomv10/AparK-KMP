@@ -5,9 +5,9 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Preferencias que viven **en el dispositivo**, no en Firestore.
  *
- * Aquí solo va lo que es de este móvil y de nadie más: el tema, el idioma. Las preferencias de
- * notificación serán distintas — quien decide si mandarte un push es una Cloud Function, así que
- * esas tienen que vivir en `users/{uid}` y aquí, como mucho, cachearse.
+ * Aquí solo va lo que es de este móvil y de nadie más: el tema, el idioma, quién es este móvil para
+ * las notificaciones. Qué avisos quiere cada uno no: eso lo lee una Cloud Function, así que vive en
+ * `users/{uid}` (spec 033).
  */
 interface SettingsRepository {
     val themeMode: Flow<ThemeMode>
@@ -19,4 +19,21 @@ interface SettingsRepository {
      */
     val welcomeSeen: Flow<Boolean>
     suspend fun setWelcomeSeen()
+
+    /**
+     * El id de esta instalación (spec 033): el del documento `users/{uid}/devices/{id}`. Se crea la
+     * primera vez que se pide y no cambia hasta reinstalar o borrar los datos de la app.
+     */
+    suspend fun installId(): String
+
+    /** Si ya se ofreció en este móvil activar las notificaciones (spec 033). Se ofrece una vez. */
+    val notificationsAsked: Flow<Boolean>
+    suspend fun setNotificationsAsked()
+
+    /**
+     * Lo último que este móvil registró en `devices`, para no reescribirlo en cada arranque: una
+     * clave opaca que construye `RegisterDeviceUseCase`, o `null`.
+     */
+    suspend fun lastDeviceRegistration(): String?
+    suspend fun setLastDeviceRegistration(value: String?)
 }

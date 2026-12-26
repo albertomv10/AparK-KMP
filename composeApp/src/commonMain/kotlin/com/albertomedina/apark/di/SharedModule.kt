@@ -71,6 +71,13 @@ import com.albertomedina.apark.domain.usecase.GetVehicleMembersUseCase
 import com.albertomedina.apark.domain.usecase.RemoveVehicleMemberUseCase
 import com.albertomedina.apark.domain.usecase.TransferVehicleOwnershipUseCase
 import com.albertomedina.apark.domain.usecase.SignOutUseCase
+import com.albertomedina.apark.data.repository.FirestoreNotificationRepository
+import com.albertomedina.apark.domain.notifications.NotificationRepository
+import com.albertomedina.apark.domain.usecase.ObserveNotificationSettingsUseCase
+import com.albertomedina.apark.domain.usecase.RegisterDeviceUseCase
+import com.albertomedina.apark.domain.usecase.SetNotificationEnabledUseCase
+import com.albertomedina.apark.domain.usecase.SetVehicleMutedUseCase
+import com.albertomedina.apark.domain.usecase.UnregisterDeviceUseCase
 import com.albertomedina.apark.domain.usecase.SyncUserProfileUseCase
 import com.albertomedina.apark.domain.usecase.UpdateUserNameUseCase
 import com.albertomedina.apark.domain.usecase.UpdateVehicleLocationUseCase
@@ -88,6 +95,7 @@ import com.albertomedina.apark.presentation.account.ChangeEmailViewModel
 import com.albertomedina.apark.presentation.account.ChangePasswordViewModel
 import com.albertomedina.apark.presentation.account.DeleteAccountViewModel
 import com.albertomedina.apark.presentation.navigation.SessionViewModel
+import com.albertomedina.apark.presentation.notifications.NotificationSettingsViewModel
 import com.albertomedina.apark.presentation.navigation.PendingCountViewModel
 import com.albertomedina.apark.presentation.regulated.ParkingRemindersViewModel
 import com.albertomedina.apark.presentation.regulated.RegulatedParkingViewModel
@@ -198,7 +206,15 @@ val sharedModule = module {
     factory { RegisterUseCase(authRepository = get()) }
     factory { LoginGoogleUseCase(authRepository = get()) }
     factory { LoginAppleUseCase(authRepository = get()) }
-    factory { SignOutUseCase(authRepository = get()) }
+    factory { SignOutUseCase(authRepository = get(), unregisterDevice = get()) }
+
+    // Notificaciones (spec 033)
+    single<NotificationRepository> { FirestoreNotificationRepository(firestore = get()) }
+    factory { ObserveNotificationSettingsUseCase(authRepository = get(), repository = get()) }
+    factory { SetNotificationEnabledUseCase(authRepository = get(), repository = get()) }
+    factory { SetVehicleMutedUseCase(authRepository = get(), repository = get()) }
+    factory { RegisterDeviceUseCase(repository = get(), push = get(), settings = get()) }
+    factory { UnregisterDeviceUseCase(repository = get(), settings = get()) }
 
     // User
     factory { GetUserUseCase(repository = get()) }
@@ -285,9 +301,21 @@ val sharedModule = module {
     }
 
     viewModel {
+        NotificationSettingsViewModel(
+            observeSettings = get(),
+            setEnabled = get(),
+            setMuted = get(),
+            settingsRepository = get(),
+            push = get()
+        )
+    }
+
+    viewModel {
         SessionViewModel(
             authRepository = get(),
-            syncUserProfileUseCase = get()
+            syncUserProfileUseCase = get(),
+            registerDeviceUseCase = get(),
+            push = get()
         )
     }
 

@@ -9,6 +9,18 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ## [Unreleased]
 
 ### Added
+- **Notificaciones** ([spec 033](docs/specs/033-push-notifications/spec.md)), la 2.1.0: avisos a
+  los demás miembros de un vehículo, en Android e iPhone, con la app cerrada también.
+  - Cuando alguien **aparca** un vehículo compartido —no al deshacer ni al recolocar el pin—, cuando
+    se **abre** una incidencia y cuando se **resuelve**.
+  - Los **vencimientos**, a las 9 de la mañana: a una semana, a un día y el día después de vencer.
+  - Al tocar un aviso se abre el mapa en ese vehículo, si es de aparcar, o su detalle.
+  - En *Cuenta*, un interruptor por tipo de aviso; en el detalle de cada vehículo, una **campana** para
+    silenciarlo solo para uno mismo, con «Deshacer».
+  - El permiso se pide una vez, la primera vez que hay un vehículo, y si se niega, *Cuenta* lleva a
+    los ajustes del sistema.
+  - Los avisos llegan en el idioma del móvil —español, inglés o francés— y nunca dicen dónde está el
+    vehículo ni la nota de la incidencia.
 - **AparK en iPhone de verdad** ([spec 032](docs/specs/032-apple-developer/spec.md)), con la cuenta
   de pago de Apple Developer.
   - **Iniciar sesión con Apple**, también al crear cuenta. Guarda el nombre que da Apple, y si el

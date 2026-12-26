@@ -54,6 +54,7 @@ import com.albertomedina.apark.presentation.components.AvatarSize
 import com.albertomedina.apark.presentation.components.PersonAvatar
 import com.albertomedina.apark.presentation.components.RoundIconButton
 import com.albertomedina.apark.presentation.components.RowGroup
+import com.albertomedina.apark.presentation.notifications.NotificationSettingsSection
 import com.albertomedina.apark.presentation.components.SectionTitle
 import com.albertomedina.apark.presentation.components.SegmentedControl
 import com.albertomedina.apark.presentation.navigation.TabShellDefaults
@@ -186,6 +187,9 @@ fun AccountScreen(
                 selected = ThemeMode.entries.indexOf(state.themeMode),
                 onSelect = { viewModel.onEvent(AccountEvent.ThemeSelected(ThemeMode.entries[it])) }
             )
+
+            // Qué avisos quiere (spec 033).
+            NotificationSettingsSection()
 
             Spacer(Modifier.height(12.dp))
             RowGroup {

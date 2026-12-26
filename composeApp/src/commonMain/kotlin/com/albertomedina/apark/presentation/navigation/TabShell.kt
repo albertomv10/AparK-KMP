@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
+import com.albertomedina.apark.presentation.notifications.NotificationPrompt
 import com.albertomedina.apark.presentation.regulated.ParkingRemindersViewModel
 import com.albertomedina.apark.utils.PendingVehicleOpen
+import com.albertomedina.apark.utils.VehicleOpenTarget
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -116,11 +118,27 @@ fun TabShell(
         if (currentTab != Tab.MAP) goToTab(Tab.MAP)
     }
 
-    // Abrir la app desde un aviso del aparcamiento regulado (spec 030): el vehículo, en el mapa.
-    val vehicleToOpen by PendingVehicleOpen.vehicleId.collectAsState()
-    LaunchedEffect(vehicleToOpen) {
-        vehicleToOpen?.let {
-            showOnMap(it)
+    // El detalle de un vehículo, desde un aviso de incidencia o de vencimiento (spec 033). Como en
+    // [showOnMap], todas las pestañas vuelven antes a su raíz; luego el detalle se abre en *Vehículos*,
+    // donde atrás lleva a la lista. Si ya no eres miembro, el detalle lo dice.
+    fun showDetail(vehicleId: String) {
+        isTabSwitch = false
+        for (tabStack in listOf(mapStack, vehiclesStack, accountStack)) {
+            while (tabStack.size > 1) tabStack.removeLastOrNull()
+        }
+        if (currentTab != Tab.VEHICLES) goToTab(Tab.VEHICLES)
+        vehiclesStack.add(VehicleDetail(vehicleId))
+    }
+
+    // Abrir la app desde un aviso: el del aparcamiento regulado (spec 030) y el de que han aparcado
+    // llevan al mapa; los de incidencias y vencimientos, al detalle (spec 033).
+    val openRequest by PendingVehicleOpen.request.collectAsState()
+    LaunchedEffect(openRequest) {
+        openRequest?.let {
+            when (it.target) {
+                VehicleOpenTarget.MAP -> showOnMap(it.vehicleId)
+                VehicleOpenTarget.DETAIL -> showDetail(it.vehicleId)
+            }
             PendingVehicleOpen.handled()
         }
     }
@@ -141,6 +159,10 @@ fun TabShell(
 
     // La chapita de *Vehículos*: las incidencias abiertas y los vencimientos que avisan (specs 020 y 025).
     val pending by pendingCount.pendingCount.collectAsState()
+
+    // Ofrecer las notificaciones, una vez, en cuanto hay algún vehículo (spec 033).
+    val hasVehicles by pendingCount.hasVehicles.collectAsState()
+    NotificationPrompt(hasVehicles)
 
     Scaffold(
         bottomBar = {

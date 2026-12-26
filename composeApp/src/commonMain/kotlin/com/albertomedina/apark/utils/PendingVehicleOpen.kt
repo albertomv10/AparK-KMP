@@ -4,21 +4,35 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** A dónde lleva tocar un aviso: el mapa con el vehículo delante, o su detalle (spec 033). */
+enum class VehicleOpenTarget {
+    MAP,
+    DETAIL;
+
+    companion object {
+        /** Lo que manda el servidor en `data.target`. Sin él —el aviso local de la spec 030—, el mapa. */
+        fun fromCode(code: String?): VehicleOpenTarget = if (code == "detail") DETAIL else MAP
+    }
+}
+
+data class VehicleOpen(val vehicleId: String, val target: VehicleOpenTarget)
+
 /**
- * El vehículo que hay que enseñar al abrir la app desde un aviso (spec 030). Lo ponen Android
- * (`MainActivity`, con el extra del aviso) y Swift (el delegado de las notificaciones); lo recoge
- * `TabShell`, que lo enseña en el mapa como «Ver en el mapa». Si llega antes de que haya sesión,
+ * El vehículo que hay que enseñar al abrir la app desde un aviso: el del aparcamiento regulado (spec
+ * 030) y las notificaciones push (spec 033). Lo ponen Android (`MainActivity`, con los extras del aviso)
+ * y Swift (el delegado de las notificaciones); lo recoge `TabShell`. Si llega antes de que haya sesión,
  * espera aquí.
  */
 object PendingVehicleOpen {
-    private val _vehicleId = MutableStateFlow<String?>(null)
-    val vehicleId: StateFlow<String?> = _vehicleId.asStateFlow()
+    private val _request = MutableStateFlow<VehicleOpen?>(null)
+    val request: StateFlow<VehicleOpen?> = _request.asStateFlow()
 
-    fun open(vehicleId: String) {
-        _vehicleId.value = vehicleId
+    fun open(vehicleId: String, target: String? = null) {
+        if (vehicleId.isBlank()) return
+        _request.value = VehicleOpen(vehicleId, VehicleOpenTarget.fromCode(target))
     }
 
     fun handled() {
-        _vehicleId.value = null
+        _request.value = null
     }
 }

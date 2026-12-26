@@ -12,7 +12,7 @@ import {
     type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
-import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { arrayRemove, arrayUnion, deleteDoc, doc, getDoc, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 
 const ME = "uid_me";
 const OTHER = "uid_other";
@@ -99,5 +99,85 @@ describe("lo que no toca el nombre", () => {
 
     it("sincronizar el email no se ve afectado", async () => {
         await assertSucceeds(updateDoc(doc(as(ME), "users", ME), { email: "nuevo@apark.test", updatedAt: 2 }));
+    });
+});
+
+describe("las notificaciones (spec 033)", () => {
+    it("se apaga o enciende un tipo, con su ruta", async () => {
+        await assertSucceeds(updateDoc(doc(as(ME), "users", ME), { "notifications.parking": false }));
+        await assertSucceeds(updateDoc(doc(as(ME), "users", ME), { "notifications.dueDates": true }));
+    });
+
+    it("NO un tipo que no existe", async () => {
+        await assertFails(updateDoc(doc(as(ME), "users", ME), { "notifications.spam": false }));
+    });
+
+    it("NO algo que no sea un booleano", async () => {
+        await assertFails(updateDoc(doc(as(ME), "users", ME), { "notifications.parking": "no" }));
+        await assertFails(updateDoc(doc(as(ME), "users", ME), { notifications: "todo" }));
+    });
+
+    it("se silencia y se deja de silenciar un vehículo", async () => {
+        await assertSucceeds(updateDoc(doc(as(ME), "users", ME), { mutedVehicles: arrayUnion("v1") }));
+        await assertSucceeds(updateDoc(doc(as(ME), "users", ME), { mutedVehicles: arrayRemove("v1") }));
+    });
+
+    it("NO una lista de más de 100, ni algo que no sea lista", async () => {
+        const many = Array.from({ length: 101 }, (_, i) => `v${i}`);
+        await assertFails(updateDoc(doc(as(ME), "users", ME), { mutedVehicles: many }));
+        await assertFails(updateDoc(doc(as(ME), "users", ME), { mutedVehicles: "v1" }));
+    });
+
+    it("NO en el documento de otro", async () => {
+        await assertFails(updateDoc(doc(as(ME), "users", OTHER), { "notifications.parking": false }));
+        await assertFails(updateDoc(doc(as(ME), "users", OTHER), { mutedVehicles: arrayUnion("v1") }));
+    });
+});
+
+describe("los móviles (spec 033)", () => {
+    const device = () => ({
+        token: "fcm-token",
+        platform: "android",
+        language: "es",
+        updatedAt: 1,
+        expiresAt: Timestamp.fromMillis(Date.now() + 60 * 24 * 60 * 60 * 1000),
+    });
+    const mine = (uid = ME) => doc(as(uid), "users", ME, "devices", "install-1");
+
+    it("cada uno registra, lee, cambia y borra los suyos", async () => {
+        await assertSucceeds(setDoc(mine(), device()));
+        await assertSucceeds(getDoc(mine()));
+        await assertSucceeds(setDoc(mine(), { ...device(), language: "en", updatedAt: 2 }));
+        await assertSucceeds(deleteDoc(mine()));
+    });
+
+    it("NO los de otro: ni leer, ni escribir, ni borrar", async () => {
+        await env.withSecurityRulesDisabled(async (context) => {
+            await setDoc(doc(context.firestore(), "users", ME, "devices", "install-1"), device());
+        });
+        await assertFails(getDoc(mine(OTHER)));
+        await assertFails(setDoc(mine(OTHER), device()));
+        await assertFails(deleteDoc(mine(OTHER)));
+    });
+
+    it("NO con campos de más o de menos", async () => {
+        await assertFails(setDoc(mine(), { ...device(), extra: 1 }));
+        const { language: _language, ...missing } = device();
+        await assertFails(setDoc(mine(), missing));
+    });
+
+    it("NO con valores fuera de lo previsto", async () => {
+        await assertFails(setDoc(mine(), { ...device(), platform: "web" }));
+        await assertFails(setDoc(mine(), { ...device(), language: "de" }));
+        await assertFails(setDoc(mine(), { ...device(), token: "" }));
+        await assertFails(setDoc(mine(), { ...device(), token: "x".repeat(4097) }));
+        await assertFails(setDoc(mine(), { ...device(), expiresAt: 5 }));
+    });
+});
+
+describe("el registro de avisos enviados (spec 033)", () => {
+    it("NO lo lee ni lo escribe ningún cliente", async () => {
+        await assertFails(getDoc(doc(as(ME), "notificationLog", "x")));
+        await assertFails(setDoc(doc(as(ME), "notificationLog", "x"), { expiresAt: 1 }));
     });
 });

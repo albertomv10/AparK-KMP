@@ -1,6 +1,14 @@
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
-import { onDocumentDeleted, onDocumentUpdated, FirestoreEvent, QueryDocumentSnapshot } from "firebase-functions/v2/firestore";
+import {
+    onDocumentCreated,
+    onDocumentDeleted,
+    onDocumentUpdated,
+    onDocumentWritten,
+    FirestoreEvent,
+    QueryDocumentSnapshot,
+} from "firebase-functions/v2/firestore";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 // Imported from its own entry point rather than the `firebase-functions/v2` barrel: that barrel
 // pulls in every provider, including Realtime Database, whose transitive @firebase/app peer
 // dependency npm does not install — which breaks the deploy-time analysis of this codebase.
@@ -10,6 +18,14 @@ import { createInviteHandler, joinWithCodeHandler } from "./invites";
 import { propagateUserProfileHandler } from "./profile";
 import { deleteAccountHandler } from "./account";
 import { getVehicleMembersHandler } from "./members";
+import {
+    claimDeviceTokenHandler,
+    DUE_TIME_ZONE,
+    notifyDueDatesHandler,
+    notifyIncidentOpenedHandler,
+    notifyIncidentResolvedHandler,
+    notifyParkingHandler,
+} from "./notifications";
 
 initializeApp();
 
@@ -165,3 +181,31 @@ export const propagateUserProfile = onDocumentUpdated(
 export const deleteAccount = onCall({ region: REGION }, deleteAccountHandler);
 
 export const getVehicleMembers = onCall({ region: REGION }, getVehicleMembersHandler);
+
+// ---- Notificaciones (spec 033) ----
+
+export const notifyParking = onDocumentUpdated(
+    { document: "vehicles/{vehicleId}", region: REGION },
+    notifyParkingHandler
+);
+
+export const notifyIncidentOpened = onDocumentCreated(
+    { document: "vehicles/{vehicleId}/incidents/{incidentId}", region: REGION },
+    notifyIncidentOpenedHandler
+);
+
+export const notifyIncidentResolved = onDocumentUpdated(
+    { document: "vehicles/{vehicleId}/incidents/{incidentId}", region: REGION },
+    notifyIncidentResolvedHandler
+);
+
+/** Cada mañana a las 9, hora peninsular: los vencimientos a una semana, a un día y vencidos. */
+export const notifyDueDates = onSchedule(
+    { schedule: "0 9 * * *", timeZone: DUE_TIME_ZONE, region: REGION },
+    notifyDueDatesHandler
+);
+
+export const claimDeviceToken = onDocumentWritten(
+    { document: "users/{uid}/devices/{deviceId}", region: REGION },
+    claimDeviceTokenHandler
+);

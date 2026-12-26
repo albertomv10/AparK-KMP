@@ -100,8 +100,11 @@ users/{uid}
   vehicleOrder: [vehicleId]           # SOLO pista de ordenación, jamás la fuente de la lista
   createdAt, updatedAt, schemaVersion
 
-users/{uid}/devices/{deviceId}        # deviceId determinista → registrar es idempotente
-  fcmToken, platform, appVersion, lastSeenAt
+users/{uid}/devices/{deviceId}        # CONSTRUIDO en la spec 033, así:
+  token, platform, language           # deviceId = la instalación (UUID en DataStore): idempotente
+  updatedAt, expiresAt                # TTL a 60 días; la app lo renueva cada 7
+                                      # y en users/{uid}: notifications {parking, incidentOpened,
+                                      # incidentResolved, dueDates} y mutedVehicles, sin el mapa settings
 
 vehicles/{vehicleId}
   name, licensePlate
@@ -281,12 +284,13 @@ cuando duela, no antes (decisión 4).
 | R1 `vehicles where memberIds array-contains uid` | automático de campo único |
 | R3 ~~`incidents where status == open order by createdAt`~~ | **ninguno**: la spec 019 escucha la subcolección entera y separa abiertas y resueltas en el móvil. La TTL de las resueltas la mantiene pequeña |
 | R5 `maintenance` de un vehículo | **ninguno**: la spec 027 escucha la subcolección entera y la ordena en el móvil, por `date` y luego `createdAt`. Un coche tiene pocas intervenciones al año |
-| S4 `collectionGroup(reminders) where dueDate <= X` | **grupo de colección** sobre `dueDate`: creado en la spec 025 (`fieldOverrides`), para la fase 4. Funciona igual con fechas en texto `AAAA-MM-DD`, que se ordenan como las fechas |
+| S4 `collectionGroup(reminders) where dueDate <= X` | **grupo de colección** sobre `dueDate`: creado en la spec 025 (`fieldOverrides`), y usado por la spec 033 como `dueDate in [hoy+7, hoy+1, ayer]`. Funciona igual con fechas en texto `AAAA-MM-DD`, que se ordenan como las fechas |
+| `collectionGroup(devices) where token == X` | **grupo de colección** sobre `token`, spec 033: `claimDeviceToken` quita un token a la cuenta que lo tenía antes |
 | R6 `reminders` de cada vehículo | **ninguno**: la spec 025 escucha la subcolección entera por vehículo, como las incidencias |
 | R4 ~~`collectionGroup(incidents) …`~~ | **ninguno**: la spec 020 abre una escucha de la subcolección entera por vehículo, la misma que el detalle, y no usa `count()`. El SDK comparte las escuchas de una misma consulta |
 
 Todos van versionados en `firestore.indexes.json`. Desde la spec 025 están ahí el de `reminders` y
-las dos políticas TTL (`invites` e `incidents`, con `"ttl": true`): antes vivían solo en la consola, y un
+las políticas TTL (`invites` e `incidents`, con `"ttl": true`; y desde la spec 033 `devices` y `notificationLog`): antes vivían solo en la consola, y un
 `deploy --force` con el fichero vacío las habría borrado.
 
 ---
@@ -315,7 +319,7 @@ las dos políticas TTL (`invites` e `incidents`, con `"ttl": true`): antes viví
 | `inviteCode` muerto en el vehículo | eliminado | spec 008 |
 | Sin metadatos de vehículo (`model` y `color` existen, pero nadie los escribe) | los de §9, cada uno con la función que lo usa | fase 2 y siguientes |
 | Sin subcolecciones | `incidents` (hecha, spec 019), `reminders` (hecha, spec 025), `maintenance` (hecha, spec 027), `places` | fase 3 |
-| Sin `devices` ni `settings` | necesarios para notificar desde el servidor | fase 4 |
+| Sin `devices` ni `settings` | `users/{uid}/devices` (id = la instalación, con TTL), y `notifications` y `mutedVehicles` en `users/{uid}`, sin el mapa `settings`; y `notificationLog` para no avisar dos veces | hecho, spec 033 |
 | `firestore.indexes.json` vacío | compuestos y de grupo versionados | el primero, y las TTL, en la spec 025 |
 
 ---

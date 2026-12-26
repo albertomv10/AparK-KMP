@@ -572,4 +572,27 @@
     <string name="delete_account_apple_button">Confirm with Apple</string>
     <string name="error_apple_revoke">Could not unlink your Apple ID, so nothing has been deleted. Please try again.</string>
     <string name="error_wrong_apple_account">That is not the Apple ID you signed in with</string>
+
+    <!-- Notificaciones push (spec 033) -->
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_parking">Parking</string>
+    <string name="notifications_parking_hint">When another member parks</string>
+    <string name="notifications_incident_opened">New incidents</string>
+    <string name="notifications_incident_resolved">Resolved incidents</string>
+    <string name="notifications_due_dates">Due dates</string>
+    <string name="notifications_due_dates_hint">A week before, the day before and once due</string>
+    <string name="notifications_disabled_title">Notifications are off</string>
+    <string name="notifications_disabled_hint">Your phone doesn't let AparK notify you</string>
+    <string name="notifications_disabled_action">Turn on</string>
+    <string name="notifications_channel_parking">Parking</string>
+    <string name="notifications_channel_incidents">Incidents</string>
+    <string name="notifications_channel_due_dates">Due dates</string>
+    <string name="notifications_prompt_title">Want us to let you know?</string>
+    <string name="notifications_prompt_body">When another member parks, when there's an incident, and before the inspection or the insurance is due. You can choose which ones in Account.</string>
+    <string name="notifications_prompt_enable">Turn on</string>
+    <string name="notifications_prompt_later">Not now</string>
+    <string name="vehicle_notifications_mute">Mute notifications</string>
+    <string name="vehicle_notifications_unmute">Turn on notifications</string>
+    <string name="vehicle_notifications_muted">You won't get notifications for this vehicle</string>
+    <string name="vehicle_notifications_unmuted">You'll get notifications for this vehicle again</string>
 </resources>
