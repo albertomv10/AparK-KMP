@@ -17,6 +17,7 @@ DRY_RUN=false
 [[ "${1:-}" == "--dry-run" ]] && DRY_RUN=true
 
 cd "$ROOT"
+tools/check-versions.sh
 
 # El número de build: el versionCode de Config.xcconfig y el número de commits, p. ej. 8.412.
 # Solo para esta build: Config.xcconfig sigue atado al versionCode de Android.

@@ -41,11 +41,12 @@
 - [x] Alberto, con dos cuentas, Android e iPhone en debug: aparcar en los dos sentidos, abrir y resolver incidencias, tocarlos, los interruptores y la campana
 - [x] El canal «Aparcamientos» de Android pasa a importancia alta, con id nuevo (`parking`): con la de por defecto el aviso entraba en la bandeja sin banner y no se veía
 - [x] Los vencimientos en un móvil de verdad, forzando el job de Cloud Scheduler, y el inglés
-- [ ] La IPA: `aps-environment` en `production`, y los avisos en el iPhone
+- [x] La IPA: `aps-environment` en `production`, en la firma y en el perfil
+- [ ] Los avisos en la release, en iPhone y en Android
 
 ## Fase 5 — Cierre
 
 - [x] Versión 2.1.0 (código 9)
 - [x] `AGENTS.md`, `FIREBASE.md`, `ROADMAP.md`, `DATA-MODEL.md` y `CHANGELOG.md`
-- [ ] PR
-- [ ] Producción, cuando Alberto lo pida: reglas, índices y funciones con `-P prod`
+- [x] PR: [#69](https://github.com/albertomv10/AparK-KMP/pull/69)
+- [x] Producción: reglas, índices y funciones, desplegado por Alberto el 2026-12-26

@@ -257,4 +257,5 @@ señal es partirla, no seguir añadiendo.
 - **Numeración de specs**: correlativa; no se reutilizan números.
 - **Versión de la app**: se sube dentro del PR de una spec u otro cambio, nunca en un PR propio, para
   no esperar al CI solo por un número. Vive en `gradle/libs.versions.toml` y en
-  `iosApp/Configuration/Config.xcconfig`, y se cambian los dos a la vez.
+  `iosApp/Configuration/Config.xcconfig`, y se cambian los dos a la vez: `tools/check-versions.sh`,
+  en la CI y al repartir la IPA, falla si no coinciden.
