@@ -137,7 +137,7 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join (the code in eight cells; after creating, «¿Dónde lo dejas normalmente?»), edit, and the detail (spec 031): a summary — mini map, plate, who parked, three tiles — and four sections: Estado (due dates and incidents), Historial (maintenance), Datos (default place and data) and Miembros (members, invite, transfer, remove); invite also next to edit |
 | `presentation.maintenance` | «Historial» in the detail (specs 027 and 031): spent this year and the last km, «Añadir intervención», every record by year, the record sheet, the form, and each type's label and icon. There is no separate history screen any more |
 | `presentation.reminders` | The due-dates section of the detail (spec 025): the list, the form sheet, «Hecho» with the proposed next date, and each kind's label, icon and colour |
-| `domain.notifications` · `presentation.notifications` | Push notifications (spec 033): `NotificationSettings` and `NotificationType`, `PushMessaging` (the token, its changes, the language and the Android channels — one implementation per platform, bound in Koin); the *Cuenta* section with the four switches and the permission row, `NotificationPrompt` (the Android channels and the one-time permission dialog, in `TabShell`) and `NotificationSettingsViewModel`. The bell in the detail uses the same ViewModel |
+| `domain.notifications` · `presentation.notifications` | Push notifications (spec 033): `NotificationSettings` and `NotificationType`, `PushMessaging` (the token, its changes, the language and the Android channels — one implementation per platform, bound in Koin); the *Cuenta* section with the five switches and the permission row, `NotificationPrompt` (the Android channels and the one-time permission dialog, in `TabShell`) and `NotificationSettingsViewModel`. The bell in the detail uses the same ViewModel |
 | `presentation.regulated` | The paid-parking end time (spec 030): `RegulatedParkingSheet` and its ViewModel — shortcuts, the time picker, how long before to remind, «Como alarma» and the permission notes —, `RegulatedChip` on the map card; and `ParkingRemindersViewModel`, which reconciles what this device scheduled against the vehicles |
 | `presentation.incidents` | The incidents section of the detail (spec 019): the list, the report sheet, resolve with «Deshacer», the folded resolved ones, and each code's label and icon — outlined, in the text colour: categories no longer have colours (spec 031) |
 | `presentation.vehicleform` | The form shared by create and edit, its pure reducer, and the labels, icons and swatches of each code; the type is required when creating (spec 026) |
@@ -149,10 +149,10 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 
 | Collection | Document ID | Key fields |
 |------------|-------------|------------|
-| `users` | `FirebaseAuth.uid` | `email`, `name` — **the only copy the client writes**; `userVehicles: List<String>` — **an ordering hint only**, never the source of the list; spec 033's `notifications: {parking, incidentOpened, incidentResolved, dueDates}` (booleans, a missing one means on) and `mutedVehicles` (≤ 100 ids), both written with `update()` paths only |
+| `users` | `FirebaseAuth.uid` | `email`, `name` — **the only copy the client writes**; `userVehicles: List<String>` — **an ordering hint only**, never the source of the list; spec 033's `notifications: {parking, regulated, incidentOpened, incidentResolved, dueDates}` (booleans, a missing one means on) and `mutedVehicles` (≤ 100 ids), both written with `update()` paths only |
 | `users/{uid}/devices` | The install id, a UUID in DataStore | `token` (FCM), `platform` (`android` · `ios`), `language` (`es` · `en` · `fr`), `updatedAt` (epoch ms), `expiresAt` (timestamp, +60 days, TTL) — its owner writes it; spec 033 |
 | `notificationLog` | The trigger's `event.id`, or `due_{vehicle}_{reminder}_{kind}_{date}` | `expiresAt` (+30 days, TTL) — server only, clients are denied all access; it is what stops a notice going out twice |
-| `vehicles` | Auto-generated | `name`, `licensePlate`, `ownerId`, `memberIds: List<String>` (owner included), `lastLocation`, `createdAt`, `updatedAt`; and spec 015's `type`, `powertrain`, `fuel`, `make`, `model`, `color`, `emissionsLabel` — codes or text, `""` meaning no data; spec 024's `defaultPlace: {name, latitude, longitude}` (absent or `null` if none) and `lastLocation.atDefaultPlace`; spec 025's `registrationDate` (`AAAA-MM-DD` or `""`, owner only); spec 030's `lastLocation.regulatedUntil` (epoch milliseconds, absent or `null` if none — any member sets it) |
+| `vehicles` | Auto-generated | `name`, `licensePlate`, `ownerId`, `memberIds: List<String>` (owner included), `lastLocation`, `createdAt`, `updatedAt`; and spec 015's `type`, `powertrain`, `fuel`, `make`, `model`, `color`, `emissionsLabel` — codes or text, `""` meaning no data; spec 024's `defaultPlace: {name, latitude, longitude}` (absent or `null` if none) and `lastLocation.atDefaultPlace`; spec 025's `registrationDate` (`AAAA-MM-DD` or `""`, owner only); spec 030's `lastLocation.regulatedUntil` (epoch milliseconds, absent or `null` if none — any member sets it) and spec 035's `lastLocation.regulatedBy` (the uid of whoever set it, written and removed with it) |
 | `invites` | The 8-character code | `vehicleId`, `createdBy`, `expiresAt`, `usedBy` — clients are denied all access |
 | `vehicles/{id}/incidents` | Auto-generated | `type` (one of 16 codes, or `custom`), `title` (a custom one's name, 1–40; `""` otherwise, always present), `note` (≤ 280), `status` (`open` · `resolved`), `reportedBy` (uid only), `createdAt`; once resolved, `resolvedBy`, `resolvedAt` and `expiresAt` — spec 019 |
 | `vehicles/{id}/reminders` | **The kind** for `itv`, `service`, `insurance`, `tax` — one of each per vehicle, by construction; auto-generated for `custom` | `kind`, `title` (a custom one's name, 1–40; `""` otherwise), `dueDate` (`AAAA-MM-DD`), `dueKm` (service only, absent if none), `note` (≤ 280), `lastDoneDate` (`""` or a date), `createdAt`, `updatedAt` — no author; any member writes them — spec 025 |
@@ -183,6 +183,12 @@ callables for sharing that exist because the rules deny clients any access to `i
   `collectionGroup(reminders)` for `dueDate in [today+7, today+1, today−1]` — "expired" arrives the
   day after — and notifies **every** member, since due dates have no author. To run it now: Cloud
   Scheduler → *Forzar ejecución*.
+- `scheduleRegulatedNotice` and `notifyRegulatedEnd` (spec 035) tell the other members 5 minutes before the
+  paid-parking end time. The first, `onDocumentUpdated` on `vehicles`, enqueues a **Cloud Task** for
+  «end − 5 min» when `regulatedUntil` changes; the second, `onTaskDispatched`, re-reads the vehicle and
+  notifies only if the end is still that one. **Tasks are never cancelled**: parking again, changing or
+  removing the time just leaves a task that does nothing. Whoever set it (`regulatedBy`) is left out:
+  their phone has its own reminder. With 5 minutes or less to go, nothing is scheduled.
 - `claimDeviceToken` (`onDocumentWritten` on `users/{uid}/devices/{id}`) deletes the same token under
   any other account, so a phone that changed account stops getting the old one's notices.
 - Every send first `create()`s its `notificationLog` key; `ALREADY_EXISTS` means already sent, which
@@ -192,7 +198,8 @@ callables for sharing that exist because the rules deny clients any access to `i
 - **Texts are written on the server, in the device's language** (`devices.language`). The incident
   and due-date labels are duplicated in TypeScript; `tools/test/notifications.test.ts` compares them
   with `strings.xml`, so changing one without the other fails CI.
-- **In the emulator nothing is sent**: with `FUNCTIONS_EMULATOR` it logs «Would notify» with the
+- **In the emulator nothing is sent, nor any task enqueued** («Would schedule»; without a Tasks emulator
+  the SDK could create a real one in Google): with `FUNCTIONS_EMULATOR` it logs «Would notify» with the
   recipients. The scheduled function does not run there at all (no Pub/Sub emulator); call the handler
   directly.
 - `deleteAccount` deletes the person's `devices` before their `users` document.
@@ -245,7 +252,9 @@ npx firebase-tools@latest functions:log
 ```
 
 - **Region is not a free choice**: Firestore is in `eur3` in both projects, so functions go to
-  `europe-west4`. The Eventarc trigger itself is created in `eur3`, next to the database.
+  `europe-west4`. The Eventarc trigger itself is created in `eur3`, next to the database. **One
+  exception: `notifyRegulatedEnd` is in `europe-west1`**, because Cloud Tasks does not exist in
+  `europe-west4`; it is the other region holding a full copy of an `eur3` database.
 - **The first 2nd-gen deploy to a new project fails, and that is expected.** Firebase enables Cloud
   Build, Artifact Registry, Eventarc, Run and Pub/Sub in the same run, then grants IAM roles to
   service agents Google is still creating. Wait a couple of minutes and retry rather than touching
@@ -488,10 +497,11 @@ graphify path "A" "B" --undirected
   and the phone remembers what it scheduled in DataStore (`ParkingReminderStore`).
   `ParkingRemindersViewModel`, in `TabShell`, cancels an entry whose vehicle is gone or whose time
   changed — so parking again, which rewrites `lastLocation`, cancels it, but **only with the app
-  open**: there is no push. It ignores entries younger than 30 s, because saving records the entry
+  open**: no push cancels it. It ignores entries younger than 30 s, because saving records the entry
   before the Firestore write comes back, and the listener still showing the old time would cancel what
-  was just scheduled. A rules branch of its own lets any member change only that field, on a parked
-  vehicle, up to 8 days ahead.
+  was just scheduled. A rules branch of its own lets any member change only that field and
+  `regulatedBy`, on a parked vehicle, up to 8 days ahead. The other members' notice, 5 minutes before,
+  is the server's (spec 035).
 - **On Android, «Como alarma» is a service, not a notification sound.** The first version played the
   alarm sound through the notification channel, `USAGE_ALARM` and all, and HyperOS silenced it on
   silent mode, with no stop or snooze. Now `setAlarmClock` fires `ParkingReminderReceiver`, which
@@ -836,9 +846,8 @@ graphify path "A" "B" --undirected
   It is **per service, not per platform**. The plan: [`docs/FIREBASE.md`](docs/FIREBASE.md).
 - `ComposeAppCommonTest.kt` is still a placeholder, though real tests now exist beside it
   (`commonTest/.../settings/`) and in `tools/test/`.
-- **Push on the release build is untested** (spec 033). Production has the rules, indexes and
-  functions since 2026-12-26, and the release IPA is signed with `aps-environment` `production`;
-  what is missing is receiving a notice on both release builds — on Android, the first time through R8.
+- **Spec 035 is not in production yet.** Rules and functions must go before the 2.2.0 apps: the old
+  rules reject `regulatedBy`, so a 2.2.0 against them cannot save the paid-parking end time.
 - **Deleting a user from the Firebase console leaves their data behind**: there is no Auth trigger,
   only the callable. See [`docs/FIREBASE.md`](docs/FIREBASE.md).
 

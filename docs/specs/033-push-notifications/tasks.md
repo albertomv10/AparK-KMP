@@ -42,7 +42,7 @@
 - [x] El canal «Aparcamientos» de Android pasa a importancia alta, con id nuevo (`parking`): con la de por defecto el aviso entraba en la bandeja sin banner y no se veía
 - [x] Los vencimientos en un móvil de verdad, forzando el job de Cloud Scheduler, y el inglés
 - [x] La IPA: `aps-environment` en `production`, en la firma y en el perfil
-- [ ] Los avisos en la release, en iPhone y en Android
+- [x] Los avisos en la release, en iPhone y en Android: Alberto, con la 2.1.0 en producción (2026-12-26)
 
 ## Fase 5 — Cierre
 

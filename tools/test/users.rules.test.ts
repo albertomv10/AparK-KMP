@@ -106,6 +106,7 @@ describe("las notificaciones (spec 033)", () => {
     it("se apaga o enciende un tipo, con su ruta", async () => {
         await assertSucceeds(updateDoc(doc(as(ME), "users", ME), { "notifications.parking": false }));
         await assertSucceeds(updateDoc(doc(as(ME), "users", ME), { "notifications.dueDates": true }));
+        await assertSucceeds(updateDoc(doc(as(ME), "users", ME), { "notifications.regulated": false }));
     });
 
     it("NO un tipo que no existe", async () => {
@@ -114,6 +115,7 @@ describe("las notificaciones (spec 033)", () => {
 
     it("NO algo que no sea un booleano", async () => {
         await assertFails(updateDoc(doc(as(ME), "users", ME), { "notifications.parking": "no" }));
+        await assertFails(updateDoc(doc(as(ME), "users", ME), { "notifications.regulated": "no" }));
         await assertFails(updateDoc(doc(as(ME), "users", ME), { notifications: "todo" }));
     });
 

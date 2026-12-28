@@ -103,7 +103,7 @@ users/{uid}
 users/{uid}/devices/{deviceId}        # CONSTRUIDO en la spec 033, así:
   token, platform, language           # deviceId = la instalación (UUID en DataStore): idempotente
   updatedAt, expiresAt                # TTL a 60 días; la app lo renueva cada 7
-                                      # y en users/{uid}: notifications {parking, incidentOpened,
+                                      # y en users/{uid}: notifications {parking, regulated (spec 035), incidentOpened,
                                       # incidentResolved, dueDates} y mutedVehicles, sin el mapa settings
 
 vehicles/{vehicleId}
@@ -171,8 +171,10 @@ invites/{code}                        # el cliente no lo toca: solo Cloud Functi
 > instante en que termina, en milisegundos desde la época; ausente o `null` si no hay. Es un instante
 > y no un día, al revés que los vencimientos. Vive dentro de `lastLocation` para que volver a aparcar,
 > que lo reescribe entero, lo borre solo; una 1.4 que aparca también lo borra. Cualquier miembro puede
-> ponerlo, por una rama de reglas que solo deja cambiar ese campo. Los avisos no están en Firestore:
-> cada móvil guarda los suyos.
+> ponerlo, por una rama de reglas que solo deja cambiar ese campo. Los avisos de ese móvil no están en Firestore:
+> cada uno guarda los suyos. Desde la **spec 035** va con `lastLocation.regulatedBy`, el uid de quien puso
+> la hora, que puede no ser quien aparcó: el servidor avisa 5 minutos antes a los demás, y a esa persona no.
+> Se escribe y se borra junto con la hora, y las reglas solo dejan poner el uid propio.
 
 ## 5. Las decisiones, y por qué
 

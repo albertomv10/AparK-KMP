@@ -1,14 +1,16 @@
 /**
  * Las notificaciones push (spec 033): quién aparca, las incidencias y los vencimientos, a los demás
- * miembros de un vehículo.
+ * miembros de un vehículo; y el fin del aparcamiento regulado (spec 035).
  *
  * Las decisiones viven en `notificationPlan.ts` y los textos en `notificationText.ts`, los dos sin
  * imports y probados desde `tools/`. Aquí solo se lee, se envía y se limpia.
  */
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
+import { getFunctions } from "firebase-admin/functions";
 import { getMessaging, type Message } from "firebase-admin/messaging";
 import * as logger from "firebase-functions/logger";
 import type { Change, FirestoreEvent, QueryDocumentSnapshot } from "firebase-functions/v2/firestore";
+import type { Request } from "firebase-functions/v2/tasks";
 import { displayNameOf } from "./membersPlan";
 import {
     datesToQuery,
@@ -19,6 +21,9 @@ import {
     NOTICE_TARGET,
     parkingNotice,
     recipients,
+    regulatedLogKey,
+    regulatedMinutesLeft,
+    regulatedNoticeAt,
     todayIn,
     type Language,
     type NoticeType,
@@ -29,6 +34,7 @@ import {
     incidentOpenedText,
     incidentResolvedText,
     parkingText,
+    regulatedText,
     reminderLabel,
     type NoticeText,
 } from "./notificationText";
@@ -48,6 +54,8 @@ export const DUE_TIME_ZONE = "Europe/Madrid";
 /** Los canales de Android, uno por grupo, que la app crea al arrancar con su nombre traducido. */
 const ANDROID_CHANNEL: Record<NoticeType, string> = {
     parking: "parking",
+    // El de aparcar y no uno propio: ya existe, con banner, en los móviles que siguen en la 2.1.0.
+    regulated: "parking",
     incidentOpened: "incidents",
     incidentResolved: "incidents",
     dueDates: "due_dates",
@@ -66,10 +74,14 @@ interface Notice {
     actorUid: string | null;
     /** Sustituye, en el móvil, a la notificación anterior con la misma etiqueta. */
     tag: string;
-    text: (language: Language) => NoticeText;
+    /** El texto para el móvil de [uid], en su idioma. */
+    text: (language: Language, uid: string) => NoticeText;
+    /** Cuándo deja de ser verdad, en milisegundos: FCM y APNs no lo entregan después. */
+    expiresAt?: number;
 }
 
 interface Device {
+    uid: string;
     ref: FirebaseFirestore.DocumentReference;
     token: string;
     language: Language;
@@ -106,28 +118,33 @@ async function devicesOf(uids: string[]): Promise<Device[]> {
     const lists = await Promise.all(
         uids.map((uid) => firestore.collection(USERS).doc(uid).collection(DEVICES).get())
     );
-    return lists.flatMap((list) =>
+    return lists.flatMap((list, index) =>
         list.docs.flatMap((doc) => {
             const token = doc.get("token");
             return typeof token === "string" && token.length > 0
-                ? [{ ref: doc.ref, token, language: languageOf(doc.get("language")) }]
+                ? [{ uid: uids[index], ref: doc.ref, token, language: languageOf(doc.get("language")) }]
                 : [];
         })
     );
 }
 
 function messageFor(notice: Notice, device: Device): Message {
-    const { title, body } = notice.text(device.language);
+    const { title, body } = notice.text(device.language, device.uid);
+    const { expiresAt } = notice;
     return {
         token: device.token,
         notification: { title, body },
         data: { vehicleId: notice.vehicleId, target: NOTICE_TARGET[notice.type] },
         android: {
             priority: "high",
+            ...(expiresAt === undefined ? {} : { ttl: Math.max(0, expiresAt - Date.now()) }),
             notification: { channelId: ANDROID_CHANNEL[notice.type], tag: notice.tag },
         },
         apns: {
-            headers: { "apns-collapse-id": notice.tag },
+            headers: {
+                "apns-collapse-id": notice.tag,
+                ...(expiresAt === undefined ? {} : { "apns-expiration": String(Math.floor(expiresAt / 1000)) }),
+            },
             payload: { aps: { sound: "default" } },
         },
     };
@@ -220,6 +237,67 @@ export async function notifyParkingHandler(
         actorUid: parker,
         tag: `park-${event.params.vehicleId}`,
         text: (language) => parkingText(name, parkerName, place, language),
+    });
+}
+
+/** Lo que lleva cada tarea: con qué hora de fin se programó, para saber si sigue valiendo. */
+export interface RegulatedTask {
+    vehicleId: string;
+    until: number;
+}
+
+/**
+ * Han puesto o cambiado la hora de fin del regulado (spec 035): programa el aviso a los demás para 5
+ * minutos antes, como una tarea de [queue].
+ */
+export async function scheduleRegulatedNoticeHandler(
+    event: FirestoreEvent<Change<QueryDocumentSnapshot> | undefined, { vehicleId: string }>,
+    queue: string
+): Promise<void> {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!after) return;
+    const notice = regulatedNoticeAt(before?.lastLocation, after.lastLocation, Date.now());
+    if (!notice) return;
+    const task: RegulatedTask = { vehicleId: event.params.vehicleId, until: notice.until };
+    const scheduleTime = new Date(notice.at);
+
+    // En el emulador no se encola: sin el de Cloud Tasks, el SDK crearía la tarea en Google.
+    if (process.env.FUNCTIONS_EMULATOR === "true") {
+        logger.info("Would schedule", { ...task, at: scheduleTime.toISOString() });
+        return;
+    }
+    await getFunctions().taskQueue<RegulatedTask>(queue).enqueue(task, { scheduleTime });
+    logger.info("Scheduled a regulated parking notice", { ...task, at: scheduleTime.toISOString() });
+}
+
+/**
+ * Faltan 5 minutos para la hora con la que se programó: avisa a todos menos a quien la puso, que ya
+ * tiene el aviso de su propio móvil. Si esa hora ya no es la del vehículo, no hace nada.
+ */
+export async function notifyRegulatedEndHandler(request: Pick<Request<RegulatedTask>, "data">): Promise<void> {
+    const { vehicleId, until } = request.data;
+    const vehicle = await vehicleData(vehicleId);
+    const location = vehicle?.lastLocation as Record<string, unknown> | null | undefined;
+    const minutes = regulatedMinutesLeft(location, until, Date.now());
+    if (!vehicle || !location || minutes === null) {
+        logger.info("Regulated parking notice no longer applies", { vehicleId, until });
+        return;
+    }
+    const parker = location.user as { uid?: unknown; name?: unknown; email?: unknown } | null | undefined;
+    const parkerName = displayNameOf(parker ?? undefined);
+    const name = vehicleName(vehicle);
+
+    await deliver({
+        logKey: regulatedLogKey(vehicleId, until),
+        type: "regulated",
+        vehicleId,
+        memberIds: vehicle.memberIds,
+        // Las versiones anteriores a la 2.2.0 no dicen quién la puso: entonces va a todos.
+        actorUid: typeof location.regulatedBy === "string" ? location.regulatedBy : null,
+        tag: `regulated-${vehicleId}`,
+        expiresAt: until,
+        text: (language, uid) => regulatedText(name, uid === parker?.uid ? null : parkerName, minutes, language),
     });
 }
 

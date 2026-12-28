@@ -9,6 +9,11 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ## [Unreleased]
 
 ### Added
+- **El fin del aparcamiento regulado, a todos los miembros**
+  ([spec 035](docs/specs/035-regulated-push/spec.md)), la 2.2.0: 5 minutos antes de la hora de fin, los
+  demás miembros del vehículo reciben un aviso, por si a quien la puso se le pasa. Esa persona sigue con el
+  de su móvil. Si se cambia o se quita la hora, o se vuelve a aparcar, no llega. En *Cuenta* tiene su
+  interruptor, «Zona regulada», y la campana del vehículo también lo silencia.
 - **Notificaciones** ([spec 033](docs/specs/033-push-notifications/spec.md)), la 2.1.0: avisos a
   los demás miembros de un vehículo, en Android e iPhone, con la app cerrada también.
   - Cuando alguien **aparca** un vehículo compartido —no al deshacer ni al recolocar el pin—, cuando

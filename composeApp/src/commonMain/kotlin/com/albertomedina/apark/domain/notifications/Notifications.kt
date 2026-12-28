@@ -3,12 +3,13 @@ package com.albertomedina.apark.domain.notifications
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Los cuatro interruptores de *Cuenta* (spec 033). Los tres avisos de un vencimiento —una semana antes,
+ * Los cinco interruptores de *Cuenta* (specs 033 y 035). Los tres avisos de un vencimiento —una semana antes,
  * el día anterior y vencido— comparten [DUE_DATES]. El [key] es el nombre del campo en
  * `users/{uid}.notifications`, el mismo que lee el servidor.
  */
 enum class NotificationType(val key: String) {
     PARKING("parking"),
+    REGULATED("regulated"),
     INCIDENT_OPENED("incidentOpened"),
     INCIDENT_RESOLVED("incidentResolved"),
     DUE_DATES("dueDates")

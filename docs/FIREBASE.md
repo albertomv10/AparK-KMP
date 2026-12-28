@@ -63,7 +63,7 @@ política TTL (ver [spec 007](specs/007-invite-cleanup/spec.md)).
 | 9 | Crear la **política TTL** de `invites` sobre `expiresAt` | **Consola** — `firebase-tools` no tiene comando de TTL. Sin ella, las invitaciones se acumulan para siempre |
 | 10 | Crear la **política TTL** del grupo de colecciones `incidents` sobre `expiresAt` | **Consola**, igual que el paso 9. Solo llevan `expiresAt` las incidencias resueltas: se borran 30 días después de resolverlas (spec 019). Sin ella se acumulan, aunque la app ya no las enseña |
 | 11 | Subir la **clave de APNs** («AparK», `.p8`) en *Configuración del proyecto → Cloud Messaging*, en la app de iOS | **Consola**. Sin ella FCM no llega a los iPhone (spec 033); ya está en los dos proyectos |
-| 12 | Desplegar los **índices**, que traen las políticas TTL de `devices` y `notificationLog` y el índice de `devices.token` | `firebase deploy --only firestore:indexes`. La primera función programada, `notifyDueDates`, crea su job de Cloud Scheduler al desplegar funciones y habilita la API sola |
+| 12 | Desplegar los **índices**, que traen las políticas TTL de `devices` y `notificationLog` y el índice de `devices.token` | `firebase deploy --only firestore:indexes`. La primera función programada, `notifyDueDates`, crea su job de Cloud Scheduler al desplegar funciones y habilita la API sola. `notifyRegulatedEnd` crea su cola de Cloud Tasks igual, en `europe-west1` |
 
 La huella SHA del paso 5 se saca del keystore de debug:
 
@@ -341,6 +341,9 @@ tools/ios/distribute.sh             # y la sube al grupo ios-testers de apark-61
   principal (ver arriba).
 - **Tras cambiar una capacidad en el portal**, el perfil tarda unos minutos en regenerarse; *Try
   Again* en *Signing & Capabilities*.
+- **«Revoke certificate… its private key is not installed in your keychain»**, y la clave sí está: con
+  `security find-identity -v -p codesigning` sale el certificado. Pasó con un Xcode abierto desde antes de
+  que se creara desde la terminal; se cancela y se reinicia Xcode, sin revocar.
 
 ## Notificaciones (spec 033)
 
@@ -357,7 +360,30 @@ FCM manda los avisos desde las funciones de `notifications.ts`; las apps solo re
 - **Los móviles de una persona**: `users/{uid}/devices`. Se crean al entrar, se borran al cerrar sesión
   y, si no, la política TTL los borra 60 días después de la última vez que la app se abrió.
 
-**Para llevarlo a producción**, en este orden: `deploy --only firestore:rules,firestore:indexes -P prod`,
+### El fin del aparcamiento regulado (spec 035)
+
+`scheduleRegulatedNotice` encola una tarea de **Cloud Tasks** para 5 minutos antes de la hora de fin, y
+`notifyRegulatedEnd` la ejecuta.
+
+- **`notifyRegulatedEnd` va en `europe-west1`**: Cloud Tasks no existe en `europe-west4`. En la región
+  equivocada, el despliegue crea la función y falla en la cola (`Location 'europe-west4' is not a valid
+  location`), y la función a medias bloquea los siguientes. `functions:delete` tampoco pudo con ella; se
+  borró con un `DELETE` a la API de Cloud Functions.
+- **El primer despliegue en `europe-west1`** termina con error si esa región no tiene política de limpieza
+  de imágenes, aunque las funciones queden bien. Se arregla con
+  `firebase functions:artifacts:setpolicy --location europe-west1`.
+- **Permisos**: en `apark-dev` bastaron los que ya tenía la cuenta de servicio de las funciones.
+- **Comprobarlo**: en los logs, `Scheduled a regulated parking notice` dice para cuándo (`at`, en UTC), y a
+  esa hora `Notified`, o `Regulated parking notice no longer applies` si la hora cambió. Si no sale ninguna
+  de las dos, no había a quién avisar: vehículo silenciado, interruptor apagado o ningún móvil registrado.
+
+**A producción, el servidor antes que las apps**: `deploy --only firestore:rules -P prod`, después
+`deploy --only functions -P prod`, y entonces la 2.2.0. Al revés, la 2.2.0 no puede guardar la hora de fin,
+porque las reglas antiguas rechazan `regulatedBy`. La 2.1.0 sigue funcionando con las reglas nuevas.
+
+### Cómo se llevó la spec 033 a producción
+
+En este orden: `deploy --only firestore:rules,firestore:indexes -P prod`,
 después `deploy --only functions -P prod`, y *Push Notifications* en el App ID de release antes de la
 primera IPA con la 2.1.0.
 

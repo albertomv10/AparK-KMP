@@ -152,6 +152,37 @@ export function parkingText(vehicle: string, parker: unknown, place: string | nu
     }
 }
 
+/**
+ * Quedan [minutes] minutos de zona regulada (spec 035), y a quién preguntar. [parker] es `null` para
+ * quien lo aparcó, y si no hay nombre tampoco se dice nada. Dice los minutos y no la hora: el servidor
+ * no sabe en qué zona horaria está cada móvil.
+ */
+export function regulatedText(vehicle: string, parker: string | null, minutes: number, language: Language): NoticeText {
+    const name = clean(parker);
+    const one = minutes === 1;
+    switch (language) {
+        case "en":
+            return {
+                title: vehicle,
+                body: `${minutes} ${one ? "minute" : "minutes"} of paid parking left.` + (name ? ` ${name} parked it.` : ""),
+            };
+        case "fr":
+            return {
+                title: vehicle,
+                body:
+                    `Il reste ${minutes} ${one ? "minute" : "minutes"} de stationnement payant.` +
+                    (name ? ` ${name} l'a garé.` : ""),
+            };
+        default:
+            return {
+                title: vehicle,
+                body:
+                    `${one ? "Queda 1 minuto" : `Quedan ${minutes} minutos`} de zona regulada.` +
+                    (name ? ` Lo aparcó ${name}.` : ""),
+            };
+    }
+}
+
 export function incidentOpenedText(vehicle: string, reporter: unknown, label: string, language: Language): NoticeText {
     const name = who(reporter, language);
     switch (language) {

@@ -10,6 +10,8 @@ object FirestoreConstants {
     const val LAST_LOCATION_FIELD = "lastLocation"
     /** Dentro de la ubicación, con la ruta con punto: solo ese campo, nada más (spec 030). */
     const val REGULATED_UNTIL_PATH = "lastLocation.regulatedUntil"
+    /** Quién la puso, también dentro de la ubicación (spec 035). */
+    const val REGULATED_BY_PATH = "lastLocation.regulatedBy"
     const val CARS_FIELD = "userVehicles"
     const val UPDATED_AT_FIELD = "updatedAt"
     const val DEFAULT_PLACE_FIELD = "defaultPlace"

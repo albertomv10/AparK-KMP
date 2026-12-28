@@ -55,7 +55,12 @@ data class Vehicle(
          * ubicación. Como vive aquí dentro, volver a aparcar —que reescribe la ubicación entera— la
          * borra, también desde una versión anterior.
          */
-        val regulatedUntil: Long? = null
+        val regulatedUntil: Long? = null,
+        /**
+         * El uid de quien puso [regulatedUntil] (spec 035), que puede no ser quien aparcó, o `null`. Solo
+         * lo lee el servidor, para no avisar a quien ya tiene el aviso de su propio móvil.
+         */
+        val regulatedBy: String? = null
     )
 
     /**

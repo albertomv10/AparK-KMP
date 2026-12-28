@@ -30,9 +30,10 @@ interface VehicleRepository {
     suspend fun removeDefaultPlace(vehicleId: String): Result<Unit>
 
     /**
-     * Pone o quita ([until] `null`) la hora de fin del aparcamiento regulado (spec 030). Solo toca
-     * `lastLocation.regulatedUntil`: las reglas dejan hacerlo a cualquier miembro sobre el
-     * aparcamiento de otro. Como aparcar en la ubicación predeterminada, no se espera.
+     * Pone o quita ([until] `null`) la hora de fin del aparcamiento regulado (spec 030), firmada con
+     * [uid], el de quien la pone: el servidor no le avisa a él (spec 035). Solo toca esos dos campos de
+     * `lastLocation`: las reglas dejan hacerlo a cualquier miembro sobre el aparcamiento de otro. Como
+     * aparcar en la ubicación predeterminada, no se espera.
      */
-    suspend fun setRegulatedUntil(vehicleId: String, until: Long?): Result<Unit>
+    suspend fun setRegulatedUntil(vehicleId: String, until: Long?, uid: String): Result<Unit>
 }

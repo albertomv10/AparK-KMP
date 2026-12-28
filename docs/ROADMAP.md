@@ -402,6 +402,7 @@ concepto de "grupo" o "familia", las ubicaciones se mudan ahí de forma natural.
 | 4.1 | **Infraestructura FCM**: tokens por dispositivo, permisos, APNs en iOS | M | ✅ Hecho en la [spec 033](specs/033-push-notifications/spec.md): `users/{uid}/devices` con TTL, el SDK nativo en cada plataforma y el diálogo del permiso la primera vez que hay un vehículo |
 | 4.2 | **Preferencias en `users/{uid}`** (las lee la función, no el móvil) | S | ✅ Spec 033: cuatro interruptores en *Cuenta* y la campana del detalle, que silencia un vehículo para uno mismo |
 | 4.3 | **Fan-out al aparcar y al cambiar una incidencia**, excluyendo a quien lo hizo | M | ✅ Spec 033: aparcar —no «Deshacer» ni recolocar—, abrir y resolver una incidencia |
+| 4.3b | **El fin del aparcamiento regulado, a los demás miembros** | S | ✅ [Spec 035](specs/035-regulated-push/spec.md): 5 minutos antes, con una tarea de Cloud Tasks por cada hora de fin; el quinto interruptor de *Cuenta* |
 | 4.4 | **Recordatorios de ITV**: función programada diaria + índice sobre la fecha | M | ✅ Spec 033: todos los vencimientos, a 7 días, a 1 y vencidos, a las 9 de Madrid, con el índice de la spec 025 |
 
 Va después de la fase 3 por una razón concreta: **una notificación necesita algo de lo que

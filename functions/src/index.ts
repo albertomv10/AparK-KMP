@@ -9,6 +9,7 @@ import {
     QueryDocumentSnapshot,
 } from "firebase-functions/v2/firestore";
 import { onSchedule } from "firebase-functions/v2/scheduler";
+import { onTaskDispatched } from "firebase-functions/v2/tasks";
 // Imported from its own entry point rather than the `firebase-functions/v2` barrel: that barrel
 // pulls in every provider, including Realtime Database, whose transitive @firebase/app peer
 // dependency npm does not install — which breaks the deploy-time analysis of this codebase.
@@ -25,6 +26,9 @@ import {
     notifyIncidentOpenedHandler,
     notifyIncidentResolvedHandler,
     notifyParkingHandler,
+    notifyRegulatedEndHandler,
+    scheduleRegulatedNoticeHandler,
+    type RegulatedTask,
 } from "./notifications";
 
 initializeApp();
@@ -34,6 +38,13 @@ initializeApp();
  * region matching its database's location — the default `us-central1` would be rejected.
  */
 const REGION = "europe-west4";
+
+/**
+ * Cloud Tasks does not exist in `europe-west4`: creating its queue there fails with «not a valid
+ * location». The function that runs the tasks lives next to its queue, in the other region that holds
+ * a full copy of an `eur3` database.
+ */
+const TASKS_REGION = "europe-west1";
 
 const USERS_COLLECTION = "users";
 const USER_VEHICLES_FIELD = "userVehicles";
@@ -208,4 +219,21 @@ export const notifyDueDates = onSchedule(
 export const claimDeviceToken = onDocumentWritten(
     { document: "users/{uid}/devices/{deviceId}", region: REGION },
     claimDeviceTokenHandler
+);
+
+// ---- El fin del aparcamiento regulado (spec 035) ----
+
+/** La cola se llama como la función que ejecuta sus tareas, `notifyRegulatedEnd`. */
+export const scheduleRegulatedNotice = onDocumentUpdated(
+    { document: "vehicles/{vehicleId}", region: REGION },
+    (event) => scheduleRegulatedNoticeHandler(event, `locations/${TASKS_REGION}/functions/notifyRegulatedEnd`)
+);
+
+/**
+ * Una tarea por hora de fin, a 5 minutos de ella. Los reintentos son cortos: pasada la hora, el aviso ya
+ * no se manda.
+ */
+export const notifyRegulatedEnd = onTaskDispatched<RegulatedTask>(
+    { region: TASKS_REGION, retryConfig: { maxAttempts: 3, minBackoffSeconds: 10, maxBackoffSeconds: 60 } },
+    notifyRegulatedEndHandler
 );
