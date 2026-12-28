@@ -7,6 +7,7 @@ import androidx.compose.material.icons.outlined.LocalParking
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,6 +31,8 @@ import apark.composeapp.generated.resources.notifications_incident_opened
 import apark.composeapp.generated.resources.notifications_incident_resolved
 import apark.composeapp.generated.resources.notifications_parking
 import apark.composeapp.generated.resources.notifications_parking_hint
+import apark.composeapp.generated.resources.notifications_regulated
+import apark.composeapp.generated.resources.notifications_regulated_hint
 import apark.composeapp.generated.resources.notifications_title
 import com.albertomedina.apark.domain.notifications.NotificationType
 import com.albertomedina.apark.presentation.components.AparkButton
@@ -113,6 +116,7 @@ fun ColumnScope.NotificationSettingsSection(viewModel: NotificationSettingsViewM
 
 private fun NotificationType.presentation(): Triple<StringResource, StringResource?, ImageVector> = when (this) {
     NotificationType.PARKING -> Triple(Res.string.notifications_parking, Res.string.notifications_parking_hint, Icons.Outlined.LocalParking)
+    NotificationType.REGULATED -> Triple(Res.string.notifications_regulated, Res.string.notifications_regulated_hint, Icons.Outlined.Timer)
     NotificationType.INCIDENT_OPENED -> Triple(Res.string.notifications_incident_opened, null, Icons.Outlined.ReportProblem)
     NotificationType.INCIDENT_RESOLVED -> Triple(Res.string.notifications_incident_resolved, null, Icons.Outlined.TaskAlt)
     NotificationType.DUE_DATES -> Triple(Res.string.notifications_due_dates, Res.string.notifications_due_dates_hint, Icons.Outlined.EventNote)

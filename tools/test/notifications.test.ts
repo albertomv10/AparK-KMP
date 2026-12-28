@@ -1,5 +1,5 @@
 /**
- * Las notificaciones de la spec 033: a quién, cuándo y qué dicen. Funciones puras: sin emulador.
+ * Las notificaciones de las specs 033 y 035: a quién, cuándo y qué dicen. Funciones puras: sin emulador.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -13,6 +13,10 @@ import {
     languageOf,
     parkingNotice,
     recipients,
+    REGULATED_LEAD_MS,
+    regulatedLogKey,
+    regulatedMinutesLeft,
+    regulatedNoticeAt,
     SAME_PARKER_WINDOW_MS,
     todayIn,
     wantsNotice,
@@ -24,6 +28,7 @@ import {
     incidentLabel,
     incidentOpenedText,
     parkingText,
+    regulatedText,
     REMINDER_LABELS,
     reminderLabel,
 } from "../../functions/src/notificationText";
@@ -63,6 +68,87 @@ describe("parkingNotice", () => {
     it("sin autor, o sin ubicación, no", () => {
         expect(parkingNotice(at(1_000), { timestamp: 2_000 })).toBeNull();
         expect(parkingNotice(at(1_000), null)).toBeNull();
+    });
+});
+
+describe("el fin del aparcamiento regulado (spec 035)", () => {
+    const MINUTE = 60_000;
+    const NOW = 1_800_000_000_000;
+    const until = NOW + 60 * MINUTE;
+    const parked = (regulatedUntil?: unknown) => ({ ...at(1_000), regulatedUntil });
+
+    it("poner una hora programa el aviso 5 minutos antes", () => {
+        expect(REGULATED_LEAD_MS).toBe(5 * MINUTE);
+        expect(regulatedNoticeAt(parked(), parked(until), NOW)).toEqual({ until, at: until - 5 * MINUTE });
+        expect(regulatedNoticeAt(parked(null), parked(until), NOW)?.until).toBe(until);
+    });
+
+    it("cambiarla programa otro", () => {
+        const later = until + 60 * MINUTE;
+        expect(regulatedNoticeAt(parked(until), parked(later), NOW)).toEqual({ until: later, at: later - 5 * MINUTE });
+    });
+
+    it("«Deshacer» devuelve la ubicación con su hora, y vuelve a programarse", () => {
+        expect(regulatedNoticeAt(at(2_000), parked(until), NOW)?.until).toBe(until);
+    });
+
+    it("no si no cambia, si se quita o si no se puede leer", () => {
+        expect(regulatedNoticeAt(parked(until), parked(until), NOW)).toBeNull();
+        expect(regulatedNoticeAt(parked(until), parked(null), NOW)).toBeNull();
+        expect(regulatedNoticeAt(parked(until), at(2_000), NOW)).toBeNull();
+        expect(regulatedNoticeAt(parked(until), null, NOW)).toBeNull();
+        expect(regulatedNoticeAt(parked(), parked("10:00"), NOW)).toBeNull();
+    });
+
+    it("no si quedan 5 minutos o menos", () => {
+        expect(regulatedNoticeAt(parked(), parked(NOW + 5 * MINUTE), NOW)).toBeNull();
+        expect(regulatedNoticeAt(parked(), parked(NOW - MINUTE), NOW)).toBeNull();
+        expect(regulatedNoticeAt(parked(), parked(NOW + 5 * MINUTE + 1), NOW)).not.toBeNull();
+    });
+
+    it("al ejecutarse, los minutos que quedan de verdad, hacia arriba", () => {
+        expect(regulatedMinutesLeft(parked(until), until, until - 5 * MINUTE + 3_000)).toBe(5);
+        expect(regulatedMinutesLeft(parked(until), until, until - 2 * MINUTE)).toBe(2);
+        expect(regulatedMinutesLeft(parked(until), until, until - 1)).toBe(1);
+    });
+
+    it("al ejecutarse, nada si la hora ya no es esa o ya ha pasado", () => {
+        const now = until - 5 * MINUTE;
+        expect(regulatedMinutesLeft(parked(until + 1), until, now)).toBeNull();
+        expect(regulatedMinutesLeft(parked(null), until, now)).toBeNull();
+        expect(regulatedMinutesLeft(at(2_000), until, now)).toBeNull();
+        expect(regulatedMinutesLeft(undefined, until, now)).toBeNull();
+        expect(regulatedMinutesLeft(parked(until), until, until)).toBeNull();
+    });
+
+    it("la clave lleva el vehículo y la hora", () => {
+        expect(regulatedLogKey("v1", until)).toBe(`regulated_v1_${until}`);
+    });
+
+    it("lo recibe quien no lo ha apagado ni silenciado, y no quien puso la hora", () => {
+        const profiles = {
+            ana: { notifications: { regulated: false } },
+            luz: { mutedVehicles: ["v1"] },
+            eva: { notifications: { parking: false } },
+        };
+        expect(recipients(["edu", "ana", "luz", "eva", "leo"], "edu", profiles, "regulated", "v1")).toEqual(["eva", "leo"]);
+    });
+
+    it("dice los minutos y quién lo aparcó, en los tres idiomas", () => {
+        expect(regulatedText("Tiguan", "Edu", 5, "es")).toEqual({
+            title: "Tiguan",
+            body: "Quedan 5 minutos de zona regulada. Lo aparcó Edu.",
+        });
+        expect(regulatedText("Tiguan", "Edu", 5, "en").body).toBe("5 minutes of paid parking left. Edu parked it.");
+        expect(regulatedText("Tiguan", "Edu", 5, "fr").body).toBe(
+            "Il reste 5 minutes de stationnement payant. Edu l'a garé."
+        );
+    });
+
+    it("sin quién lo aparcó, y en singular", () => {
+        expect(regulatedText("Tiguan", null, 1, "es").body).toBe("Queda 1 minuto de zona regulada.");
+        expect(regulatedText("Tiguan", " ", 1, "en").body).toBe("1 minute of paid parking left.");
+        expect(regulatedText("Tiguan", null, 1, "fr").body).toBe("Il reste 1 minute de stationnement payant.");
     });
 });
 

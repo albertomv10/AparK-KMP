@@ -31,13 +31,14 @@ service cloud.firestore {
                           && request.resource.data.mutedVehicles.size() <= 100)
                     );
 
-      // Qué avisos quiere (spec 033): los cuatro interruptores de *Cuenta*, todos booleanos. La app
+      // Qué avisos quiere (specs 033 y 035): los cinco interruptores de *Cuenta*, todos booleanos. La app
       // cambia uno cada vez con una ruta (`notifications.parking`), así que el mapa puede tener solo
       // algunos; el que falta vale «encendido».
       function notificationSettingsOk(n) {
         return n is map
-            && n.keys().hasOnly(['parking', 'incidentOpened', 'incidentResolved', 'dueDates'])
+            && n.keys().hasOnly(['parking', 'regulated', 'incidentOpened', 'incidentResolved', 'dueDates'])
             && n.get('parking', true) is bool
+            && n.get('regulated', true) is bool
             && n.get('incidentOpened', true) is bool
             && n.get('incidentResolved', true) is bool
             && n.get('dueDates', true) is bool;
@@ -133,6 +134,15 @@ service cloud.firestore {
           || (loc.regulatedUntil is int
               && loc.regulatedUntil > 0
               && loc.regulatedUntil <= request.time.toMillis() + 8 * 24 * 60 * 60 * 1000);
+    }
+
+    // Who set that end (spec 035): the server leaves them out of the notice, since their own phone
+    // already reminds them. Only ever the caller, or nobody. It is checked only when it changes: a
+    // 2.1.0 app changes the time alone, and leaves whatever was here.
+    function regulatedByOk(loc, before) {
+      return loc.get('regulatedBy', null) == null
+          || loc.regulatedBy == before.get('regulatedBy', null)
+          || loc.regulatedBy == request.auth.uid;
     }
 
     // A calendar date with no time, as text: 'YYYY-MM-DD' (spec 025). Text, not a timestamp, so
@@ -243,8 +253,9 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['lastLocation', 'updatedAt'])
           && request.resource.data.lastLocation.diff(resource.data.lastLocation).affectedKeys()
-              .hasOnly(['regulatedUntil'])
+              .hasOnly(['regulatedUntil', 'regulatedBy'])
           && regulatedUntilOk(request.resource.data.lastLocation)
+          && regulatedByOk(request.resource.data.lastLocation, resource.data.lastLocation)
         )
         ||
         (

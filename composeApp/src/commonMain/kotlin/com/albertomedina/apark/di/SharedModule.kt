@@ -189,7 +189,7 @@ val sharedModule = module {
     factory { RemoveVehicleMemberUseCase(vehicleRepository = get()) }
     factory { TransferVehicleOwnershipUseCase(vehicleRepository = get()) }
     factory { SetDefaultPlaceUseCase(repository = get()) }
-    factory { SetRegulatedUntilUseCase(repository = get()) }
+    factory { SetRegulatedUntilUseCase(authRepository = get(), repository = get()) }
     factory { RemoveDefaultPlaceUseCase(repository = get()) }
     factory { GetVehicleMembersUseCase(memberRepository = get()) }
     factory { GetLastVehicleLocationUseCase(repository = get()) }

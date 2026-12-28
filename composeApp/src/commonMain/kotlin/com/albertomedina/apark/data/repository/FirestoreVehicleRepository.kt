@@ -221,11 +221,12 @@ class FirestoreVehicleRepository(
         Result.failure(e)
     }
 
-    override suspend fun setRegulatedUntil(vehicleId: String, until: Long?): Result<Unit> = try {
+    override suspend fun setRegulatedUntil(vehicleId: String, until: Long?, uid: String): Result<Unit> = try {
         firestore.collection(FirestoreConstants.CARS_COLLECTION)
             .document(vehicleId)
             .update(
                 FirestoreConstants.REGULATED_UNTIL_PATH to (until ?: FieldValue.delete),
+                FirestoreConstants.REGULATED_BY_PATH to (if (until != null) uid else FieldValue.delete),
                 FirestoreConstants.UPDATED_AT_FIELD to Clock.System.now().toEpochMilliseconds()
             )
         Result.success(Unit)

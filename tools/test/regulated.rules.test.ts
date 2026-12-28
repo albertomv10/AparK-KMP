@@ -131,6 +131,39 @@ describe("poner la hora de fin", () => {
     });
 });
 
+describe("quién puso la hora (spec 035)", () => {
+    const until = "lastLocation.regulatedUntil";
+    const by = "lastLocation.regulatedBy";
+
+    it("un miembro la pone firmada con su uid", async () => {
+        await assertSucceeds(update(MEMBER, MEMBER_EMAIL, { [until]: Date.now() + HOUR, [by]: MEMBER }));
+    });
+
+    it("otro la cambia y firma él, o la quita entera", async () => {
+        const id = "vehicle_shared";
+        await env.withSecurityRulesDisabled(async (context) => {
+            await setDoc(doc(context.firestore(), "vehicles", id), {
+                name: "Coche",
+                ownerId: OWNER,
+                memberIds: [OWNER, MEMBER, "uid_third"],
+                lastLocation: { ...parkedByOwner, regulatedUntil: Date.now() + HOUR, regulatedBy: "uid_third" },
+            });
+        });
+        await assertSucceeds(update(MEMBER, MEMBER_EMAIL, { [until]: Date.now() + 2 * HOUR, [by]: MEMBER }, id));
+        await assertSucceeds(update("uid_third", "t@apark.test", { [until]: deleteField(), [by]: deleteField() }, id));
+    });
+
+    it("una 2.1.0 cambia solo la hora, aunque la firmara otro", async () => {
+        await assertSucceeds(update(OWNER, OWNER_EMAIL, { [until]: Date.now() + HOUR, [by]: OWNER }));
+        await assertSucceeds(update(MEMBER, MEMBER_EMAIL, { [until]: Date.now() + 2 * HOUR }));
+    });
+
+    it("NO firmada con el uid de otro, ni con algo que no es un uid", async () => {
+        await assertFails(update(MEMBER, MEMBER_EMAIL, { [until]: Date.now() + HOUR, [by]: OWNER }));
+        await assertFails(update(MEMBER, MEMBER_EMAIL, { [until]: Date.now() + HOUR, [by]: 7 }));
+    });
+});
+
 describe("aparcar otra vez", () => {
     it("reescribe la ubicación y deja la hora en null", async () => {
         await assertSucceeds(update(MEMBER, MEMBER_EMAIL, { "lastLocation.regulatedUntil": Date.now() + HOUR }));
@@ -143,6 +176,7 @@ describe("aparcar otra vez", () => {
                     user: { uid: MEMBER, name: "Miembro", email: MEMBER_EMAIL },
                     atDefaultPlace: false,
                     regulatedUntil: null,
+                    regulatedBy: null,
                 },
             })
         );

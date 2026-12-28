@@ -577,6 +577,8 @@
     <string name="notifications_title">Notificaciones</string>
     <string name="notifications_parking">Aparcamientos</string>
     <string name="notifications_parking_hint">Cuando otro miembro aparca</string>
+    <string name="notifications_regulated">Zona regulada</string>
+    <string name="notifications_regulated_hint">5 minutos antes de la hora que puso otro miembro</string>
     <string name="notifications_incident_opened">Incidencias nuevas</string>
     <string name="notifications_incident_resolved">Incidencias resueltas</string>
     <string name="notifications_due_dates">Vencimientos</string>

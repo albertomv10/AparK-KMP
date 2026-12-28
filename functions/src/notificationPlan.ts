@@ -5,8 +5,8 @@
  * de reglas del CI instala `tools/` solo, y ahí `firebase-functions` no resuelve.
  */
 
-/** Los cuatro interruptores de *Cuenta*. Los tres avisos de vencimientos comparten `dueDates`. */
-export type NoticeType = "parking" | "incidentOpened" | "incidentResolved" | "dueDates";
+/** Los cinco interruptores de *Cuenta*. Los tres avisos de vencimientos comparten `dueDates`. */
+export type NoticeType = "parking" | "regulated" | "incidentOpened" | "incidentResolved" | "dueDates";
 
 /** Los tres avisos de un vencimiento: a una semana, el día anterior y el día siguiente a vencer. */
 export type DueNotice = "week" | "day" | "expired";
@@ -16,6 +16,7 @@ export type NoticeTarget = "map" | "detail";
 
 export const NOTICE_TARGET: Record<NoticeType, NoticeTarget> = {
     parking: "map",
+    regulated: "map",
     incidentOpened: "detail",
     incidentResolved: "detail",
     dueDates: "detail",
@@ -61,6 +62,47 @@ export function parkingNotice(before: unknown, after: unknown): string | null {
     if (parker === "") return null;
     if (parker === parkerOf(old) && newTime - oldTime < SAME_PARKER_WINDOW_MS) return null;
     return parker;
+}
+
+/** Con cuánta antelación se avisa a los demás de que termina el aparcamiento regulado (spec 035). */
+export const REGULATED_LEAD_MS = 5 * 60 * 1000;
+
+/** La hora de fin del regulado de una ubicación, en milisegundos, o `null` si no tiene. */
+function regulatedUntilOf(location: unknown): number | null {
+    const value = record(location)?.regulatedUntil;
+    return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/**
+ * La hora de fin que hay que programar tras este cambio de `lastLocation`, y cuándo avisar de ella; o
+ * `null` si no toca: no hay hora, no ha cambiado, o quedan 5 minutos o menos.
+ *
+ * Las tareas ya programadas no se cancelan nunca: cada una comprueba al ejecutarse, con
+ * [regulatedMinutesLeft], que su hora sigue siendo la del vehículo.
+ */
+export function regulatedNoticeAt(
+    before: unknown,
+    after: unknown,
+    now: number
+): { until: number; at: number } | null {
+    const until = regulatedUntilOf(after);
+    if (until === null || until === regulatedUntilOf(before)) return null;
+    const at = until - REGULATED_LEAD_MS;
+    return at > now ? { until, at } : null;
+}
+
+/**
+ * Los minutos que quedan hasta [until], hacia arriba, o `null` si ya no hay que avisar: la ubicación
+ * tiene otra hora o ninguna —han vuelto a aparcar, o la han cambiado o quitado—, o ya ha pasado.
+ */
+export function regulatedMinutesLeft(location: unknown, until: number, now: number): number | null {
+    if (regulatedUntilOf(location) !== until || until <= now) return null;
+    return Math.ceil((until - now) / 60_000);
+}
+
+/** La clave en `notificationLog`: poner una hora, cambiarla y volver a la primera avisa una sola vez. */
+export function regulatedLogKey(vehicleId: string, until: number): string {
+    return `regulated_${vehicleId}_${until}`;
 }
 
 /** Si esta persona quiere este tipo de aviso: lo que no ha apagado expresamente, sí. */

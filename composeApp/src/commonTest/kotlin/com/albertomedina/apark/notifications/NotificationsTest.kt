@@ -35,6 +35,7 @@ class NotificationsTest {
         val settings = NotificationSettings(disabled = setOf(NotificationType.PARKING), mutedVehicles = setOf("v1"))
         assertFalse(settings.isEnabled(NotificationType.PARKING))
         assertTrue(settings.isEnabled(NotificationType.DUE_DATES))
+        assertTrue(settings.isEnabled(NotificationType.REGULATED))
         assertTrue(settings.isMuted("v1"))
         assertFalse(settings.isMuted("v2"))
     }
@@ -42,7 +43,7 @@ class NotificationsTest {
     @Test
     fun `las claves son las que lee el servidor`() {
         assertEquals(
-            listOf("parking", "incidentOpened", "incidentResolved", "dueDates"),
+            listOf("parking", "regulated", "incidentOpened", "incidentResolved", "dueDates"),
             NotificationType.entries.map { it.key }
         )
     }

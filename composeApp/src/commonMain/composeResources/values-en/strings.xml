@@ -577,6 +577,8 @@
     <string name="notifications_title">Notifications</string>
     <string name="notifications_parking">Parking</string>
     <string name="notifications_parking_hint">When another member parks</string>
+    <string name="notifications_regulated">Paid parking</string>
+    <string name="notifications_regulated_hint">5 minutes before the time another member set</string>
     <string name="notifications_incident_opened">New incidents</string>
     <string name="notifications_incident_resolved">Resolved incidents</string>
     <string name="notifications_due_dates">Due dates</string>
