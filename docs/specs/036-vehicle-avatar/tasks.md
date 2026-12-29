@@ -43,5 +43,5 @@
 
 ## Documentación y entrega
 - [x] `AGENTS.md`, `DATA-MODEL.md`, `ROADMAP.md`, `NAVIGATION.md` y `CHANGELOG.md`
-- [ ] PR
+- [x] PR: [#72](https://github.com/albertomv10/AparK-KMP/pull/72)
 - [ ] Producción: las reglas antes que las apps
