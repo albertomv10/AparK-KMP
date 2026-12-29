@@ -16,6 +16,8 @@ data class VehicleDetails(
     val make: String = "",
     val model: String = "",
     val color: String = "",
+    /** El dibujo (spec 036), o `""` para el de su tipo. */
+    val avatar: String = "",
     val emissionsLabel: String = "",
     /** La fecha de primera matriculación, `AAAA-MM-DD`, o `""` (spec 025). */
     val registrationDate: String = ""
@@ -30,6 +32,7 @@ fun Vehicle.details(): VehicleDetails = VehicleDetails(
     make = make,
     model = model,
     color = color,
+    avatar = avatar,
     emissionsLabel = emissionsLabel,
     registrationDate = registrationDate
 )

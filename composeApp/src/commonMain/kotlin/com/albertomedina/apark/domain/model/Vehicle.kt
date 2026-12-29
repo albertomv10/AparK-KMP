@@ -15,6 +15,8 @@ data class Vehicle(
     val make: String = "",
     val model: String = "",
     val color: String = "",
+    /** El dibujo elegido (spec 036), o `""` si nadie ha elegido: ver [avatarFor]. */
+    val avatar: String = "",
     val emissionsLabel: String = "",
     /**
      * La fecha de primera matriculación, `AAAA-MM-DD`, o `""` si no se sabe (spec 025): de ella

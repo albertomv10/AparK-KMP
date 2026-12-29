@@ -128,20 +128,20 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `data.location` | Platform location source |
 | `data.util` | Firestore constants |
 | `data.catalog` · `domain.catalog` | The make and model list: loading and merging the bundled JSON, and the accent-blind search |
-| `domain.model` | `User`, `Vehicle` (with nested `LocationModel`), `VehicleAttributes` (the closed lists), `VehicleDetails` (what can be edited), `VehicleMember`, `VehicleInvite`, `JoinResult`, `Incident`, `Reminder`, `MaintenanceRecord` (with `latestKm` and `parseEuroCents`); `ItvRules`, the ITV deadlines of RD 920/2017 |
+| `domain.model` | `User`, `Vehicle` (with nested `LocationModel`), `VehicleAttributes` (the closed lists, and `avatarFor`), `VehicleDetails` (what can be edited), `VehicleMember`, `VehicleInvite`, `JoinResult`, `Incident`, `Reminder`, `MaintenanceRecord` (with `latestKm` and `parseEuroCents`); `ItvRules`, the ITV deadlines of RD 920/2017 |
 | `domain.repository` | Repository interfaces |
 | `domain.usecase` | One `operator fun invoke()` each |
 | `presentation.splash` · `presentation.welcome` · `presentation.entry` · `presentation.auth.*` | Splash and `startDestination`; the welcome carousel, its scenes built from the app's own pieces and `MapSketch`; the entry; login, register, verification and reset, sharing `AuthParts.kt`; Google and Apple in `auth.social.SocialLoginViewModel`, which login and register share |
-| `presentation.home` | Map + vehicle carousel: park, and open the detail. No edit mode since spec 016. Each card (spec 031): the name and «1 de 3»; `ShortParkedText` with the parker's avatar; the regulated chip and «N pendientes»; «Aparcar aquí» and the default place (its name, or the house alone — to set one, or one saved without a name). Parking turns the card into «Aparcado aquí» with «Deshacer» |
-| `presentation.vehicles` · `presentation.account` | The vehicle list, with «Pendiente» on top — every vehicle's due dates that warn (spec 025), then its open incidents (spec 020) — and where vehicles are reordered (spec 016); and the account: name, email, password, «Vincular con Apple» (spec 032), theme, sign out, delete |
-| `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join (the code in eight cells; after creating, «¿Dónde lo dejas normalmente?»), edit, and the detail (spec 031): a summary — mini map, plate, who parked, three tiles — and four sections: Estado (due dates and incidents), Historial (maintenance), Datos (default place and data) and Miembros (members, invite, transfer, remove); invite also next to edit |
+| `presentation.home` | Map + vehicle carousel: park, and open the detail. No edit mode since spec 016. Each card (specs 031 and 036): the name, with the vehicle's 3D avatar on its right; `ShortParkedText` with the parker's initial; the regulated chip and «N pendientes»; «Aparcar Tiguan», with the vehicle's name, and the default place (the house alone). «1 de 3» is only announced. Parking turns the card into «Aparcado aquí» with «Deshacer», on the same avatar. `MapSelection` and `vehicleToOpen` decide which vehicle the map opens on |
+| `presentation.vehicles` · `presentation.account` | The vehicle list, with «Pendiente» on top — every vehicle's due dates that warn (spec 025), then its open incidents (spec 020) — and where vehicles are reordered (spec 016), each row with its avatar (spec 036); and the account: name, email, password, «Vincular con Apple» (spec 032), theme, sign out, delete |
+| `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join (the code in eight cells; after creating, «¿Dónde lo dejas normalmente?»), edit, and the detail (spec 031): the name and plate with the avatar beside them (spec 036), a summary — mini map, plate, who parked, three tiles — and four sections: Estado (due dates and incidents), Historial (maintenance), Datos (default place and data) and Miembros (members, invite, transfer, remove); invite also next to edit |
 | `presentation.maintenance` | «Historial» in the detail (specs 027 and 031): spent this year and the last km, «Añadir intervención», every record by year, the record sheet, the form, and each type's label and icon. There is no separate history screen any more |
 | `presentation.reminders` | The due-dates section of the detail (spec 025): the list, the form sheet, «Hecho» with the proposed next date, and each kind's label, icon and colour |
 | `domain.notifications` · `presentation.notifications` | Push notifications (spec 033): `NotificationSettings` and `NotificationType`, `PushMessaging` (the token, its changes, the language and the Android channels — one implementation per platform, bound in Koin); the *Cuenta* section with the five switches and the permission row, `NotificationPrompt` (the Android channels and the one-time permission dialog, in `TabShell`) and `NotificationSettingsViewModel`. The bell in the detail uses the same ViewModel |
 | `presentation.regulated` | The paid-parking end time (spec 030): `RegulatedParkingSheet` and its ViewModel — shortcuts, the time picker, how long before to remind, «Como alarma» and the permission notes —, `RegulatedChip` on the map card; and `ParkingRemindersViewModel`, which reconciles what this device scheduled against the vehicles |
 | `presentation.incidents` | The incidents section of the detail (spec 019): the list, the report sheet, resolve with «Deshacer», the folded resolved ones, and each code's label and icon — outlined, in the text colour: categories no longer have colours (spec 031) |
-| `presentation.vehicleform` | The form shared by create and edit, its pure reducer, and the labels, icons and swatches of each code; the type is required when creating (spec 026) |
-| `presentation.components` | The design system (spec 031): `AparkButton` and its variants, `AparkLink`, `SocialButton`, `AparkChip`/`AparkChoiceChip`, `PersonAvatar`, `Plate`, `Tile`/`TileRow`, `SegmentedControl`, `AparkRow`/`RowGroup`, `RoundIconButton`, `AparkTopBar`, `AparkSheet`/`AparkFormSheet`, `AparkDialog`, `AparkSnackbar`, `AparkSwitch`, `AparkTextField`, the mark and wordmark, `VehiclePin` and `MiniMap`; also map, permission handlers, `SectionTitle`, `DraftTextField` (every text field in a sheet or dialog, spec 029), the tab bar with its badges, and `ParkedText` — «Aparcado hace 5 min por Edu», the sentence the list and the detail share; the map card uses `ShortParkedText`, «Hace 5 min · Edu», and still announces the long one (spec 022) |
+| `presentation.vehicleform` | The form shared by create and edit, its pure reducer, and the labels, icons and swatches of each code; the type is required when creating (spec 026); «Avatar» and «Color» in plain sight, before «Más datos» (spec 036) |
+| `presentation.components` | The design system (spec 031): `AparkButton` and its variants, `AparkLink`, `SocialButton`, `AparkChip`/`AparkChoiceChip`, `PersonAvatar`, `Plate`, `Tile`/`TileRow`, `SegmentedControl`, `AparkRow`/`RowGroup`, `RoundIconButton`, `AparkTopBar`, `AparkSheet`/`AparkFormSheet`, `AparkDialog`, `AparkSnackbar`, `AparkSwitch`, `AparkTextField`, the mark and wordmark, `VehiclePin` and `MiniMap`; `VehicleAvatarImage` and `FitOneLine` (spec 036); also map, permission handlers, `SectionTitle`, `DraftTextField` (every text field in a sheet or dialog, spec 029), the tab bar with its badges, and `ParkedText` — «Aparcado hace 5 min por Edu», the sentence the list and the detail share; the map card uses `ShortParkedText`, «Hace 5 min · Edu», and still announces the long one (spec 022) |
 | `presentation.navigation` | Navigation 3 setup; `SessionViewModel`, the one exit; `PendingCountViewModel`, the badge on *Vehículos* (spec 020) |
 | `di` · `ui.theme` · `utils` | Koin modules; the theme (spec 031): `AparKTheme` with the canvas tokens (`AparkColors`, `AparkType`, `AparkRadius`, spacing, elevation) poured into Material 3, and `RealWorldColors` for body paint and the DGT sticker; helpers |
 
@@ -152,7 +152,7 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `users` | `FirebaseAuth.uid` | `email`, `name` — **the only copy the client writes**; `userVehicles: List<String>` — **an ordering hint only**, never the source of the list; spec 033's `notifications: {parking, regulated, incidentOpened, incidentResolved, dueDates}` (booleans, a missing one means on) and `mutedVehicles` (≤ 100 ids), both written with `update()` paths only |
 | `users/{uid}/devices` | The install id, a UUID in DataStore | `token` (FCM), `platform` (`android` · `ios`), `language` (`es` · `en` · `fr`), `updatedAt` (epoch ms), `expiresAt` (timestamp, +60 days, TTL) — its owner writes it; spec 033 |
 | `notificationLog` | The trigger's `event.id`, or `due_{vehicle}_{reminder}_{kind}_{date}` | `expiresAt` (+30 days, TTL) — server only, clients are denied all access; it is what stops a notice going out twice |
-| `vehicles` | Auto-generated | `name`, `licensePlate`, `ownerId`, `memberIds: List<String>` (owner included), `lastLocation`, `createdAt`, `updatedAt`; and spec 015's `type`, `powertrain`, `fuel`, `make`, `model`, `color`, `emissionsLabel` — codes or text, `""` meaning no data; spec 024's `defaultPlace: {name, latitude, longitude}` (absent or `null` if none) and `lastLocation.atDefaultPlace`; spec 025's `registrationDate` (`AAAA-MM-DD` or `""`, owner only); spec 030's `lastLocation.regulatedUntil` (epoch milliseconds, absent or `null` if none — any member sets it) and spec 035's `lastLocation.regulatedBy` (the uid of whoever set it, written and removed with it) |
+| `vehicles` | Auto-generated | `name`, `licensePlate`, `ownerId`, `memberIds: List<String>` (owner included), `lastLocation`, `createdAt`, `updatedAt`; and spec 015's `type`, `powertrain`, `fuel`, `make`, `model`, `color`, `emissionsLabel` — codes or text, `""` meaning no data; spec 024's `defaultPlace: {name, latitude, longitude}` (absent or `null` if none) and `lastLocation.atDefaultPlace`; spec 025's `registrationDate` (`AAAA-MM-DD` or `""`, owner only); spec 030's `lastLocation.regulatedUntil` (epoch milliseconds, absent or `null` if none — any member sets it) and spec 035's `lastLocation.regulatedBy` (the uid of whoever set it, written and removed with it); spec 036's `avatar` (one of 7 codes, or `""` for the type's own; owner only) |
 | `invites` | The 8-character code | `vehicleId`, `createdBy`, `expiresAt`, `usedBy` — clients are denied all access |
 | `vehicles/{id}/incidents` | Auto-generated | `type` (one of 16 codes, or `custom`), `title` (a custom one's name, 1–40; `""` otherwise, always present), `note` (≤ 280), `status` (`open` · `resolved`), `reportedBy` (uid only), `createdAt`; once resolved, `resolvedBy`, `resolvedAt` and `expiresAt` — spec 019 |
 | `vehicles/{id}/reminders` | **The kind** for `itv`, `service`, `insurance`, `tax` — one of each per vehicle, by construction; auto-generated for `custom` | `kind`, `title` (a custom one's name, 1–40; `""` otherwise), `dueDate` (`AAAA-MM-DD`), `dueKm` (service only, absent if none), `note` (≤ 280), `lastDoneDate` (`""` or a date), `createdAt`, `updatedAt` — no author; any member writes them — spec 025 |
@@ -705,6 +705,17 @@ graphify path "A" "B" --undirected
   *changes* of page (`snapshotFlow` + `drop(1)`), never the page it is born with: coming back to the
   tab it restores its saved page, which is stale if the order changed meanwhile, and reporting it
   overwrote the selection the ViewModel had already moved.
+- **What the map is showing lives in `MapSelection`, a Koin `single`, not in `HomeViewModel`** (spec
+  036). Switching tabs destroys that ViewModel and the pager's saved state, so the map used to come back
+  on the first vehicle every time. `vehicleToOpen` is the pure choice, the first that still exists of: the
+  tapped notice's, the one being viewed, the last parked **with this phone** (DataStore, one key per
+  account), the one with your most recent parking, the first of the list. `TabShell` tells `MapSelection`
+  when the app hides and shows; after 30 minutes away it forgets what was being viewed. The last parked is
+  saved **before** the write, which offline never ends, and put back on «Deshacer» or on failure. The
+  carousel is not composed until the list arrives, so it is born on its page instead of sliding to it.
+- **To imitate a notice from `adb`, send the real one's flags** (`am start -f 0x34000000`, that is
+  `NEW_TASK | CLEAR_TOP | SINGLE_TOP`). Without `SINGLE_TOP` Android recreates the activity, and cases
+  that work in the app fail.
 - **A Material 3 `Button` draws 40 dp but takes 48**: it reserves its minimum touch target. Count 48
   when adding up a layout by hand. `CardMinHeight` in `HomeScreen` counted 40, and the «+» card sat
   8 dp shorter than the vehicle cards beside it until spec 022 measured it on screen.
@@ -761,6 +772,13 @@ graphify path "A" "B" --undirected
 - **The app icon, the splash mark and `AdaptiveLogo` are generated by `tools/brand/render-brand.swift`**
   from `apark-mark.svg`, with AppKit in explicit sRGB (the blue came out lighter otherwise). The App
   Store icon must have no alpha: the script writes it opaque. Rerun it if the mark changes.
+- **The vehicle avatars are generated by `tools/avatars/render.sh`** (spec 036), a small path tracer in
+  Swift and Metal, Mac only; the images are committed and CI does not generate them. Each one is two WebP
+  files from the same render: `paint`, the body in grey with its shadow, multiplied by the vehicle's
+  colour, and `detail`, on top, what never changes colour and the shine. Black uses a lighter paint of its own
+  (`bodyBlackPaint`), or it is a stain in dark mode. **The code is stored, and `avatarFor(code, type)`
+  reads it**: `""` or an unknown one gives the type's. Changing the type in the form empties it. A new
+  shape means the model in `main.swift`, the `enum` and `avatarOk` in the rules.
 - **A form sheet is `AparkFormSheet`**, which already does what each sheet repeated since specs 019 and
   029: the canvas header with «×» (which hides the sheet with its animation), the iOS keyboard inset
   (`sheetShrinksAboveKeyboard`), closing the keyboard on a tap outside, and scrolling all of it or only
@@ -784,11 +802,18 @@ graphify path "A" "B" --undirected
   never below what a 1.0 reader sees; button labels shrink with `ButtonLabel`. To check a screen:
   `adb shell settings put system font_scale 2.0` (Android 14+ goes up to 2.0), and back to `1.0`.
   Words broken mid-word («Incidenc / ias») are the sign something needs stacking.
+- **Compose's `TextAutoSize.StepBased` never shrinks on iOS when the text ends in an ellipsis** (spec
+  036): it asks `isLineEllipsized`, which there always answers no, so the text is simply cut. Button labels
+  and bar titles had never shrunk on iOS since spec 031, and nobody noticed. Use `FitOneLine`, which also
+  looks at `hasVisualOverflow`. iOS does not apply a new system text size to the running app either: relaunch
+  it to test one.
 - **The map cards never stack or wrap, at any font size**: they must all be the same height, or the
   pager jumps (it is as tall as the tallest page it has measured) and the Google logo with it.
   `cardHeight()` adds up the line heights of each row, so it grows with the font; every row is one
   line; the chips shorten through `AdaptiveChips` (a `SubcomposeLayout` that tries each level until it
-  fits) instead of wrapping; the default-place button is always the house alone.
+  fits) instead of wrapping; the name shrinks
+  from 24 to 16 sp before being cut; the avatar gives up width on a large font; the default-place button is
+  always the house alone.
 - **The detail's mini map opens the phone's maps app** with a pin named after the vehicle
   (`rememberOpenInMaps()`: `geo:0,0?q=lat,lng(Name)` on Android, which gets the system chooser;
   `maps.apple.com/?ll=…&q=…` on iOS). iOS has no chooser, so if Google Maps (`comgooglemaps://`) or
@@ -846,8 +871,10 @@ graphify path "A" "B" --undirected
   It is **per service, not per platform**. The plan: [`docs/FIREBASE.md`](docs/FIREBASE.md).
 - `ComposeAppCommonTest.kt` is still a placeholder, though real tests now exist beside it
   (`commonTest/.../settings/`) and in `tools/test/`.
-- **Spec 035 is not in production yet.** Rules and functions must go before the 2.2.0 apps: the old
-  rules reject `regulatedBy`, so a 2.2.0 against them cannot save the paid-parking end time.
+- **Spec 035 is only half in production.** Its rules and functions are deployed since 2026-12-28; the
+  2.2.0 apps are not distributed yet, so no paid-parking notice has gone out there.
+- **Spec 036 is not in production**: its rules (`avatarOk`) are only in `apark-dev`. They go before the
+  2.2.0 apps, because the old rules let any text in `avatar`, and nothing would check it.
 - **Deleting a user from the Firebase console leaves their data behind**: there is no Auth trigger,
   only the callable. See [`docs/FIREBASE.md`](docs/FIREBASE.md).
 

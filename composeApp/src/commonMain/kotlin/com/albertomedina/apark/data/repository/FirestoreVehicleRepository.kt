@@ -94,6 +94,7 @@ class FirestoreVehicleRepository(
                 make = details.make,
                 model = details.model,
                 color = details.color,
+                avatar = details.avatar,
                 emissionsLabel = details.emissionsLabel,
                 registrationDate = details.registrationDate,
                 ownerId = userId,
@@ -149,6 +150,7 @@ class FirestoreVehicleRepository(
                     "make" to details.make,
                     "model" to details.model,
                     "color" to details.color,
+                    "avatar" to details.avatar,
                     "emissionsLabel" to details.emissionsLabel,
                     "registrationDate" to details.registrationDate,
                     FirestoreConstants.UPDATED_AT_FIELD to Clock.System.now().toEpochMilliseconds()

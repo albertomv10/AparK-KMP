@@ -6,6 +6,7 @@ import com.albertomedina.apark.domain.model.Vehicle
 import com.albertomedina.apark.domain.model.pendingCount
 import com.albertomedina.apark.domain.logging.CrashReporter
 import com.albertomedina.apark.domain.repository.AuthRepository
+import com.albertomedina.apark.domain.settings.SettingsRepository
 import com.albertomedina.apark.domain.usecase.GetVehicleListUseCase
 import com.albertomedina.apark.domain.usecase.LocateUserUseCase
 import com.albertomedina.apark.domain.usecase.ObserveOpenIncidentsUseCase
@@ -22,6 +23,7 @@ import com.albertomedina.apark.presentation.components.mapLocation
 import com.albertomedina.apark.utils.SnackbarMessage
 import com.albertomedina.apark.utils.catchListenerFailure
 import com.albertomedina.apark.utils.todayFlow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -46,6 +49,8 @@ class HomeViewModel(
     private val locateUserUseCase: LocateUserUseCase,
     private val observeOpenIncidents: ObserveOpenIncidentsUseCase,
     private val observeVehicleReminders: ObserveVehicleRemindersUseCase,
+    private val settings: SettingsRepository,
+    private val mapSelection: MapSelection,
     private val crashReporter: CrashReporter
 ) : ViewModel() {
 
@@ -69,9 +74,54 @@ class HomeViewModel(
     /** Lo que quita «Aparcado aquí» de la tarjeta pasado un rato (spec 031). */
     private var justParkedJob: Job? = null
 
+    /** El vehículo de un aviso que se ha tocado antes de que llegara la lista (spec 036). */
+    private var requestedVehicleId: String? = null
+
     init {
         observeAuthState()
         observePending()
+        observeSelection()
+    }
+
+    /**
+     * Lo que se está viendo se apunta fuera, porque este ViewModel no sobrevive a un cambio de pestaña; y
+     * tras un buen rato con la app en segundo plano, se vuelve al último aparcado (spec 036).
+     */
+    private fun observeSelection() {
+        viewModelScope.launch {
+            _uiState
+                // Antes de la primera lista no hay nada elegido, y apuntarlo borraría lo de antes.
+                .filter { it.vehiclesLoaded }
+                .map { it.currentUserId to it.selectedVehicleId }
+                .distinctUntilChanged()
+                .collect { (userId, vehicleId) -> if (userId != null) mapSelection.show(userId, vehicleId) }
+        }
+        viewModelScope.launch {
+            mapSelection.expired.collect {
+                val state = _uiState.value
+                val open = state.currentUserId?.let { vehicleToOpen(state.vehicles, it) } ?: return@collect
+                // Un salto, no un vuelo: acaba de volver a la app.
+                lastFocus = null
+                select(open)
+            }
+        }
+    }
+
+    private suspend fun vehicleToOpen(vehicles: List<Vehicle>, userId: String): String? = vehicleToOpen(
+        vehicles = vehicles,
+        requested = requestedVehicleId,
+        shown = mapSelection.shownTo(userId),
+        lastParked = settings.lastParkedVehicle(userId),
+        userId = userId
+    )
+
+    /** Pone delante ese vehículo: el carrusel va a él por el efecto de selección de la pantalla. */
+    private fun select(vehicleId: String) {
+        val index = _uiState.value.vehicles.indexOfFirst { it.id == vehicleId }
+        if (index < 0) return
+        dismissJustParkedUnless(vehicleId)
+        _uiState.update { it.copy(selectedVehicleIndex = index, selectedVehicleId = vehicleId) }
+        updateCamera()
     }
 
     /**
@@ -127,14 +177,25 @@ class HomeViewModel(
                         getVehicleListUseCase(userId)
                             .catchListenerFailure({ authRepository.getCurrentUser() != null }) { error ->
                                 crashReporter.recordError(error, VEHICLES_LISTENER_CONTEXT)
-                                _uiState.update { it.copy(snackbarMessage = SnackbarMessage.Error("error_vehicles_load")) }
+                                // Se da por cargada, aunque vacía, para que salga la tarjeta de añadir.
+                                _uiState.update {
+                                    it.copy(vehiclesLoaded = true, snackbarMessage = SnackbarMessage.Error("error_vehicles_load"))
+                                }
                             }
+                            .map { userId to it }
                     } else {
-                        flowOf(emptyList())
+                        flowOf(null to emptyList())
                     }
                 }
-                .collect { vehicleList ->
-                    _uiState.update { it.withVehicles(vehicleList).copy(vehiclesLoaded = true) }
+                .collect { (userId, vehicleList) ->
+                    // La primera lista con algo decide con cuál se abre (spec 036); después, se sigue al que se
+                    // esté viendo.
+                    val open = if (userId != null && vehicleList.isNotEmpty() && _uiState.value.vehicles.isEmpty()) {
+                        vehicleToOpen(vehicleList, userId).also { requestedVehicleId = null }
+                    } else {
+                        null
+                    }
+                    _uiState.update { it.withVehicles(vehicleList, open).copy(vehiclesLoaded = true) }
                     updateCamera()
                 }
         }
@@ -155,13 +216,13 @@ class HomeViewModel(
 
             // Tocar un marcador elige su vehículo: el carrusel va a él por el efecto de selección de
             // la pantalla, y la cámara por la regla de siempre.
-            is HomeEvent.MarkerTapped -> {
-                val index = _uiState.value.vehicles.indexOfFirst { it.id == event.vehicleId }
-                if (index >= 0) {
-                    dismissJustParkedUnless(event.vehicleId)
-                    _uiState.update { it.copy(selectedVehicleIndex = index, selectedVehicleId = event.vehicleId) }
-                    updateCamera()
-                }
+            is HomeEvent.MarkerTapped -> select(event.vehicleId)
+
+            // Un aviso (specs 030 y 033): su vehículo, delante. Si la lista aún no ha llegado, se abrirá con
+            // él; si ha llegado y no está —lo han borrado entretanto—, no hay nada que enseñar.
+            is HomeEvent.NoticeOpened -> {
+                mapSelection.openedFromNotice()
+                if (_uiState.value.vehicles.isEmpty()) requestedVehicleId = event.vehicleId else select(event.vehicleId)
             }
 
             // Mantener pulsado el mapa mueve ahí el vehículo elegido, igual que arrastrar su
@@ -196,8 +257,9 @@ class HomeViewModel(
             is HomeEvent.ParkAtPlaceClicked -> parkAtPlace(event.vehicleId)
 
             is HomeEvent.UndoLocationClicked -> {
+                val parkedBefore = _uiState.value.justParked?.parkedBefore
                 dismissJustParked()
-                undoVehicleLocation(event.vehicleId, event.previousLocation)
+                undoVehicleLocation(event.vehicleId, event.previousLocation, parkedBefore)
             }
 
             is HomeEvent.JustParkedDismissed -> dismissJustParked()
@@ -228,16 +290,19 @@ class HomeViewModel(
         _uiState.update { it.copy(isLoading = true, updatingVehicleId = vehicleId) }
 
         viewModelScope.launch {
+            val parkedBefore = rememberParked(vehicleId)
             try {
                 val result = updateVehicleLocationUseCase(vehicleId)
 
                 result.fold(
-                    onSuccess = { confirmParked(vehicleId, previousLocation) },
+                    onSuccess = { confirmParked(vehicleId, previousLocation, parkedBefore) },
                     onFailure = {
+                        forgetParked(vehicleId, parkedBefore)
                         _uiState.update { it.copy(snackbarMessage = SnackbarMessage.Error("error_location_save")) }
                     }
                 )
             } catch (e: Exception) {
+                forgetParked(vehicleId, parkedBefore)
                 _uiState.update { it.copy(snackbarMessage = SnackbarMessage.Error("error_gps_permissions")) }
             } finally {
                 _uiState.update { it.copy(isLoading = false, updatingVehicleId = null) }
@@ -253,8 +318,9 @@ class HomeViewModel(
     private fun parkAtPlace(vehicleId: String) {
         val vehicle = _uiState.value.vehicles.find { it.id == vehicleId } ?: return
         val place = vehicle.defaultPlace ?: return
-        confirmParked(vehicleId, vehicle.lastLocation)
         viewModelScope.launch {
+            val parkedBefore = rememberParked(vehicleId)
+            confirmParked(vehicleId, vehicle.lastLocation, parkedBefore)
             updateVehicleLocationUseCase(
                 vehicleId = vehicleId,
                 manualLocation = Vehicle.LocationModel(
@@ -263,8 +329,38 @@ class HomeViewModel(
                     atDefaultPlace = true
                 )
             ).onFailure {
+                forgetParked(vehicleId, parkedBefore)
                 _uiState.update { it.copy(snackbarMessage = SnackbarMessage.Error("error_location_save")) }
             }
+        }
+    }
+
+    /**
+     * Apunta el último vehículo aparcado con este móvil (spec 036), y devuelve el que había. **Antes de
+     * escribir el aparcamiento**, porque sin conexión esa escritura no termina. No poder apuntarlo no
+     * impide aparcar.
+     */
+    private suspend fun rememberParked(vehicleId: String): String? {
+        val userId = _uiState.value.currentUserId ?: return null
+        return try {
+            settings.lastParkedVehicle(userId).also { settings.setLastParkedVehicle(userId, vehicleId) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            crashReporter.recordError(e, LAST_PARKED_CONTEXT)
+            null
+        }
+    }
+
+    /** No se llegó a aparcar, o se deshizo: vuelve el de antes, si entretanto no se ha aparcado otro. */
+    private suspend fun forgetParked(vehicleId: String, parkedBefore: String?) {
+        val userId = _uiState.value.currentUserId ?: return
+        try {
+            if (settings.lastParkedVehicle(userId) == vehicleId) settings.setLastParkedVehicle(userId, parkedBefore)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            crashReporter.recordError(e, LAST_PARKED_CONTEXT)
         }
     }
 
@@ -274,8 +370,9 @@ class HomeViewModel(
      * desactivados. Firestore enseña el cambio al momento desde su caché; si la escritura falla
      * después, se dice.
      */
-    private fun undoVehicleLocation(vehicleId: String, previousLocation: Vehicle.LocationModel) {
+    private fun undoVehicleLocation(vehicleId: String, previousLocation: Vehicle.LocationModel, parkedBefore: String?) {
         viewModelScope.launch {
+            forgetParked(vehicleId, parkedBefore)
             updateVehicleLocationUseCase(vehicleId, previousLocation, true).onFailure {
                 _uiState.update { it.copy(snackbarMessage = SnackbarMessage.Error("error_undo_failed")) }
             }
@@ -287,6 +384,7 @@ class HomeViewModel(
         val vehicle = _uiState.value.vehicles.find { it.id == vehicleId }
         val previousLocation = vehicle?.lastLocation
         viewModelScope.launch {
+            val parkedBefore = rememberParked(vehicleId)
             val result = updateVehicleLocationUseCase(
                 vehicleId = vehicleId,
                 manualLocation = Vehicle.LocationModel(
@@ -295,8 +393,9 @@ class HomeViewModel(
                 )
             )
             result.fold(
-                onSuccess = { confirmParked(vehicleId, previousLocation) },
+                onSuccess = { confirmParked(vehicleId, previousLocation, parkedBefore) },
                 onFailure = {
+                    forgetParked(vehicleId, parkedBefore)
                     _uiState.update { it.copy(snackbarMessage = SnackbarMessage.Error("error_location_save")) }
                 }
             )
@@ -338,9 +437,9 @@ class HomeViewModel(
      *
      * Se quita sola a los [JUST_PARKED_MILLIS], al cambiar de vehículo o al volver a la pestaña.
      */
-    private fun confirmParked(vehicleId: String, previousLocation: Vehicle.LocationModel?) {
+    private fun confirmParked(vehicleId: String, previousLocation: Vehicle.LocationModel?, parkedBefore: String?) {
         val undo = previousLocation?.takeIf { it.timestamp != 0L }
-        _uiState.update { it.copy(justParked = JustParked(vehicleId, undo)) }
+        _uiState.update { it.copy(justParked = JustParked(vehicleId, undo, parkedBefore)) }
         justParkedJob?.cancel()
         justParkedJob = viewModelScope.launch {
             delay(JUST_PARKED_MILLIS)
@@ -365,13 +464,13 @@ class HomeViewModel(
 }
 
 /**
- * Llega la lista. Si el vehículo que se estaba viendo ha cambiado de posición —porque se ha ordenado
+ * Llega la lista. Si trae el vehículo con el que hay que abrir ([open], spec 036), se elige. Si el vehículo que se estaba viendo ha cambiado de posición —porque se ha ordenado
  * desde *Vehículos* (spec 016), o ha entrado o salido otro antes que él—, la selección se va con él:
  * el carrusel sigue enseñando el mismo vehículo en vez del que haya caído en su sitio. Si ya no está,
  * se queda la posición y la pantalla la devuelve a un sitio válido.
  */
-private fun HomeUiState.withVehicles(list: List<Vehicle>): HomeUiState {
-    val followed = selectedVehicleId?.let { id -> list.indexOfFirst { it.id == id } }?.takeIf { it >= 0 }
+private fun HomeUiState.withVehicles(list: List<Vehicle>, open: String?): HomeUiState {
+    val followed = (open ?: selectedVehicleId)?.let { id -> list.indexOfFirst { it.id == id } }?.takeIf { it >= 0 }
     val index = followed ?: selectedVehicleIndex
     return copy(vehicles = list, selectedVehicleIndex = index, selectedVehicleId = list.getOrNull(index)?.id)
 }
@@ -382,6 +481,9 @@ private const val VEHICLES_LISTENER_CONTEXT = "home_vehicles_listener"
 /** Y los de lo pendiente de la tarjeta: las incidencias (spec 020) y los vencimientos (spec 031). */
 private const val INCIDENTS_LISTENER_CONTEXT = "home_incidents_listener"
 private const val REMINDERS_LISTENER_CONTEXT = "home_reminders_listener"
+
+/** Y los de apuntar el último vehículo aparcado (spec 036). */
+private const val LAST_PARKED_CONTEXT = "home_last_parked"
 
 data class HomeUiState(
     val currentUserId: String? = null,
@@ -410,7 +512,9 @@ data class HomeUiState(
 /** Un vehículo recién aparcado, y dónde estaba antes si había algo que deshacer. */
 data class JustParked(
     val vehicleId: String,
-    val undo: Vehicle.LocationModel?
+    val undo: Vehicle.LocationModel?,
+    /** El último que se había aparcado antes con este móvil (spec 036): vuelve a serlo si se deshace. */
+    val parkedBefore: String? = null
 )
 
 sealed class HomeEvent {
@@ -426,6 +530,8 @@ sealed class HomeEvent {
         val longitude: Double
     ) : HomeEvent()
     data class MarkerTapped(val vehicleId: String) : HomeEvent()
+    /** Se ha abierto la app desde un aviso de ese vehículo (specs 030 y 033). */
+    data class NoticeOpened(val vehicleId: String) : HomeEvent()
     /** Mantener pulsado un punto del mapa: el vehículo elegido pasa ahí (spec 017). */
     data class MapLongPressed(val latitude: Double, val longitude: Double) : HomeEvent()
     /** El mapa acaba de componerse: lo siguiente es un salto, no un vuelo. */

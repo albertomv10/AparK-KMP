@@ -59,6 +59,8 @@ export interface SeedVehicle {
     model: string;
     color: string;
     emissionsLabel: string;
+    /** El dibujo elegido (spec 036); sin él, sale el de su tipo. */
+    avatar?: string;
     ownerId: string;
     memberIds: string[];
     lastLocation: {
@@ -137,9 +139,11 @@ export function buildVehicles(): SeedVehicle[] {
             powertrain: "hybrid",
             fuel: "petrol",
             make: "Seat",
-            model: "Ibiza",
+            model: "Ateca",
             color: "red",
             emissionsLabel: "eco",
+            // Elegido, y distinto del que saldría por ser un coche (spec 036).
+            avatar: "suv",
             ownerId: ALBERTO.uid,
             memberIds: [ALBERTO.uid, EDU.uid],
             lastLocation: {

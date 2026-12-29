@@ -68,6 +68,29 @@ enum class VehicleColor(val code: String) {
     }
 }
 
+/**
+ * El dibujo de un vehículo (spec 036): lo elige el dueño, y sin elegir sale el de su tipo
+ * ([avatarFor]). Sin «otro», como el color: uno desconocido, de una versión futura, es `null` y sale
+ * también el del tipo.
+ */
+enum class VehicleAvatar(val code: String) {
+    HATCHBACK("hatchback"), SEDAN("sedan"), WAGON("wagon"), SUV("suv"), VAN("van"),
+    MOTORHOME("motorhome"), MOTORCYCLE("motorcycle");
+
+    companion object {
+        fun fromCode(code: String): VehicleAvatar? = entries.firstOrNull { it.code == code }
+    }
+}
+
+/** El avatar que se enseña: el elegido o, si no hay ninguno que se conozca, el del tipo. */
+fun avatarFor(code: String, type: String): VehicleAvatar =
+    VehicleAvatar.fromCode(code) ?: when (VehicleType.fromCode(type)) {
+        VehicleType.MOTORCYCLE -> VehicleAvatar.MOTORCYCLE
+        VehicleType.VAN -> VehicleAvatar.VAN
+        VehicleType.MOTORHOME -> VehicleAvatar.MOTORHOME
+        VehicleType.CAR, VehicleType.OTHER, null -> VehicleAvatar.HATCHBACK
+    }
+
 /** La etiqueta ambiental de la DGT. No se calcula: la elige quien edita. */
 enum class EmissionsLabel(val code: String) {
     ZERO("zero"), ECO("eco"), C("c"), B("b"), NONE("none");

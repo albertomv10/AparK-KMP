@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import com.albertomedina.apark.presentation.components.FitOneLine
 import com.albertomedina.apark.presentation.components.ButtonLabel
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
@@ -15,8 +16,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -35,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.drop
 import androidx.compose.ui.zIndex
 import apark.composeapp.generated.resources.Res
@@ -71,7 +74,10 @@ import com.albertomedina.apark.presentation.components.AparkMark
 import com.albertomedina.apark.presentation.components.AvatarSize
 import com.albertomedina.apark.presentation.components.ChipTone
 import com.albertomedina.apark.presentation.components.PersonAvatar
+import com.albertomedina.apark.domain.model.avatarFor
+import com.albertomedina.apark.presentation.components.VehicleAvatarImage
 import com.albertomedina.apark.ui.theme.AparKTheme
+import com.albertomedina.apark.ui.theme.isLargeFont
 import com.albertomedina.apark.presentation.components.textName
 import com.albertomedina.apark.ui.theme.AparkRadius
 import org.jetbrains.compose.resources.pluralStringResource
@@ -83,7 +89,7 @@ fun HomeScreen(
     onNavigateToAddVehicle: () -> Unit,
     /** Poner la ubicación predeterminada de un vehículo que aún no la tiene (spec 031). */
     onAddDefaultPlace: (String) -> Unit,
-    /** «Ver en el mapa» desde el detalle (spec 014): el vehículo que hay que poner delante. */
+    /** El vehículo de un aviso que se ha tocado (specs 030 y 033): el que hay que poner delante. */
     focusVehicleId: String? = null,
     onFocusHandled: () -> Unit = {}
 ) {
@@ -152,52 +158,12 @@ fun HomeScreen(
         }
     }
     
-    val pagerState = rememberPagerState(
-        initialPage = 0,
-        pageCount = { state.vehicles.size + 1 }
-    )
-
-    // La selección es del ViewModel, y el pager la sigue; lo único que el pager le cuenta son los
-    // cambios de página. La página con la que nace no: al volver a esta pestaña el pager recupera la
-    // que tenía guardada, que puede ser vieja —si entretanto se ha ordenado desde *Vehículos*—, y
-    // comunicarla pisaría la selección que el ViewModel ya había movido con su vehículo (spec 016).
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage }
-            .drop(1)
-            .collect { page -> viewModel.onEvent(HomeEvent.OnVehicleSwiped(page)) }
-    }
-
-    // El carrusel sigue al vehículo que enseñaba cuando la lista cambia de orden (spec 016): el
-    // ViewModel mueve la selección con él, y aquí el pager va detrás. Sin animar, para que parezca que
-    // la tarjeta no se ha movido. Al deslizar, la selección ya es la página actual y esto no hace nada.
-    LaunchedEffect(state.selectedVehicleIndex) {
-        val target = state.selectedVehicleIndex
-        if (target in 0..state.vehicles.size && pagerState.currentPage != target) {
-            pagerState.scrollToPage(target)
-        }
-    }
-
-    // «Ver en el mapa» (spec 014): el carrusel va a ese vehículo, y el mapa lo sigue, porque se
-    // centra en el seleccionado. Se espera a que llegue la lista; si llega y el vehículo no está
-    // —lo han borrado entretanto—, se da por atendido para no dejarlo pendiente para siempre.
-    LaunchedEffect(focusVehicleId, state.vehicles) {
-        val vehicleId = focusVehicleId ?: return@LaunchedEffect
-        val target = state.vehicles.indexOfFirst { it.id == vehicleId }
-        if (target == -1) {
-            if (state.vehicles.isNotEmpty()) onFocusHandled()
-            return@LaunchedEffect
-        }
-        pagerState.scrollToPage(target)
-        onFocusHandled()
-    }
-
-    // Deleting shrinks the list: pull the current page back into range, otherwise the pager
-    // keeps pointing past the end (and the map would render a stale selection).
-    LaunchedEffect(state.vehicles.size) {
-        val lastPage = state.vehicles.size
-        if (pagerState.currentPage > lastPage) {
-            pagerState.scrollToPage(lastPage)
-            viewModel.onEvent(HomeEvent.OnVehicleSwiped(lastPage))
+    // Se ha abierto la app desde un aviso: su vehículo, delante, y el mapa lo sigue porque se centra en el
+    // elegido. Lo decide el ViewModel, que sabe si la lista ha llegado ya (spec 036).
+    LaunchedEffect(focusVehicleId) {
+        focusVehicleId?.let {
+            viewModel.onEvent(HomeEvent.NoticeOpened(it))
+            onFocusHandled()
         }
     }
 
@@ -298,51 +264,54 @@ fun HomeScreen(
                     .onGloballyPositioned { coordinates ->
                         pagerHeight = with(density) { coordinates.size.height.toDp() }
                     }
-                    .padding(bottom = paddingValues.calculateBottomPadding() + 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(bottom = paddingValues.calculateBottomPadding() + 12.dp)
             ) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    pageSpacing = 8.dp
-                ) { page ->
-                    // getOrNull: while the list shrinks after a delete, the pager can
-                    // briefly render a page index that no longer exists.
-                    val vehicle = state.vehicles.getOrNull(page)
+                // Hasta que llega la lista no se sabe con qué vehículo se abre (spec 036): el carrusel espera, y
+                // nace ya en su página, en vez de enseñar el primero y saltar. Su hueco se reserva, para que el
+                // mapa no se mueva cuando aparezca.
+                if (state.vehiclesLoaded) {
+                    VehicleCarousel(
+                        vehicleCount = state.vehicles.size,
+                        selectedIndex = state.selectedVehicleIndex,
+                        onPageChanged = { page -> viewModel.onEvent(HomeEvent.OnVehicleSwiped(page)) }
+                    ) { page ->
+                        // getOrNull: while the list shrinks after a delete, the pager can
+                        // briefly render a page index that no longer exists.
+                        val vehicle = state.vehicles.getOrNull(page)
 
-                    if (vehicle == null) {
-                        AddVehicleCard(onClick = onNavigateToAddVehicle)
-                    } else {
-                        VehicleCard(
-                            vehicle = vehicle,
-                            position = page + 1,
-                            total = state.vehicles.size,
-                            pendingCount = state.pendingCountOf(vehicle.id),
-                            justParked = state.justParked?.takeIf { it.vehicleId == vehicle.id },
-                            currentUserId = state.currentUserId,
-                            isLoading = state.isLoading,
-                            isSpecificLoading = state.updatingVehicleId == vehicle.id,
-                            onClick = { onNavigateToDetails(vehicle.id) },
-                            onParkAtPlace = { viewModel.onEvent(HomeEvent.ParkAtPlaceClicked(vehicle.id)) },
-                            onAddPlace = { onAddDefaultPlace(vehicle.id) },
-                            onRegulated = {
-                                viewModel.onEvent(HomeEvent.JustParkedDismissed)
-                                regulatedVehicleId = vehicle.id
-                            },
-                            onUndo = { previous -> viewModel.onEvent(HomeEvent.UndoLocationClicked(vehicle.id, previous)) },
-                            onUpdateLocation = {
-                                if (hasLocationPermission) {
-                                    viewModel.onEvent(HomeEvent.UpdateLocationClicked(vehicle.id))
-                                } else {
-                                    viewModel.onEvent(HomeEvent.PermisionsDenied)
+                        if (vehicle == null) {
+                            AddVehicleCard(onClick = onNavigateToAddVehicle)
+                        } else {
+                            VehicleCard(
+                                vehicle = vehicle,
+                                position = page + 1,
+                                total = state.vehicles.size,
+                                pendingCount = state.pendingCountOf(vehicle.id),
+                                justParked = state.justParked?.takeIf { it.vehicleId == vehicle.id },
+                                currentUserId = state.currentUserId,
+                                isLoading = state.isLoading,
+                                isSpecificLoading = state.updatingVehicleId == vehicle.id,
+                                onClick = { onNavigateToDetails(vehicle.id) },
+                                onParkAtPlace = { viewModel.onEvent(HomeEvent.ParkAtPlaceClicked(vehicle.id)) },
+                                onAddPlace = { onAddDefaultPlace(vehicle.id) },
+                                onRegulated = {
+                                    viewModel.onEvent(HomeEvent.JustParkedDismissed)
+                                    regulatedVehicleId = vehicle.id
+                                },
+                                onUndo = { previous -> viewModel.onEvent(HomeEvent.UndoLocationClicked(vehicle.id, previous)) },
+                                onUpdateLocation = {
+                                    if (hasLocationPermission) {
+                                        viewModel.onEvent(HomeEvent.UpdateLocationClicked(vehicle.id))
+                                    } else {
+                                        viewModel.onEvent(HomeEvent.PermisionsDenied)
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
+                } else {
+                    Spacer(Modifier.height(cardHeight() + CarouselGap + PageDotSize))
                 }
-                PageDots(count = state.vehicles.size + 1, current = pagerState.currentPage)
             }
         }
     }
@@ -353,6 +322,66 @@ fun HomeScreen(
         }
     }
 }
+
+/**
+ * Las tarjetas y sus puntos. La selección es del ViewModel, y el carrusel la sigue; lo único que le cuenta
+ * son los cambios de página.
+ */
+@Composable
+private fun VehicleCarousel(
+    vehicleCount: Int,
+    selectedIndex: Int,
+    onPageChanged: (Int) -> Unit,
+    page: @Composable (index: Int) -> Unit
+) {
+    val pages by rememberUpdatedState(vehicleCount + 1)
+    // Con `remember` y no con `rememberPagerState`, que recupera la página guardada: al volver del detalle o
+    // al recrearse la pantalla podía ser vieja, y se veía un instante antes de saltar a la buena.
+    val pagerState = remember { PagerState(currentPage = selectedIndex) { pages } }
+
+    // La página con la que nace no se comunica, solo los cambios: pisaría la selección que el ViewModel ya
+    // hubiera movido con su vehículo (spec 016).
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }
+            .drop(1)
+            .collect { onPageChanged(it) }
+    }
+
+    // El carrusel sigue al vehículo que enseñaba cuando la lista cambia de orden (spec 016): el
+    // ViewModel mueve la selección con él, y aquí el pager va detrás. Sin animar, para que parezca que
+    // la tarjeta no se ha movido. Al deslizar, la selección ya es la página actual y esto no hace nada.
+    LaunchedEffect(selectedIndex) {
+        if (selectedIndex in 0..vehicleCount && pagerState.currentPage != selectedIndex) {
+            pagerState.scrollToPage(selectedIndex)
+        }
+    }
+
+    // Deleting shrinks the list: pull the current page back into range, otherwise the pager
+    // keeps pointing past the end (and the map would render a stale selection).
+    LaunchedEffect(vehicleCount) {
+        if (pagerState.currentPage > vehicleCount) {
+            pagerState.scrollToPage(vehicleCount)
+            onPageChanged(vehicleCount)
+        }
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(CarouselGap)
+    ) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            pageSpacing = 8.dp
+        ) { index -> page(index) }
+        PageDots(count = vehicleCount + 1, current = pagerState.currentPage)
+    }
+}
+
+/** Entre las tarjetas y los puntos, y lo que miden los puntos. */
+private val CarouselGap = 10.dp
+private val PageDotSize = 6.dp
 
 /**
  * El alto de las tarjetas del carrusel (spec 016, rehecho en la 031), el mismo para todas, para que el
@@ -469,14 +498,17 @@ private fun VehicleContent(
     onUpdateLocation: () -> Unit
 ) {
     val colors = AparKTheme.colors
-    // Quién es y quién lo aparcó, con su inicial en su color. «1 de 3» a la derecha, discreto.
-    Row(verticalAlignment = Alignment.Top) {
+    // Quién es y quién lo aparcó, con su inicial en su color, y el avatar a la derecha (spec 036). «1 de 3»
+    // ya no se ve —lo dicen los puntos—, pero se sigue anunciando.
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
+            // El nombre encoge un poco antes de cortarse: es lo que dice qué vehículo es.
+            BasicText(
                 text = vehicle.name,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = AparKTheme.type.titleM
+                style = AparKTheme.type.titleM.copy(color = LocalContentColor.current),
+                autoSize = FitOneLine(min = 16.sp, max = AparKTheme.type.titleM.fontSize)
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 vehicle.parkerInitial?.let { initial ->
@@ -493,13 +525,9 @@ private fun VehicleContent(
                 )
             }
         }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            stringResource(Res.string.home_page_of, position, total),
-            style = AparKTheme.type.micro,
-            color = colors.textTertiary,
-            modifier = Modifier.padding(top = 6.dp)
-        )
+        Spacer(Modifier.width(8.dp))
+        val pageOf = stringResource(Res.string.home_page_of, position, total)
+        CardAvatar(vehicle, Modifier.semantics { contentDescription = pageOf })
     }
 
     // Lo que hay que saber de él: hasta cuándo puede estar ahí y lo que tiene pendiente. La fila mide
@@ -530,7 +558,7 @@ private fun VehicleContent(
     // indicador va dentro del botón, para que la tarjeta no cambie de alto.
     val place = vehicle.defaultPlace
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        val hereLabel = stringResource(Res.string.home_park_gps_description)
+        val hereLabel = stringResource(Res.string.home_park_vehicle, vehicle.name)
         AparkButton(
             onClick = onUpdateLocation,
             modifier = Modifier.weight(1f),
@@ -575,6 +603,40 @@ private fun VehicleContent(
                 enabled = !isLoading
             ) {
                 Icon(Icons.Outlined.Home, contentDescription = null, modifier = Modifier.size(22.dp))
+            }
+        }
+    }
+}
+
+/**
+ * El avatar en la tarjeta (spec 036). Ocupa el alto del nombre y la frase, y el dibujo sobresale hacia
+ * los márgenes: así se ve más grande sin que la tarjeta crezca. Con la letra grande encoge, para dejarle
+ * sitio al nombre.
+ *
+ * Recién aparcado ([parked]) lleva encima la marca de confirmación, y no se mueve de sitio.
+ */
+@Composable
+private fun CardAvatar(vehicle: Vehicle, modifier: Modifier = Modifier, parked: Boolean = false) {
+    val colors = AparKTheme.colors
+    val width = if (isLargeFont()) 74.dp else 94.dp
+    Box(modifier.size(width = width, height = 52.dp), contentAlignment = Alignment.Center) {
+        VehicleAvatarImage(
+            avatarFor(vehicle.avatar, vehicle.type),
+            vehicle.color,
+            Modifier.requiredWidth(width + 24.dp).offset(y = (-2).dp)
+        )
+        if (parked) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 6.dp, y = (-6).dp)
+                    .size(24.dp)
+                    .background(colors.bgSurface, CircleShape)
+                    .padding(2.dp)
+                    .background(colors.brandFill, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Outlined.Check, contentDescription = null, tint = colors.onBrand, modifier = Modifier.size(14.dp))
             }
         }
     }
@@ -627,16 +689,15 @@ private fun JustParkedContent(
     Row(
         modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(
-            Modifier.size(48.dp).clip(CircleShape).background(colors.brandFill),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Outlined.Check, contentDescription = null, tint = colors.onBrand, modifier = Modifier.size(24.dp))
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(Res.string.home_parked_title), style = AparKTheme.type.titleM)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(Res.string.home_parked_title),
+                style = AparKTheme.type.titleM,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 stringResource(Res.string.home_parked_subtitle, vehicle.name),
                 style = AparKTheme.type.bodyS,
@@ -645,6 +706,7 @@ private fun JustParkedContent(
                 overflow = TextOverflow.Ellipsis
             )
         }
+        CardAvatar(vehicle, parked = true)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         justParked.undo?.let { previous ->
@@ -731,7 +793,7 @@ private fun PageDots(count: Int, current: Int) {
             val active = index == current
             Box(
                 Modifier
-                    .size(width = if (active) 18.dp else 6.dp, height = 6.dp)
+                    .size(width = if (active) 18.dp else PageDotSize, height = PageDotSize)
                     .clip(CircleShape)
                     .background(if (active) colors.action else colors.textTertiary)
             )

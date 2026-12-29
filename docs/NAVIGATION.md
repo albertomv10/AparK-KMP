@@ -24,7 +24,7 @@ que es lo que la gente hace a diario. De ahí sale la estructura entera.
 
 ```
 Mapa ─────────── dónde están · aparcar
-  mapa + carrusel + «Aparcar aquí»
+  mapa + carrusel + «Aparcar <vehículo>»
   tarjeta: iconos de lo que tiene pendiente
   └── + Añadir vehículo  (crear · unirse con código)
 

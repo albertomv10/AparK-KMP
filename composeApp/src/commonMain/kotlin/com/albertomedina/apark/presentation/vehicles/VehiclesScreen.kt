@@ -5,17 +5,16 @@ import com.albertomedina.apark.presentation.components.StandardAparKTextButton
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.ui.semantics.heading
-import com.albertomedina.apark.domain.model.VehicleType
 import com.albertomedina.apark.domain.model.parkerInitial
 import com.albertomedina.apark.domain.model.parkerSlot
 import com.albertomedina.apark.presentation.components.AvatarSize
 import com.albertomedina.apark.presentation.components.PersonAvatar
+import com.albertomedina.apark.presentation.components.VehicleAvatarImage
 import com.albertomedina.apark.presentation.components.AparkSnackbar
 import com.albertomedina.apark.utils.SnackbarMessage
 import com.albertomedina.apark.presentation.components.RoundIconButton
 import com.albertomedina.apark.presentation.components.RowGroup
 import com.albertomedina.apark.presentation.components.ShortParkedText
-import com.albertomedina.apark.presentation.vehicleform.icon
 import com.albertomedina.apark.ui.theme.AparKTheme
 import com.albertomedina.apark.presentation.components.textName
 import androidx.compose.animation.core.animateDpAsState
@@ -51,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.domain.model.Pending
 import com.albertomedina.apark.domain.model.Vehicle
+import com.albertomedina.apark.domain.model.avatarFor
 import com.albertomedina.apark.domain.model.parkedAtPlace
 import com.albertomedina.apark.presentation.components.ParkedText
 import com.albertomedina.apark.presentation.navigation.TabShellDefaults
@@ -284,7 +284,7 @@ private fun VehicleList(
 }
 
 /**
- * Un vehículo de la lista (spec 031): el icono de su tipo, su nombre, y quién lo aparcó —su inicial en
+ * Un vehículo de la lista (spec 031): su avatar (spec 036), su nombre, y quién lo aparcó —su inicial en
  * su color— con cuándo y la matrícula.
  */
 @Composable
@@ -307,7 +307,7 @@ private fun VehicleRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SquareIcon(VehicleType.fromCode(vehicle.type).icon)
+            VehicleAvatarImage(avatarFor(vehicle.avatar, vehicle.type), vehicle.color, Modifier.width(72.dp))
             // Con la letra grande, la matrícula en su propia línea y la frase en dos: al lado de la
             // matrícula, «Su plaza · hoy a las 15:32» se quedaba en «Su pla…».
             val large = isLargeFont()

@@ -90,6 +90,7 @@ import com.albertomedina.apark.presentation.auth.resetPassword.ResetPassWordView
 import com.albertomedina.apark.presentation.auth.verification.EmailVerificationViewModel
 import com.albertomedina.apark.presentation.addvehicle.AddVehicleViewModel
 import com.albertomedina.apark.presentation.home.HomeViewModel
+import com.albertomedina.apark.presentation.home.MapSelection
 import com.albertomedina.apark.presentation.account.AccountViewModel
 import com.albertomedina.apark.presentation.account.ChangeEmailViewModel
 import com.albertomedina.apark.presentation.account.ChangePasswordViewModel
@@ -155,6 +156,8 @@ val sharedModule = module {
     single { createSettingsDataStore() }
     single<SettingsRepository> { DataStoreSettingsRepository(dataStore = get()) }
     single<ParkingReminderStore> { DataStoreParkingReminderStore(dataStore = get()) }
+    // Uno para toda la app: guarda el vehículo que se ve en el mapa entre pestaña y pestaña (spec 036).
+    single { MapSelection() }
 
     single<VehicleRepository> { FirestoreVehicleRepository(firestore = get()) }
     single<UserRepository> { FirestoreUserRepository(firestore = get()) }
@@ -399,6 +402,8 @@ val sharedModule = module {
             locateUserUseCase = get(),
             observeOpenIncidents = get(),
             observeVehicleReminders = get(),
+            settings = get(),
+            mapSelection = get(),
             crashReporter = get()
         )
     }

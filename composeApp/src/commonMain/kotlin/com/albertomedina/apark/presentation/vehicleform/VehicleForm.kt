@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -42,21 +43,27 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.domain.catalog.VehicleCatalog
 import com.albertomedina.apark.domain.catalog.searchNames
 import com.albertomedina.apark.domain.model.EmissionsLabel
 import com.albertomedina.apark.domain.model.Powertrain
+import com.albertomedina.apark.domain.model.VehicleAvatar
 import com.albertomedina.apark.domain.model.VehicleColor
+import com.albertomedina.apark.domain.model.VehicleDetails
 import com.albertomedina.apark.domain.model.VehicleType
+import com.albertomedina.apark.domain.model.avatarFor
 import com.albertomedina.apark.domain.model.parseDay
 import com.albertomedina.apark.presentation.components.AparkChoiceChip
 import com.albertomedina.apark.presentation.components.AparkTextField
 import com.albertomedina.apark.presentation.components.DateField
 import com.albertomedina.apark.presentation.components.FieldLabel
+import com.albertomedina.apark.presentation.components.VehicleAvatarImage
 import com.albertomedina.apark.ui.theme.AparKTheme
 import com.albertomedina.apark.ui.theme.AparkRadius
+import com.albertomedina.apark.ui.theme.isLargeFont
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -65,7 +72,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * El formulario de un vehículo, compartido por crear y editar (spec 015, con los componentes del lienzo
  * desde la 031). Primero el tipo, la marca y el modelo, porque con ellos se rellena el nombre; después
- * la matrícula y la matriculación, y lo demás plegado en «Más datos».
+ * la matrícula y la matriculación, el avatar y el color (spec 036), y lo demás plegado en «Más datos».
  *
  * No se desplaza solo: lo pone dentro de su pantalla quien lo usa, con lo que haga falta alrededor.
  */
@@ -165,6 +172,24 @@ fun VehicleForm(
             modifier = Modifier.fillMaxWidth()
         )
 
+        // El avatar y el color, a la vista y juntos (spec 036): se elige uno viendo el otro. Van después de
+        // lo obligatorio, que está arriba, para no retrasar el alta.
+        AvatarPicker(d, onEvent, enabled)
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            FieldLabel(stringResource(Res.string.vehicle_form_color))
+            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                VehicleColor.entries.forEach { option ->
+                    ColorSwatch(
+                        color = option,
+                        selected = d.color == option.code,
+                        enabled = enabled,
+                        onClick = { onEvent(VehicleFormEvent.ColorSelected(option.code)) }
+                    )
+                }
+            }
+        }
+
         MoreToggle(expanded = state.showMore, onClick = { onEvent(VehicleFormEvent.MoreToggled) })
 
         if (state.showMore) {
@@ -210,20 +235,6 @@ private fun MoreDetails(state: VehicleFormState, onEvent: (VehicleFormEvent) -> 
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FieldLabel(stringResource(Res.string.vehicle_form_color))
-            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                VehicleColor.entries.forEach { option ->
-                    ColorSwatch(
-                        color = option,
-                        selected = d.color == option.code,
-                        enabled = enabled,
-                        onClick = { onEvent(VehicleFormEvent.ColorSelected(option.code)) }
-                    )
-                }
-            }
-        }
-
         ChoiceGroup(stringResource(Res.string.vehicle_form_emissions)) {
             EmissionsLabel.entries.forEach { option ->
                 AparkChoiceChip(
@@ -234,6 +245,70 @@ private fun MoreDetails(state: VehicleFormState, onEvent: (VehicleFormEvent) -> 
                 )
             }
         }
+    }
+}
+
+/**
+ * Los avatares (spec 036), ya en el color del vehículo. Siempre hay uno elegido: el que se tocó o, si no,
+ * el del tipo. De tres en tres, y de dos en dos con la letra grande, para que quepan sus nombres.
+ */
+@Composable
+private fun AvatarPicker(d: VehicleDetails, onEvent: (VehicleFormEvent) -> Unit, enabled: Boolean) {
+    val current = avatarFor(d.avatar, d.type)
+    val columns = if (isLargeFont()) 2 else 3
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        FieldLabel(stringResource(Res.string.vehicle_form_avatar))
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            VehicleAvatar.entries.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { option ->
+                        AvatarOption(
+                            avatar = option,
+                            color = d.color,
+                            selected = option == current,
+                            enabled = enabled,
+                            onClick = { onEvent(VehicleFormEvent.AvatarSelected(option.code)) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    // Los huecos de la última fila, para que sus casillas midan lo mismo que las demás.
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AvatarOption(
+    avatar: VehicleAvatar,
+    color: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier
+) {
+    val c = AparKTheme.colors
+    val shape = RoundedCornerShape(AparkRadius.field)
+    Column(
+        modifier
+            .clip(shape)
+            .background(if (selected) c.bgSurface else c.bgSubtle)
+            // El borde está siempre, transparente, para que elegir no mueva nada.
+            .border(2.dp, if (selected) c.action else Color.Transparent, shape)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        VehicleAvatarImage(avatar, color, Modifier.fillMaxWidth())
+        Text(
+            stringResource(avatar.label),
+            style = AparKTheme.type.caption,
+            color = if (selected) c.textPrimary else c.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -337,7 +412,7 @@ private fun ColorSwatch(color: VehicleColor, selected: Boolean, enabled: Boolean
     }
 }
 
-/** «Más datos»: el color, el motor, el combustible y la etiqueta, plegados en una tarjeta gris. */
+/** «Más datos»: el motor, el combustible y la etiqueta, plegados en una tarjeta gris. */
 @Composable
 private fun MoreToggle(expanded: Boolean, onClick: () -> Unit) {
     val c = AparKTheme.colors

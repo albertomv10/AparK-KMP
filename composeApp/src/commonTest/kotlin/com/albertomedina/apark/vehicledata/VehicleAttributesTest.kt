@@ -4,8 +4,10 @@ import com.albertomedina.apark.domain.model.EmissionsLabel
 import com.albertomedina.apark.domain.model.Fuel
 import com.albertomedina.apark.domain.model.Powertrain
 import com.albertomedina.apark.domain.model.Vehicle
+import com.albertomedina.apark.domain.model.VehicleAvatar
 import com.albertomedina.apark.domain.model.VehicleColor
 import com.albertomedina.apark.domain.model.VehicleType
+import com.albertomedina.apark.domain.model.avatarFor
 import com.albertomedina.apark.domain.model.details
 import com.albertomedina.apark.domain.model.fuelFor
 import com.albertomedina.apark.domain.model.hasDetails
@@ -104,5 +106,31 @@ class VehicleAttributesTest {
     fun `un color desconocido no cuenta como dato`() {
         assertFalse(Vehicle(id = "v", name = "Coche", color = "granate").hasDetails)
         assertFalse(Vehicle(id = "v", name = "Coche", emissionsLabel = "crit_air_1").hasDetails)
+    }
+
+    @Test
+    fun `sin elegir avatar sale el de su tipo`() {
+        assertEquals(VehicleAvatar.HATCHBACK, avatarFor("", "car"))
+        assertEquals(VehicleAvatar.MOTORCYCLE, avatarFor("", "motorcycle"))
+        assertEquals(VehicleAvatar.VAN, avatarFor("", "van"))
+        assertEquals(VehicleAvatar.MOTORHOME, avatarFor("", "motorhome"))
+        assertEquals(VehicleAvatar.HATCHBACK, avatarFor("", "other"))
+        assertEquals(VehicleAvatar.HATCHBACK, avatarFor("", ""))
+    }
+
+    @Test
+    fun `el avatar elegido manda sobre el tipo`() {
+        VehicleAvatar.entries.forEach { assertEquals(it, avatarFor(it.code, "car")) }
+    }
+
+    @Test
+    fun `un avatar que esta versión no conoce sale como el del tipo y se conserva al editar`() {
+        assertEquals(VehicleAvatar.VAN, avatarFor("pickup", "van"))
+        assertEquals("pickup", Vehicle(id = "v", name = "Coche", avatar = "pickup").details().avatar)
+    }
+
+    @Test
+    fun `elegir avatar no cuenta como tener datos`() {
+        assertFalse(Vehicle(id = "v", name = "Coche", avatar = "suv").hasDetails)
     }
 }

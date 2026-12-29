@@ -109,6 +109,7 @@ users/{uid}/devices/{deviceId}        # CONSTRUIDO en la spec 033, así:
 vehicles/{vehicleId}
   name, licensePlate
   type, powertrain, fuel, make, model, color, emissionsLabel   # ver §9: qué entra, cuándo y cómo
+  avatar                              # CONSTRUIDO en la spec 036: un código, o "" para el del tipo (§9)
   ownerId                             # quién puede borrar y compartir
   memberIds: [uid]                    # para CONSULTAR y para las REGLAS
   members: { uid: { role, displayName, joinedAt } }   # para PINTAR sin leer N usuarios
@@ -361,6 +362,7 @@ cerrada, por ejemplo. Por eso las listas cerradas se deciden bien la primera vez
 | `powertrain` · `fuel` | dos listas | El sistema (combustión, híbrido, eléctrico…) y qué le echas: no dudar al repostar cuando tienes más de un vehículo | Detalle | **Spec 015** |
 | `color` | lista | Encontrarlo en un aparcamiento grande, que es para lo que existe la app | Tarjeta, detalle | **Spec 015** (el campo existe, sin uso) |
 | `make` · `model` | texto, ≤ 40 | Identificarlo | Detalle | **Spec 015** (`model` existe, sin uso). Se eligen de una lista mientras escribes, o se escriben a mano si no están: ver abajo |
+| `avatar` | lista | Reconocer el vehículo sin leer, para no aparcar el que no es | Tarjeta del mapa, lista, detalle | ✅ **Spec 036** |
 | `emissionsLabel` | lista, opcional | Saber dónde puedes aparcar: en Madrid y Barcelona decide si entras en la zona de bajas emisiones y cuánto pagas en la zona azul | Detalle; quizá un aviso al aparcar | **Spec 015** |
 | `registrationDate` | día, `AAAA-MM-DD` | Calcular cuándo toca la ITV, que cuenta desde la primera matriculación, no desde el año del modelo | ITV (3.2) | ✅ **Spec 025**: completa y no solo mes y año, porque la norma cuenta desde ese día. Sustituye al `year` que proponía §4 |
 | `insurance` | `{company, assistancePhone, policyNumber, renewalDate}` | Llamar a la asistencia ante un golpe o una avería, y el aviso de renovación | Incidencias (3.1), recordatorios (3.2, `kind: "insurance"`) | Con las incidencias |
@@ -431,6 +433,12 @@ reconocerlo de lejos: `white` blanco, `black` negro, `grey` gris, `silver` plata
 rojo, `green` verde, `yellow` amarillo, `orange` naranja, `brown` marrón o beige, `pink` rosa,
 `purple` morado. **Sin «otro»**: no hay muestra que pintar para él, y un color desconocido se lee como
 sin color, como la etiqueta.
+
+**`avatar`** ([spec 036](specs/036-vehicle-avatar/spec.md)) — la forma del dibujo, que se tiñe con `color`:
+`hatchback` utilitario, `sedan` berlina, `wagon` familiar, `suv` SUV, `van` furgoneta, `motorhome`
+autocaravana, `motorcycle` moto. **`""` no es «sin avatar»: es «el del tipo»**, así que los vehículos que ya
+existían no necesitan migración, y uno desconocido se lee igual. No es lo mismo que `type`: el tipo decide la
+ITV y el icono del mapa; el avatar solo es cómo se ve. Una foto propia, si llega, será otro campo.
 
 **`emissionsLabel`** — la etiqueta ambiental de la DGT: `zero` 0 emisiones, `eco` ECO, `c` C, `b` B,
 `none` sin etiqueta. La asigna la DGT según el combustible y la antigüedad, y aquí **no se calcula**: la
