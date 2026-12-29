@@ -35,6 +35,7 @@ import com.albertomedina.apark.presentation.components.MiniMap
 import com.albertomedina.apark.presentation.components.rememberOpenInMaps
 import com.albertomedina.apark.ui.theme.isLargeFont
 import com.albertomedina.apark.presentation.components.PersonAvatar
+import com.albertomedina.apark.presentation.components.VehicleAvatarImage
 import com.albertomedina.apark.presentation.components.Plate
 import com.albertomedina.apark.presentation.components.RoundIconButton
 import com.albertomedina.apark.presentation.components.RowGroup
@@ -146,6 +147,7 @@ import com.albertomedina.apark.domain.model.Vehicle
 import com.albertomedina.apark.domain.model.VehicleColor
 import com.albertomedina.apark.domain.model.VehicleType
 import com.albertomedina.apark.domain.model.hasDetails
+import com.albertomedina.apark.domain.model.avatarFor
 import com.albertomedina.apark.domain.model.parkedAtPlace
 import com.albertomedina.apark.presentation.navigation.TabShellDefaults
 import com.albertomedina.apark.presentation.vehicleform.badgeColor
@@ -471,24 +473,19 @@ private fun Summary(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(vehicle.name, style = AparKTheme.type.titleL, modifier = Modifier.semantics { heading() })
-            val details = vehicleDetailsLine(vehicle)
-            if (vehicle.licensePlate.isNotBlank() || details.isNotEmpty()) {
-                // Con la letra grande, la marca y el modelo debajo de la matrícula: a su lado se cortaban.
-                if (isLargeFont()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (vehicle.licensePlate.isNotBlank()) Plate(vehicle.licensePlate)
-                        if (details.isNotEmpty()) Text(details, style = AparKTheme.type.bodyS, color = colors.textSecondary)
-                    }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (vehicle.licensePlate.isNotBlank()) Plate(vehicle.licensePlate)
-                        if (details.isNotEmpty()) {
-                            Text(details, style = AparKTheme.type.bodyS, color = colors.textSecondary, maxLines = 2)
-                        }
-                    }
+            // El avatar, a la altura del nombre y la matrícula (spec 036). Con la letra grande, encima: a su
+            // lado, el nombre se partía en muchas líneas.
+            if (isLargeFont()) {
+                DetailAvatar(vehicle)
+                NameAndPlate(vehicle)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    NameAndPlate(vehicle, Modifier.weight(1f))
+                    DetailAvatar(vehicle)
                 }
             }
+            val details = vehicleDetailsLine(vehicle)
+            if (details.isNotEmpty()) Text(details, style = AparKTheme.type.bodyS, color = colors.textSecondary)
         }
 
         // La misma frase que la lista (spec 016), con el sitio si está en su ubicación predeterminada
@@ -544,6 +541,19 @@ private fun Summary(
             }
         }
     }
+}
+
+@Composable
+private fun NameAndPlate(vehicle: Vehicle, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(vehicle.name, style = AparKTheme.type.titleL, modifier = Modifier.semantics { heading() })
+        if (vehicle.licensePlate.isNotBlank()) Plate(vehicle.licensePlate)
+    }
+}
+
+@Composable
+private fun DetailAvatar(vehicle: Vehicle) {
+    VehicleAvatarImage(avatarFor(vehicle.avatar, vehicle.type), vehicle.color, Modifier.width(112.dp))
 }
 
 /** «Seat Ibiza · Rojo · Híbrido»: lo que hay de la marca, el modelo, el color y el motor. */

@@ -13,6 +13,7 @@ import apark.composeapp.generated.resources.*
 import com.albertomedina.apark.domain.model.EmissionsLabel
 import com.albertomedina.apark.domain.model.Fuel
 import com.albertomedina.apark.domain.model.Powertrain
+import com.albertomedina.apark.domain.model.VehicleAvatar
 import com.albertomedina.apark.domain.model.VehicleColor
 import com.albertomedina.apark.domain.model.VehicleType
 import com.albertomedina.apark.ui.theme.RealWorldColors
@@ -39,6 +40,18 @@ val VehicleType?.icon: ImageVector
         VehicleType.VAN -> Icons.Outlined.AirportShuttle
         VehicleType.MOTORHOME -> Icons.Outlined.RvHookup
         VehicleType.OTHER, null -> Icons.Outlined.Garage
+    }
+
+/** Los nombres de los avatares (spec 036). Los que son un tipo se llaman como él. */
+val VehicleAvatar.label: StringResource
+    get() = when (this) {
+        VehicleAvatar.HATCHBACK -> Res.string.avatar_hatchback
+        VehicleAvatar.SEDAN -> Res.string.avatar_sedan
+        VehicleAvatar.WAGON -> Res.string.avatar_wagon
+        VehicleAvatar.SUV -> Res.string.avatar_suv
+        VehicleAvatar.VAN -> Res.string.vehicle_type_van
+        VehicleAvatar.MOTORHOME -> Res.string.vehicle_type_motorhome
+        VehicleAvatar.MOTORCYCLE -> Res.string.vehicle_type_motorcycle
     }
 
 val Powertrain.label: StringResource

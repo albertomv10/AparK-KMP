@@ -29,6 +29,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -46,8 +47,10 @@ import com.albertomedina.apark.presentation.components.AparkBottomNavigationBar
 import com.albertomedina.apark.presentation.defaultplace.DefaultPlaceScreen
 import com.albertomedina.apark.presentation.editvehicle.EditVehicleScreen
 import com.albertomedina.apark.presentation.home.HomeScreen
+import com.albertomedina.apark.presentation.home.MapSelection
 import com.albertomedina.apark.presentation.vehicledetail.VehicleDetailScreen
 import com.albertomedina.apark.presentation.vehicles.VehiclesScreen
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -70,6 +73,7 @@ fun TabShell(
     onSignedOut: () -> Unit,
     session: SessionViewModel = koinViewModel(),
     pendingCount: PendingCountViewModel = koinViewModel(),
+    mapSelection: MapSelection = koinInject(),
     /** Cancela los avisos del aparcamiento regulado que ya no valen (spec 030). Solo hace falta crearlo. */
     @Suppress("UNUSED_PARAMETER") parkingReminders: ParkingRemindersViewModel = koinViewModel()
 ) {
@@ -78,6 +82,13 @@ fun TabShell(
     val signedOut by session.signedOut.collectAsState()
     LaunchedEffect(signedOut) {
         if (signedOut) onSignedOut()
+    }
+
+    // Cuánto lleva la app en segundo plano: tras un buen rato, el mapa vuelve al último vehículo aparcado
+    // (spec 036). Va aquí, y no en el mapa, porque cuenta también si se estaba en otra pestaña.
+    LifecycleStartEffect(mapSelection) {
+        mapSelection.onAppShown()
+        onStopOrDispose { mapSelection.onAppHidden() }
     }
 
     // Tres llamadas separadas y no un bucle: `rememberNavBackStack` no acepta clave y se apoya en la

@@ -36,4 +36,11 @@ interface SettingsRepository {
      */
     suspend fun lastDeviceRegistration(): String?
     suspend fun setLastDeviceRegistration(value: String?)
+
+    /**
+     * El último vehículo que [userId] aparcó **con este móvil** (spec 036), o `null`: con el que se abre
+     * el mapa. Uno por cuenta, para que quien entre después en el mismo móvil no herede el de otro.
+     */
+    suspend fun lastParkedVehicle(userId: String): String?
+    suspend fun setLastParkedVehicle(userId: String, vehicleId: String?)
 }

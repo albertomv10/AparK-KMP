@@ -11,6 +11,8 @@ object RealWorldColors {
     // La carrocería (spec 015).
     val bodyWhite = Color(0xFFFFFFFF)
     val bodyBlack = Color(0xFF1C1C1E)
+    /** El negro con el que se tiñen los avatares (spec 036): algo más claro, para que se le vean las formas. */
+    val bodyBlackPaint = Color(0xFF3E3F44)
     val bodyGrey = Color(0xFF8E8E93)
     val bodySilver = Color(0xFFC9CDD2)
     val bodyBlue = Color(0xFF1F5AA6)

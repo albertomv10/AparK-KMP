@@ -67,6 +67,17 @@ class DataStoreSettingsRepository(
         }
     }
 
+    override suspend fun lastParkedVehicle(userId: String): String? =
+        dataStore.data.catch { emit(emptyPreferences()) }.first()[lastParkedKey(userId)]
+
+    override suspend fun setLastParkedVehicle(userId: String, vehicleId: String?) {
+        dataStore.edit { prefs ->
+            if (vehicleId == null) prefs.remove(lastParkedKey(userId)) else prefs[lastParkedKey(userId)] = vehicleId
+        }
+    }
+
+    private fun lastParkedKey(userId: String) = stringPreferencesKey("last_parked_$userId")
+
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val WELCOME_SEEN = booleanPreferencesKey("welcome_seen")

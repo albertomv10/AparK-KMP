@@ -92,4 +92,17 @@ class SettingsRepositoryTest {
         assertEquals(true, repository.welcomeSeen.first())
         assertEquals(ThemeMode.DARK, repository.themeMode.first())
     }
+
+    @Test
+    fun `el último vehículo aparcado es de cada cuenta y se puede quitar`() = runTest {
+        val repository = repository()
+        assertEquals(null, repository.lastParkedVehicle("uno"))
+        repository.setLastParkedVehicle("uno", "ibiza")
+        repository.setLastParkedVehicle("otra", "tiguan")
+        assertEquals("ibiza", repository.lastParkedVehicle("uno"))
+        assertEquals("tiguan", repository.lastParkedVehicle("otra"))
+        repository.setLastParkedVehicle("uno", null)
+        assertEquals(null, repository.lastParkedVehicle("uno"))
+        assertEquals("tiguan", repository.lastParkedVehicle("otra"))
+    }
 }

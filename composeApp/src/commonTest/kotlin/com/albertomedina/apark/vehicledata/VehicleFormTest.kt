@@ -77,6 +77,28 @@ class VehicleFormTest {
     }
 
     @Test
+    fun `cambiar de tipo devuelve el avatar del tipo`() {
+        val state = VehicleFormState().after(
+            VehicleFormEvent.TypeSelected("car"),
+            VehicleFormEvent.AvatarSelected("suv"),
+            VehicleFormEvent.TypeSelected("van")
+        )
+        assertEquals("", state.details.avatar)
+    }
+
+    @Test
+    fun `tocar el tipo que ya estaba o el avatar que ya salía no quita el avatar`() {
+        val state = VehicleFormState().after(
+            VehicleFormEvent.TypeSelected("car"),
+            VehicleFormEvent.AvatarSelected("suv"),
+            VehicleFormEvent.TypeSelected("car"),
+            VehicleFormEvent.AvatarSelected("suv")
+        )
+        assertEquals("suv", state.details.avatar)
+        assertEquals("suv", state.copy(details = state.details.copy(name = "Coche")).toSave()?.avatar)
+    }
+
+    @Test
     fun `pasar a eléctrico borra el combustible y a pila de combustible pone hidrógeno`() {
         val electric = VehicleFormState().after(
             VehicleFormEvent.FuelSelected("petrol"),

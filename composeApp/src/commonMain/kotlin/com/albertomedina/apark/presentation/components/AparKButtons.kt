@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,7 +83,7 @@ fun ButtonLabel(text: String, modifier: Modifier = Modifier) {
         maxLines = 1,
         // Si ni con la más pequeña cabe, los puntos suspensivos dicen que falta algo.
         overflow = TextOverflow.Ellipsis,
-        autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize)
+        autoSize = FitOneLine(min = 11.sp, max = style.fontSize)
     )
 }
 

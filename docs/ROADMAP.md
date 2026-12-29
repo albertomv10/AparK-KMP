@@ -361,6 +361,7 @@ prerequisito de cualquier pantalla nueva — hoy las tres pestañas no llevan a 
 | 2.3 | **Pantalla de detalle de verdad** — ✅ [spec 014](specs/014-vehicle-detail-members/spec.md) | M |
 | 2.4 | **Gestión de miembros + transferir propiedad** — ✅ [spec 014](specs/014-vehicle-detail-members/spec.md) | M |
 | 2.5 | **Buscador de marca y modelo** — ✅ [spec 015](specs/015-vehicle-data/spec.md): sugerencias en línea sobre json-car-list y una lista propia | S–M |
+| 2.6 | **Un avatar por vehículo, y abrir en el último que aparcaste** — ✅ [spec 036](specs/036-vehicle-avatar/spec.md): salió del uso real, porque con dos coches era fácil aparcar el que no era. Una foto propia del vehículo, en otra spec: estrena Firebase Storage, como la de perfil (1.3) | M |
 
 Sobre 2.5, la recomendación era **no usar una API**, y así se hizo: un **JSON estático curado** en
 `composeResources` (ver [DATA-MODEL.md](DATA-MODEL.md) §9). Sin clave, sin límite de peticiones, sin latencia, funciona sin conexión, y las

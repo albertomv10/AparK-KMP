@@ -9,6 +9,15 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ## [Unreleased]
 
 ### Added
+- **Un avatar para cada vehículo, y la app se abre en el último que aparcaste**
+  ([spec 036](docs/specs/036-vehicle-avatar/spec.md)), también en la 2.2.0: con dos coches en casa era fácil
+  aparcar el que no era.
+  - Siete avatares en 3D —utilitario, berlina, familiar, SUV, furgoneta, autocaravana y moto—, del color del
+    vehículo. Salen en la tarjeta del mapa, en *Vehículos* y en el detalle. Si no se elige, sale el del tipo.
+  - Al crear o editar un vehículo, «Avatar» y «Color» están a la vista.
+  - El botón dice qué se aparca: «Aparcar Tiguan» en vez de «Aparcar aquí».
+  - El mapa se abre en el último vehículo aparcado con ese móvil, y vuelve a él tras 30 minutos fuera. Al
+    cambiar de pestaña se queda en el que se estaba viendo; antes volvía siempre al primero.
 - **El fin del aparcamiento regulado, a todos los miembros**
   ([spec 035](docs/specs/035-regulated-push/spec.md)), la 2.2.0: 5 minutos antes de la hora de fin, los
   demás miembros del vehículo reciben un aviso, por si a quien la puso se le pasa. Esa persona sigue con el

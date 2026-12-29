@@ -264,6 +264,23 @@ describe("datos del vehículo (spec 015)", () => {
         await assertFails(ownerUpdate({ name: "x".repeat(61) }));
     });
 
+    it("el dueño elige cada avatar, y lo quita (spec 036)", async () => {
+        for (const avatar of ["hatchback", "sedan", "wagon", "suv", "van", "motorhome", "motorcycle", ""]) {
+            await assertSucceeds(ownerUpdate({ avatar }));
+        }
+        await assertSucceeds(create({ ...data, avatar: "suv" }));
+    });
+
+    it("NO un avatar que no existe, ni al crear ni al editar", async () => {
+        await assertFails(ownerUpdate({ avatar: "submarine" }));
+        await assertFails(ownerUpdate({ avatar: null }));
+        await assertFails(create({ ...data, avatar: "submarine" }));
+    });
+
+    it("un miembro NO elige el avatar", async () => {
+        await assertFails(updateDoc(doc(as(MEMBER, MEMBER_EMAIL), "vehicles", VEHICLE), { avatar: "suv" }));
+    });
+
     it("un miembro NO edita los datos", async () => {
         await assertFails(updateDoc(doc(as(MEMBER, MEMBER_EMAIL), "vehicles", VEHICLE), { type: "car" }));
     });

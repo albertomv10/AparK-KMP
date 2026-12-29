@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.layout.Layout
@@ -395,9 +394,9 @@ fun AparkTopBar(
                 style = titleStyle.copy(color = AparKTheme.colors.textPrimary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = (titleStyle.fontSize.value / LocalDensity.current.fontScale).coerceAtMost(titleStyle.fontSize.value).sp,
-                    maxFontSize = titleStyle.fontSize
+                autoSize = FitOneLine(
+                    min = (titleStyle.fontSize.value / LocalDensity.current.fontScale).coerceAtMost(titleStyle.fontSize.value).sp,
+                    max = titleStyle.fontSize
                 ),
                 modifier = Modifier.layoutId(BAR_TITLE).semantics { heading() }
             )

@@ -34,6 +34,8 @@ sealed interface VehicleFormEvent {
     data class PowertrainSelected(val code: String) : VehicleFormEvent
     data class FuelSelected(val code: String) : VehicleFormEvent
     data class ColorSelected(val code: String) : VehicleFormEvent
+    /** El dibujo (spec 036). Siempre hay uno: elegir el que ya sale no lo quita. */
+    data class AvatarSelected(val code: String) : VehicleFormEvent
     data class EmissionsLabelSelected(val code: String) : VehicleFormEvent
     /** La fecha de matriculación (spec 025), o `null` para quitarla. */
     data class RegistrationDateChanged(val date: LocalDate?) : VehicleFormEvent
@@ -50,7 +52,9 @@ fun reduce(state: VehicleFormState, event: VehicleFormEvent): VehicleFormState {
     return when (event) {
         is VehicleFormEvent.TypeSelected -> {
             val type = if (state.typeRequired && d.type == event.code) d.type else toggle(d.type, event.code)
-            state.copy(details = d.copy(type = type), typeError = false)
+            // Con otro tipo vuelve a salir su avatar: una moto con dibujo de furgoneta no la querría nadie.
+            val avatar = if (type == d.type) d.avatar else ""
+            state.copy(details = d.copy(type = type, avatar = avatar), typeError = false)
         }
         is VehicleFormEvent.MakeChanged -> {
             val make = event.make.take(MAKE_MODEL_MAX_LENGTH)
@@ -71,6 +75,7 @@ fun reduce(state: VehicleFormState, event: VehicleFormEvent): VehicleFormState {
         }
         is VehicleFormEvent.FuelSelected -> state.withDetails(d.copy(fuel = toggle(d.fuel, event.code)))
         is VehicleFormEvent.ColorSelected -> state.withDetails(d.copy(color = toggle(d.color, event.code)))
+        is VehicleFormEvent.AvatarSelected -> state.withDetails(d.copy(avatar = event.code))
         is VehicleFormEvent.EmissionsLabelSelected ->
             state.withDetails(d.copy(emissionsLabel = toggle(d.emissionsLabel, event.code)))
         is VehicleFormEvent.RegistrationDateChanged ->

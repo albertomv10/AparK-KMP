@@ -94,6 +94,11 @@ service cloud.firestore {
       return d.get('color', '') in ['', 'white', 'black', 'grey', 'silver', 'blue', 'red', 'green',
                                     'yellow', 'orange', 'brown', 'pink', 'purple'];
     }
+    // The drawing the owner picked (spec 036); "" shows the one for the vehicle's type.
+    function avatarOk(d) {
+      return d.get('avatar', '') in ['', 'hatchback', 'sedan', 'wagon', 'suv', 'van', 'motorhome',
+                                     'motorcycle'];
+    }
     function emissionsLabelOk(d) {
       return d.get('emissionsLabel', '') in ['', 'zero', 'eco', 'c', 'b', 'none'];
     }
@@ -160,7 +165,7 @@ service cloud.firestore {
     function vehicleDataOk(d) {
       return vehicleTypeOk(d) && powertrainOk(d) && fuelOk(d) && colorOk(d) && emissionsLabelOk(d)
           && textOk(d, 'make', 40) && textOk(d, 'model', 40) && defaultPlaceOk(d)
-          && registrationDateOk(d);
+          && registrationDateOk(d) && avatarOk(d);
     }
 
     // Only the fields that change, for an update. Checking them all would let one value written
@@ -177,6 +182,7 @@ service cloud.firestore {
           && (!vehicleFieldChanged('powertrain') || powertrainOk(d))
           && (!vehicleFieldChanged('fuel') || fuelOk(d))
           && (!vehicleFieldChanged('color') || colorOk(d))
+          && (!vehicleFieldChanged('avatar') || avatarOk(d))
           && (!vehicleFieldChanged('emissionsLabel') || emissionsLabelOk(d))
           && (!vehicleFieldChanged('make') || textOk(d, 'make', 40))
           && (!vehicleFieldChanged('model') || textOk(d, 'model', 40))
