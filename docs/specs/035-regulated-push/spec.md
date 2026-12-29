@@ -1,7 +1,7 @@
 # Spec: El fin del aparcamiento regulado, a todos los miembros
 
 - **ID**: 035-regulated-push
-- **Estado**: Implementada; el servidor está en producción, y falta distribuir la 2.2.0 — diseño en [design.md](design.md), tareas en [tasks.md](tasks.md)
+- **Estado**: Implementada y en producción; falta probar allí un aviso entre dos móviles — diseño en [design.md](design.md), tareas en [tasks.md](tasks.md)
 - **Fecha**: 2026-12-26
 
 ## Problema / Por qué

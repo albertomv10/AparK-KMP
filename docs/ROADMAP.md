@@ -289,7 +289,7 @@ Esto no es opinión: son motivos de rechazo.
 5. ~~**La cuenta de desarrollador de Apple bloquea más de lo que parece.**~~ → **Pagada el
    2026-12-18** ([spec 032](specs/032-apple-developer/spec.md)). Desbloqueó el reparto a iPhone por
    App Distribution, iniciar sesión con Apple, App Attest y la clave de APNs. La exigencia de App
-   Check, que es **por servicio y no por plataforma**, ya solo espera a una semana de métricas.
+   Check, que es **por servicio y no por plataforma**, se encendió en Firestore el 2026-12-29.
 6. **Una prueba cerrada en Google Play antes de producción**, si la cuenta de desarrollador es
    personal y se creó después del 13 de noviembre de 2023: **al menos 12 testers apuntados sin
    interrupción durante 14 días** ([ayuda de Play Console](https://support.google.com/googleplay/android-developer/answer/14151465)).
@@ -322,7 +322,7 @@ Ninguna se ve en la pantalla, y todas hacen que lo siguiente cueste menos.*
 | 0.5 | **Crashlytics** + un log mínimo compartido | S | ✅ hecho | Lo que más devuelve por lo que cuesta. **Subido de prioridad**: ver abajo |
 | 0.6 | **CI en GitHub Actions**: Android + iOS (Xcode) + functions | S | ✅ hecho | A partir de aquí cada PR se valida solo |
 | 0.7 | **Firma y `bundleRelease`** | S | ✅ hecho | Sin esto no hay subida posible |
-| 0.8 | **App Check** (§2.6) | M | ✅ código, y App Attest en iOS desde la [spec 032](specs/032-apple-developer/spec.md); **la exigencia, tras 7 días de métricas** (desde el 2026-12-27) | Antes de tener usuarios, no después |
+| 0.8 | **App Check** (§2.6) | M | ✅ código, y App Attest en iOS desde la [spec 032](specs/032-apple-developer/spec.md); la exigencia, en Firestore desde el 2026-12-29 y después en las *callables* | Antes de tener usuarios, no después |
 | 0.9 | **Separar proyectos Firebase dev/prod** (§2.4) | M | ✅ hecho: `apark-dev` y `apark-617fd` | Hoy media tarde; después, una migración |
 
 > **Por qué 0.5 subió de prioridad.** Diagnosticar por qué fallaba el login con Google en Android

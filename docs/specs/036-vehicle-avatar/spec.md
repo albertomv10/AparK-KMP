@@ -1,7 +1,7 @@
 # Spec: Un avatar para cada vehículo, y abrir en el último que aparcaste
 
 - **ID**: 036-vehicle-avatar
-- **Estado**: Implementada, y sin llegar a producción — diseño en [design.md](design.md), tareas en [tasks.md](tasks.md)
+- **Estado**: Implementada y en producción — diseño en [design.md](design.md), tareas en [tasks.md](tasks.md)
 - **Fecha**: 2026-12-28
 
 ## Problema / Por qué

@@ -44,8 +44,8 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
     pide la App Store.
   - **La release de iOS se reparte por App Distribution** a los iPhone registrados, con
     `tools/ios/distribute.sh`, en vez de solo instalarse desde Xcode.
-  - **App Check atestigua en iPhone** con App Attest. La exigencia llega cuando las métricas lo
-    permitan.
+  - **App Check atestigua en iPhone** con App Attest. Desde el 2026-12-29, Firestore solo responde a la
+    app de verdad; después, también las funciones.
   - Pedido el permiso de CarPlay, categoría *Parking*.
 - **El rediseño visual** ([spec 031](docs/specs/031-redesign/spec.md)), la 2.0.0: la dirección
   «Señal» del lienzo de diseño, en Android e iOS.

@@ -44,4 +44,4 @@
 ## Documentación y entrega
 - [x] `AGENTS.md`, `DATA-MODEL.md`, `ROADMAP.md`, `NAVIGATION.md` y `CHANGELOG.md`
 - [x] PR: [#72](https://github.com/albertomv10/AparK-KMP/pull/72)
-- [ ] Producción: las reglas antes que las apps
+- [x] Producción: las reglas y después las apps 2.2.0, el 2026-12-29

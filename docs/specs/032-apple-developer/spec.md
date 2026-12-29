@@ -1,7 +1,7 @@
 # Spec: AparK en iPhone de verdad
 
 - **ID**: 032-apple-developer
-- **Estado**: Implementada, salvo la exigencia de App Check (fase D), que espera a las métricas
+- **Estado**: Implementada. La exigencia de App Check (fase D), en Firestore desde el 2026-12-29; en las *callables*, a falta de desplegarla
 - **Fecha**: 2026-12-17
 
 ## Problema / Por qué

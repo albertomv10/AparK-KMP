@@ -237,6 +237,10 @@ válido**, 11 de clientes desactualizados y 0 sin token. En los últimos 7 días
   plataforma.
 - Las dos apps de debug no cuentan: hablan con `apark-dev`.
 - **2026-12-20**: con App Attest registrado, la última hora llega verificada al 100 %.
+- **2026-12-29**, últimos 7 días: ~2 K peticiones a Firestore, el **99 % verificadas**. Quedan 21 no
+  válidas, todas del 22 de diciembre; desde entonces, el 100 %. Sin clientes desactualizados ni peticiones
+  sin token. Las 33 llamadas a las *callables* desde el 20, también verificadas. Las dos apps que la
+  consola da por «sin registrar» son las de debug, que hablan con `apark-dev`.
 
 ### La exigencia: cuándo y cómo
 
@@ -247,12 +251,18 @@ válido**, 11 de clientes desactualizados y 0 sin token. En los últimos 7 días
    vienen: deben ser instalaciones viejas conocidas.
 3. **Firestore**: *Aplicar* en esa misma pantalla. Lo hace Alberto, en la consola.
 4. **Un día después, las *callables***: `enforceAppCheck` en su código, desplegado con `-P prod`.
-   El valor saldrá de `ENFORCE_APP_CHECK` en `functions/.env.apark-617fd`, para que `apark-dev` y el
-   emulador sigan sin exigir. Separado de Firestore para saber cuál de los dos rompe algo, si algo
+   El valor sale de `ENFORCE_APP_CHECK` en `functions/.env.apark-617fd`, que solo se carga al desplegar
+   en ese proyecto, así que `apark-dev` y el emulador siguen sin exigir. El fichero va en el repositorio:
+   no guarda secretos. Separado de Firestore para saber cuál de los dos rompe algo, si algo
    se rompe.
-5. **Volver atrás**: el mismo botón en la consola, o `ENFORCE_APP_CHECK=false` y desplegar.
+5. **Volver atrás**: el mismo botón en la consola, o `ENFORCE_APP_CHECK=false` en ese fichero y desplegar.
+6. **Comprobarlo**: abrir el detalle de un vehículo en un iPhone y en un Android, y mirar en los logs de
+   `getVehicleMembers` que diga `"app":"VALID"`. Los rechazos responden 401; en el log, un token no válido
+   sale como `Callable request verification failed`, pero **uno que falta sale como `passed`, con
+   `"app":"MISSING"`**.
 
-Fechas en que se encendió cada una: *pendiente*.
+Fechas en que se encendió cada una: **Firestore, el 2026-12-29** (en la primera hora, 237 peticiones y las 237
+verificadas); las *callables*, *pendientes de desplegar*, como pronto el 2026-12-30.
 
 **Para leer los logs de producción, `functions:log` no sirve**: a 2026-12-20 solo enseñaba entradas
 hasta el 17, como si no hubiera llamadas. La herramienta `functions_get_logs` del MCP de Firebase sí

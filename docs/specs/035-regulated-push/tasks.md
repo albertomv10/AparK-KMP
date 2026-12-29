@@ -30,4 +30,5 @@
 - [x] `AGENTS.md`, `FIREBASE.md`, `DATA-MODEL.md`, `ROADMAP.md` y `CHANGELOG.md`
 - [x] PR: [#71](https://github.com/albertomv10/AparK-KMP/pull/71)
 - [x] Producción: reglas y funciones, desplegadas el 2026-12-28
-- [ ] Producción: distribuir las apps 2.2.0 y probar un aviso entre dos móviles
+- [x] Producción: apps 2.2.0 distribuidas el 2026-12-29
+- [ ] Producción: probar un aviso entre dos móviles
