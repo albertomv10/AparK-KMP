@@ -28,26 +28,30 @@ Play Console cambia de sitio las cosas y añade preguntas. Si algo no está aqu�
 
    Hasta que el dominio funcione, se ven en `apark-617fd.web.app`. **No subir la app antes**: la dirección de la
    política va dentro.
+   En el DNS hay que **borrar el registro A de la página de aparcamiento** del registrador, o Firebase no crea el
+   certificado, y no tocar los del correo. Mientras lo crea, el navegador avisa de «sitio no seguro».
 3. **Los correos de la cuenta** (verificar el email, cambiar la contraseña). En *Authentication* → *Plantillas*
    → el lápiz → *Personalizar dominio*: `aparkapp.es`, con `no-reply` como remitente y `contacto@aparkapp.es`
    para las respuestas. Da registros DNS y tarda hasta 48 horas.
    **Un dominio solo puede tener un registro SPF.** Si el del buzón ya existe, no se añade otro: se juntan en uno,
    `v=spf1 include:(el del buzón) include:_spf.firebasemail.com ~all`.
-4. **La dirección de sus enlaces.** Cuando `https://aparkapp.es/privacidad` ya cargue, y no antes, porque los
-   enlaces de los correos dejarían de abrirse: en la misma ventana, *Personalizar URL de acción* →
-   `https://aparkapp.es/__/auth/action`. Vale para todas las plantillas. La página la pone Firebase en nuestro
-   Hosting, no está en `web/`.
-   - **No puede llevar nuestra `Content-Security-Policy`**, que bloquearía sus scripts y estilos. Firebase no se la
-     pone a `/__/auth/`, aunque la regla de `firebase.json` sea `**`. Se comprueba así, y no tiene que salir nada:
+   - El nombre que firma los correos es el *nombre público* del proyecto, en *Configuración del proyecto* →
+     *General*. Tiene que ser «AparK»; sin él sale `project-` y un número.
+   - **Probarlo entero** con una cuenta de email: pedir el correo en la app, abrir el enlace, cambiar la contraseña
+     y entrar con la nueva.
+4. **La dirección de sus enlaces se queda en `apark-617fd.firebaseapp.com`.** Se intentó cambiar a
+   `https://aparkapp.es/__/auth/action` con *Personalizar URL de acción* el 2026-12-29, con el dominio ya conectado, y
+   Firebase lo rechaza. La consola solo dice «Se produjo un error»; el motivo, `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`,
+   está en Google Cloud → *Explorador de registros*, con `protoPayload.serviceName="identitytoolkit.googleapis.com"`.
+   Les pasa a más proyectos ([aviso en el foro de Firebase](https://firebase.uservoice.com/forums/948424-general/suggestions/51705265-unable-to-update-action-url-subject-for-email-te)),
+   sin causa ni solución publicadas; queda preguntar al soporte de Firebase. No bloquea nada: los enlaces funcionan.
+   - Si algún día deja, antes hay que mirar que esa página siga **sin nuestra `Content-Security-Policy`**, que
+     bloquearía sus scripts y estilos. No tiene que salir nada:
 
      ```sh
      curl -sI https://aparkapp.es/__/auth/action | grep -i content-security-policy
      ```
 
-   - El nombre que firma los correos es el *nombre público* del proyecto, en *Configuración del proyecto* →
-     *General*. Tiene que ser «AparK»; sin él sale `project-` y un número.
-   - **Probarlo entero** con una cuenta de email: pedir el correo en la app, abrir el enlace, cambiar la contraseña
-     y entrar con la nueva.
 5. **Las funciones.** `cleanupDeletedAccount` tiene que estar en producción antes de prometer el borrado por
    email. Como lleva reintentos, el primer despliegue pide `--force`:
 

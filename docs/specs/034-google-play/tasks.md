@@ -4,7 +4,7 @@
 
 ## Lo que solo puede hacer Alberto
 - [x] El nombre de desarrollador, «Alberto Medina Apps», y la cuenta verificada
-- [ ] Comprar `aparkapp.es`, con un buzón `contacto@`
+- [x] Comprar `aparkapp.es`, con un buzón `contacto@`
 - [ ] Mirar «apark» en el buscador de marcas de la OEPM
 - [ ] Los correos de los testers: los que salgan el 31 de diciembre, y hasta 15
 
@@ -30,13 +30,15 @@
 - [ ] Lo de «Verificación» del diseño
 - [x] Alberto da el visto bueno a los textos, la ficha y las capturas
 - [x] `AGENTS.md`, `FIREBASE.md`, `NAVIGATION.md`, `ROADMAP.md` y `CHANGELOG.md`
-- [ ] Borrar un usuario de prueba en la consola de `apark-dev`, y ver en los logs que se limpian sus datos
+- [x] Borrar un usuario de prueba en la consola de `apark-dev`, y ver en los logs que se limpian sus datos
 - [x] PR
 
 ## Producción y Play Console *(cuando Alberto lo pida)*
-- [ ] El sitio de Hosting con `aparkapp.es`, las páginas y las funciones
-- [ ] Los correos de Firebase Auth, desde `no-reply@aparkapp.es`, y con el dominio ya conectado, su URL de acción:
-      `https://aparkapp.es/__/auth/action`. Repetir la prueba de recuperar la contraseña
+- [x] El sitio de Hosting con `aparkapp.es` y las páginas (29 de diciembre)
+- [ ] Las funciones, desde el 30 de diciembre, con `--force`
+- [x] Los correos de Firebase Auth, desde `no-reply@aparkapp.es`. Sus enlaces siguen en `firebaseapp.com`: Firebase
+      no deja cambiarlos
+- [ ] Probar en producción verificar el email y recuperar la contraseña
 - [ ] La clave de firma, antes de subir nada
 - [ ] Prueba interna, solo Alberto: la app desde Google Play, verificada en App Check
 - [ ] La cuenta de demostración y los formularios

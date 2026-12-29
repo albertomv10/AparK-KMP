@@ -297,14 +297,15 @@ npx firebase-tools@latest functions:log
 
 Firebase Hosting serves `web/` (spec 034): the privacy policy and the account deletion page, in three languages,
 plain HTML and CSS with a strict `Content-Security-Policy` in `firebase.json`. Deployed by hand with
-`--only hosting`; production will answer at `aparkapp.es`, and the app opens it there.
+`--only hosting`; production answers at `aparkapp.es`, and the app opens it there.
 
 - **What the app stores is described in four places**: the policy in its three languages and the inventory in
   `docs/GOOGLE-PLAY.md`, which is what the Google Play forms were answered from. A new field about a person means
   touching all of them.
 - **Firebase Auth's emails open `/__/auth/action` on that same site.** Our CSP would break that page, but Firebase
   does not add it under `/__/auth/`, even with the rule on `**` — checked on `apark-dev`. Check it again if the
-  headers change: `curl -sI …/__/auth/action`.
+  headers change: `curl -sI …/__/auth/action`. The links use `apark-617fd.firebaseapp.com`, not our domain: Firebase
+  refuses the change with `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`, for no published reason.
 - **That page asks for a tap to verify an email**, «Completar verificación»: opening the link is not enough. The
   app's texts name the button in each language. Changing the email does not ask for it.
 - `store/google-play/` holds the listing's texts and images. `tools/store/render-listing.swift` draws the images
@@ -913,8 +914,6 @@ graphify path "A" "B" --undirected
   since 2026-12-29, with its rules and functions; a notice between two real phones is still to be tried.
 - **Deleting a user from the *production* console still leaves their data behind**: `cleanupDeletedAccount` is
   only deployed to `apark-dev`. See [`docs/FIREBASE.md`](docs/FIREBASE.md).
-- **`aparkapp.es` is not connected yet**, so the 2.3.0's privacy policy link does not open. The domain goes first,
-  then the app: [`docs/GOOGLE-PLAY.md`](docs/GOOGLE-PLAY.md).
 
 **Not a bug**: `AppleSignInButton`'s Android `actual` has an empty body, so the button is not
 composed at all outside iOS. That is deliberate — the platform decides whether the button exists.

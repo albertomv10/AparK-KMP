@@ -280,7 +280,7 @@ Esto no es opinión: son motivos de rechazo.
    borrar.
 2. **Política de privacidad publicada, con URL.** Manejas ubicación, que es dato sensible. Google
    Play pide además **una página web para borrar la cuenta**, aparte del botón de la app.
-   **Escritas en la [spec 034](specs/034-google-play/spec.md)**, en `web/`; falta ponerlas en `aparkapp.es`.
+   **Hechas en la [spec 034](specs/034-google-play/spec.md)**: `web/`, en `https://aparkapp.es`.
 3. **Data Safety (Play) y las etiquetas de privacidad (App Store)**, declarando ubicación, email
    y lo que recojan Crashlytics/Analytics si los añades. Las respuestas para Google Play y el inventario de
    datos están en [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md); el inventario sirve para las dos tiendas.

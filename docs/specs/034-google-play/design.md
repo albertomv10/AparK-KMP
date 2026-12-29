@@ -29,8 +29,9 @@ Lo que se encontró al mirar el código:
   remitente de los correos de Firebase Auth, solo en producción. Un dominio admite un único registro SPF, así que
   el del buzón y el de Firebase van juntos.
 - Se despliega a mano, `--only hosting`, y `-P prod` para la de verdad.
-- **Los enlaces de los correos de Firebase Auth** se abren en ese mismo sitio, en `/__/auth/action`, y con el dominio
-  conectado serán `https://aparkapp.es/__/auth/action`. Nuestra CSP rompería esa página, pero Firebase no se la pone
+- **Los enlaces de los correos de Firebase Auth** se abren en ese mismo sitio, en `/__/auth/action`. Se quedan en
+  `apark-617fd.firebaseapp.com`: Firebase rechaza el cambio a `aparkapp.es` (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`), sin
+  explicarlo. Nuestra CSP rompería esa página, pero Firebase no se la pone
   a `/__/auth/`: comprobado en `apark-dev`, así que la regla de `firebase.json` se queda para todo el sitio.
 - **La política** dice qué se guarda, para qué, quién lo ve, cuánto dura y cómo se borra, más lo que exige el
   RGPD: responsable, base legal, derechos, reclamación ante la AEPD y transferencias fuera de la UE. Y lo que
