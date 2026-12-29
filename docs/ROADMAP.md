@@ -256,14 +256,13 @@ Y lo que no hay y debería haber antes de publicar:
   son directamente testeables. Las **reglas de Firestore** se testean con el emulador y
   `@firebase/rules-unit-testing`, y son lo que más se agradece tener cubierto, porque un fallo ahí
   es un fallo de seguridad, no un bug.
-- **`android:allowBackup="true"`** con Firebase: el backup automático puede restaurar en un
-  dispositivo nuevo la caché de Firestore y el estado de sesión del anterior. Hay que excluir los
-  directorios de Firebase con `dataExtractionRules`, o desactivarlo.
+- ~~**`android:allowBackup="true"`** con Firebase: el backup automático puede restaurar en un
+  dispositivo nuevo la caché de Firestore y el estado de sesión del anterior.~~ **Hecho en la
+  [spec 034](specs/034-google-play/spec.md)**, también para el paso de un móvil a otro y en iPhone.
 - Las **versiones de Android e iOS han empezado a separarse** (1.0.1 / código 2 frente a
   `MARKETING_VERSION=1.0` / build 1). Conviene una única fuente antes de la primera subida.
-- **Una pantalla de «Licencias»** con todas las librerías y datos de terceros. Hoy la única
-  atribución que lo exige, la de json-car-list (MIT), viaja como `NOTICE.txt` junto a su JSON
-  ([spec 015](specs/015-vehicle-data/spec.md)), lo que cumple la licencia pero no lo ve nadie.
+- ~~**Una pantalla de «Licencias»** con todas las librerías y datos de terceros.~~ **Hecha en la
+  [spec 034](specs/034-google-play/spec.md)**, en *Cuenta* → «Acerca de».
 
 ---
 
@@ -280,10 +279,11 @@ Esto no es opinión: son motivos de rechazo.
    [spec 032](specs/032-apple-developer/spec.md): reautentica con Apple y revoca el token antes de
    borrar.
 2. **Política de privacidad publicada, con URL.** Manejas ubicación, que es dato sensible. Google
-   Play pide además **una página web para borrar la cuenta**, aparte del botón de la app. Con el
-   repo público, las dos pueden vivir gratis en GitHub Pages.
+   Play pide además **una página web para borrar la cuenta**, aparte del botón de la app.
+   **Escritas en la [spec 034](specs/034-google-play/spec.md)**, en `web/`; falta ponerlas en `aparkapp.es`.
 3. **Data Safety (Play) y las etiquetas de privacidad (App Store)**, declarando ubicación, email
-   y lo que recojan Crashlytics/Analytics si los añades.
+   y lo que recojan Crashlytics/Analytics si los añades. Las respuestas para Google Play y el inventario de
+   datos están en [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md); el inventario sirve para las dos tiendas.
 4. **Cuenta de demostración para la revisión de Apple**, porque la app requiere login para
    hacer cualquier cosa. Sin ella, rechazo casi seguro.
 5. ~~**La cuenta de desarrollador de Apple bloquea más de lo que parece.**~~ → **Pagada el
@@ -300,6 +300,9 @@ Esto no es opinión: son motivos de rechazo.
 > abrirla a más gente, así que la política de privacidad, la prueba cerrada y la cuenta de pago de
 > Apple se dejan para cuando esté más pulida. Cuando toque, **Android primero**: iOS depende entero
 > de la cuenta de Apple.
+>
+> **Desde el 2026-12-29, en marcha para Google Play** ([spec 034](specs/034-google-play/spec.md)): la 2.3.0 va a la
+> prueba cerrada en cuanto estén el dominio y los testers.
 
 ---
 

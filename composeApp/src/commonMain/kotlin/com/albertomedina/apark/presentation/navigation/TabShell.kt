@@ -42,6 +42,8 @@ import com.albertomedina.apark.presentation.account.AccountScreen
 import com.albertomedina.apark.presentation.account.ChangeEmailScreen
 import com.albertomedina.apark.presentation.account.ChangePasswordScreen
 import com.albertomedina.apark.presentation.account.DeleteAccountScreen
+import com.albertomedina.apark.presentation.licenses.LicenseTextScreen
+import com.albertomedina.apark.presentation.licenses.LicensesScreen
 import com.albertomedina.apark.presentation.addvehicle.AddVehicleScreen
 import com.albertomedina.apark.presentation.components.AparkBottomNavigationBar
 import com.albertomedina.apark.presentation.defaultplace.DefaultPlaceScreen
@@ -244,7 +246,8 @@ fun TabShell(
                         AccountScreen(
                             onNavigateToChangeEmail = { push(ChangeEmail) },
                             onNavigateToChangePassword = { push(ChangePassword) },
-                            onNavigateToDeleteAccount = { push(DeleteAccount) }
+                            onNavigateToDeleteAccount = { push(DeleteAccount) },
+                            onNavigateToLicenses = { push(Licenses) }
                         )
                     }
                     is ChangeEmail -> NavEntry(key) {
@@ -255,6 +258,12 @@ fun TabShell(
                     }
                     is DeleteAccount -> NavEntry(key) {
                         DeleteAccountScreen(onBack = { pop() })
+                    }
+                    is Licenses -> NavEntry(key) {
+                        LicensesScreen(onOpen = { push(LicenseText(it)) }, onBack = { pop() })
+                    }
+                    is LicenseText -> NavEntry(key) {
+                        LicenseTextScreen(projectName = key.projectName, onBack = { pop() })
                     }
                     is VehicleDetail -> NavEntry(key) {
                         VehicleDetailScreen(

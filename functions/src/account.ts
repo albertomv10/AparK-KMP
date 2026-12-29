@@ -82,12 +82,44 @@ async function deleteInvitesCreatedBy(uid: string): Promise<number> {
 }
 
 /**
+ * Everything a person left in Firestore: their vehicles, their name on other people's, their
+ * invitations, their devices and their `users` document. Every step is idempotent, so running it
+ * again only finishes what is missing.
+ */
+async function deleteAccountData(uid: string): Promise<Record<string, number>> {
+    const counts: Record<string, number> = { none: 0, anonymize: 0, delete: 0, leave: 0 };
+    for (const ref of await vehiclesTouchedBy(uid)) {
+        counts[await settleVehicle(ref, uid)]++;
+    }
+    const invites = await deleteInvitesCreatedBy(uid);
+
+    // Sus móviles primero (spec 033): sin ellos, un documento a medio borrar no recibe avisos.
+    await deleteDevicesOf(uid);
+    await getFirestore().collection(USERS_COLLECTION).doc(uid).delete();
+
+    return {
+        vehiclesDeleted: counts.delete,
+        vehiclesLeft: counts.leave,
+        vehiclesAnonymized: counts.anonymize,
+        invitesDeleted: invites,
+    };
+}
+
+/**
+ * Cleans up after an Auth account that is already gone, however it went: from the Firebase console,
+ * which is how a deletion asked for on the web is done (spec 034), or from the app, where there is
+ * nothing left to do by the time this runs. The event carries the email; only the uid is logged.
+ */
+export async function cleanupDeletedAccountHandler(uid: string): Promise<void> {
+    logger.info("Cleaned up after a deleted account", { uid, ...(await deleteAccountData(uid)) });
+}
+
+/**
  * Deletes the caller's account and everything it left behind. Spec 012.
  *
  * The client can do almost none of this: it cannot write other people's vehicles, and the rules
  * deny it `invites` altogether. The Auth account goes **last**, so a failure halfway leaves an
  * account the person can still sign into and retry from — never data with nobody left to claim it.
- * Every step is idempotent, so a retry only finishes what is missing.
  *
  * A stale sign-in is an expected outcome, not a failure, so it comes back as a status — the same
  * convention as `joinVehicleWithCode`. The client cannot read an `HttpsError`'s code from common
@@ -99,15 +131,7 @@ export async function deleteAccountHandler(request: CallableRequest): Promise<{ 
         return { status: "requires-recent-login" };
     }
 
-    const counts: Record<string, number> = { none: 0, anonymize: 0, delete: 0, leave: 0 };
-    for (const ref of await vehiclesTouchedBy(uid)) {
-        counts[await settleVehicle(ref, uid)]++;
-    }
-    const invites = await deleteInvitesCreatedBy(uid);
-
-    // Sus móviles primero (spec 033): sin ellos, un documento a medio borrar no recibe avisos.
-    await deleteDevicesOf(uid);
-    await getFirestore().collection(USERS_COLLECTION).doc(uid).delete();
+    const cleaned = await deleteAccountData(uid);
 
     try {
         await getAuth().deleteUser(uid);
@@ -115,12 +139,6 @@ export async function deleteAccountHandler(request: CallableRequest): Promise<{ 
         if ((error as { code?: string }).code !== "auth/user-not-found") throw error;
     }
 
-    logger.info("Deleted an account", {
-        uid,
-        vehiclesDeleted: counts.delete,
-        vehiclesLeft: counts.leave,
-        vehiclesAnonymized: counts.anonymize,
-        invitesDeleted: invites,
-    });
+    logger.info("Deleted an account", { uid, ...cleaned });
     return { status: "deleted" };
 }

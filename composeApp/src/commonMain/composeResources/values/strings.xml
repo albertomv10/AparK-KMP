@@ -31,8 +31,8 @@
 
     <!-- Email Verification -->
     <string name="email_verification_title">Revisa tu correo</string>
-    <string name="email_verification_description">Te hemos enviado un enlace a %1$s. Ábrelo y vuelve aquí para entrar.</string>
-    <string name="email_verification_button_check">Ya lo he abierto</string>
+    <string name="email_verification_description">Te hemos enviado un enlace a %1$s. Ábrelo, pulsa «Completar verificación» y vuelve aquí para entrar.</string>
+    <string name="email_verification_button_check">Ya lo he verificado</string>
     <string name="email_verification_button_resend">Reenviar el correo</string>
     <string name="email_verification_button_back">Usar otro email</string>
 
@@ -56,7 +56,7 @@
     <string name="month_dec">dic</string>
 
     <!-- Common Messages & Errors -->
-    <string name="info_not_verified_yet">Aún no has verificado tu cuenta. Pulsa el enlace en el correo.</string>
+    <string name="info_not_verified_yet">Aún sin verificar: abre el enlace y pulsa «Completar verificación».</string>
     <string name="success_resend_email">Correo de verificación enviado de nuevo.</string>
     <string name="error_creating_user_db">Error al sincronizar tu perfil. Contacta con soporte.</string>
     <string name="error_unknown">Ha ocurrido un error inesperado.</string>
@@ -602,4 +602,12 @@
     <string name="vehicle_notifications_unmute">Activar notificaciones</string>
     <string name="vehicle_notifications_muted">No recibirás avisos de este vehículo</string>
     <string name="vehicle_notifications_unmuted">Volverás a recibir avisos de este vehículo</string>
+
+    <!-- Acerca de (spec 034) -->
+    <string name="account_about">Acerca de</string>
+    <string name="privacy_policy">Política de privacidad</string>
+    <string name="privacy_policy_url">https://aparkapp.es/privacidad</string>
+    <string name="account_licenses">Licencias</string>
+    <string name="licenses_intro">AparK usa estos proyectos de otras personas. Gracias a todas.</string>
+    <string name="licenses_open_terms">Ver las condiciones</string>
 </resources>

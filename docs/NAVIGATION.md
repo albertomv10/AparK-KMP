@@ -42,6 +42,7 @@ Vehículos ────── cómo están · gestionar
 Cuenta ───────── quién eres · cómo se comporta
   foto · nombre · email
   Notificaciones · Tema · Idioma
+  Acerca de: política de privacidad (en el navegador) · Licencias  (spec 034)
   Cerrar sesión · Eliminar cuenta
 ```
 
@@ -178,6 +179,7 @@ vehículo:
 
 - Splash, bienvenida, entrada, login, registro, verificación de email, recuperar contraseña
 - Añadir y editar vehículo, su ubicación predeterminada; cambiar email o contraseña, eliminar la cuenta
+- Las licencias y el texto de cada una
 - **El detalle del vehículo**, del que se sale siempre con atrás
 
 El detalle llevó la barra hasta la 2.0.0, con la idea de que quitarla daba sensación de haberse salido

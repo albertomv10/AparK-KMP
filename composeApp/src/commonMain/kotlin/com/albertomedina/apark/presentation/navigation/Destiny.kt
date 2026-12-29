@@ -101,6 +101,17 @@ data object DeleteAccount : Destiny {
     override val showsTabBar: Boolean get() = false
 }
 
+/** Las licencias de lo que la app usa de otros (spec 034), y el texto de una. Se leen y se vuelve: sin barra. */
+@Serializable
+data object Licenses : Destiny {
+    override val showsTabBar: Boolean get() = false
+}
+
+@Serializable
+data class LicenseText(val projectName: String) : Destiny {
+    override val showsTabBar: Boolean get() = false
+}
+
 /** Serialización de polimorfismo abierto, necesaria para guardar y restaurar las pilas. */
 internal val navigationConfig = SavedStateConfiguration {
     serializersModule = SerializersModule {
@@ -123,6 +134,8 @@ internal val navigationConfig = SavedStateConfiguration {
             subclass(ChangeEmail::class, ChangeEmail.serializer())
             subclass(ChangePassword::class, ChangePassword.serializer())
             subclass(DeleteAccount::class, DeleteAccount.serializer())
+            subclass(Licenses::class, Licenses.serializer())
+            subclass(LicenseText::class, LicenseText.serializer())
         }
     }
 }
