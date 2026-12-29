@@ -46,6 +46,13 @@ const REGION = "europe-west4";
  */
 const TASKS_REGION = "europe-west1";
 
+/**
+ * What every callable shares. In production they turn away whoever does not come from the real app: App
+ * Check answers 401 before our code runs. The value comes from `.env.apark-617fd`, which only a deploy to
+ * that project loads, so `apark-dev` and the emulators keep taking calls without a token.
+ */
+const CALLABLE = { region: REGION, enforceAppCheck: process.env.ENFORCE_APP_CHECK === "true" };
+
 const USERS_COLLECTION = "users";
 const USER_VEHICLES_FIELD = "userVehicles";
 const INVITES_COLLECTION = "invites";
@@ -181,17 +188,17 @@ export const cleanupVehicleReferences = onDocumentDeleted(
     }
 );
 
-export const createVehicleInvite = onCall({ region: REGION }, createInviteHandler);
-export const joinVehicleWithCode = onCall({ region: REGION }, joinWithCodeHandler);
+export const createVehicleInvite = onCall(CALLABLE, createInviteHandler);
+export const joinVehicleWithCode = onCall(CALLABLE, joinWithCodeHandler);
 
 export const propagateUserProfile = onDocumentUpdated(
     { document: "users/{uid}", region: REGION },
     propagateUserProfileHandler
 );
 
-export const deleteAccount = onCall({ region: REGION }, deleteAccountHandler);
+export const deleteAccount = onCall(CALLABLE, deleteAccountHandler);
 
-export const getVehicleMembers = onCall({ region: REGION }, getVehicleMembersHandler);
+export const getVehicleMembers = onCall(CALLABLE, getVehicleMembersHandler);
 
 // ---- Notificaciones (spec 033) ----
 

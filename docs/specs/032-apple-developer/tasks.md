@@ -52,10 +52,10 @@ solo se ve en un iPhone, cuando él lo confirma.
 
 - [ ] La hermana y el amigo con la IPA. *(Alberto)*
 - [x] La release de Xcode del iPhone de Alberto, sustituida por la IPA. Al final no hacía falta: la release desde Xcode también verifica (`"app":"VALID"`, 2026-12-20).
-- [ ] 7 días de métricas con ≥ 99 % verificadas en Firestore.
-- [ ] Firestore: exigencia encendida en `apark-617fd`. *(Alberto)*
-- [ ] *Callables*: `enforceAppCheck` desde `ENFORCE_APP_CHECK`, `functions/.env.apark-617fd`,
-  desplegado con `-P prod` cuando Alberto lo pida.
+- [x] 7 días de métricas con ≥ 99 % verificadas en Firestore.
+- [x] Firestore: exigencia encendida en `apark-617fd`, el 2026-12-29. *(Alberto)*
+- [x] *Callables*: `enforceAppCheck` desde `ENFORCE_APP_CHECK`, en `functions/.env.apark-617fd`, con su test.
+- [ ] *Callables*: desplegadas con `-P prod` cuando Alberto lo pida, desde el 2026-12-30.
 
 ## Cierre
 

@@ -245,6 +245,12 @@ above.
   failing. `getVehicleById` was removed for that reason, and nothing should bring a by-id read back
   without handling it.
 
+**Every callable is declared with `CALLABLE`**, the shared options in `index.ts`: the region and
+`enforceAppCheck`, read from `ENFORCE_APP_CHECK`. Only `functions/.env.apark-617fd` sets it — versioned, no
+secrets in it, loaded only when deploying to production — so `apark-dev` and the emulators take calls
+without a token. `tools/test/appCheck.test.ts` fails if a new callable skips it. The Functions emulator does
+not verify App Check tokens: it only tells a missing one from a present one.
+
 ```sh
 npm --prefix functions run build
 npx firebase-tools@latest deploy --only functions            # dev
@@ -865,16 +871,14 @@ graphify path "A" "B" --undirected
 
 > The full picture and the order to tackle it: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
-- **App Check enforcement is still off.** Every platform attests since spec 032; enforcement waits
-  for seven days of production metrics at ≥ 99 % verified (from 2026-12-20, so 2026-12-27 at the
-  earliest), then Firestore in the console and, a day later, the callables with `enforceAppCheck`.
+- **App Check is enforced on Firestore in production since 2026-12-29; on the callables, the code is ready
+  but not deployed there** (`-P prod`, from 2026-12-30). A production build that does not attest gets nothing from
+  Firestore: a release APK on an emulator, or an iPhone app from before spec 032.
   It is **per service, not per platform**. The plan: [`docs/FIREBASE.md`](docs/FIREBASE.md).
 - `ComposeAppCommonTest.kt` is still a placeholder, though real tests now exist beside it
   (`commonTest/.../settings/`) and in `tools/test/`.
-- **Spec 035 is only half in production.** Its rules and functions are deployed since 2026-12-28; the
-  2.2.0 apps are not distributed yet, so no paid-parking notice has gone out there.
-- **Spec 036 is not in production**: its rules (`avatarOk`) are only in `apark-dev`. They go before the
-  2.2.0 apps, because the old rules let any text in `avatar`, and nothing would check it.
+- **The paid-parking notice (spec 035) has not been seen in production yet.** The 2.2.0 is distributed
+  since 2026-12-29, with its rules and functions; a notice between two real phones is still to be tried.
 - **Deleting a user from the Firebase console leaves their data behind**: there is no Auth trigger,
   only the callable. See [`docs/FIREBASE.md`](docs/FIREBASE.md).
 
