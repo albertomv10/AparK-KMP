@@ -272,8 +272,9 @@ válido**, 11 de clientes desactualizados y 0 sin token. En los últimos 7 días
    `"app":"MISSING"`**.
 
 Fechas en que se encendió cada una: **Firestore, el 2026-12-29** (en la primera hora, 237 peticiones y las 237
-verificadas); las *callables*, *pendientes*: cuando Google Play apruebe la prueba cerrada. Durante esa revisión se
-apaga también la de Firestore ([`GOOGLE-PLAY.md`](GOOGLE-PLAY.md), apartado 6).
+verificadas), y **apagada desde el 2026-12-30** mientras Google Play revisa la prueba cerrada
+([`GOOGLE-PLAY.md`](GOOGLE-PLAY.md), apartado 6); las *callables*, *pendientes*. Al aprobarla se enciende otra vez la
+de Firestore, y al día siguiente se despliegan las *callables*.
 
 **Para leer los logs de producción, `functions:log` no sirve**: a 2026-12-20 solo enseñaba entradas
 hasta el 17, como si no hubiera llamadas. La herramienta `functions_get_logs` del MCP de Firebase sí

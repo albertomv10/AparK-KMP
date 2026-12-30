@@ -41,8 +41,8 @@
 - [x] Probar en producción verificar el email y recuperar la contraseña
 - [x] La clave de firma, antes de subir nada
 - [x] Prueba interna, solo Alberto: la app desde Google Play, verificada en App Check
-- [ ] La cuenta de demostración y los formularios
-- [ ] Prueba cerrada enviada, con la exigencia de App Check apagada en Firestore
+- [x] La cuenta de demostración y los formularios (30 de diciembre)
+- [x] Prueba cerrada enviada a revisión, con la exigencia de App Check apagada en Firestore (30 de diciembre)
 - [ ] Aprobada: la exigencia, encendida otra vez en Firestore, y después el resto de las funciones
 - [ ] El enlace a los testers
 - [ ] La 2.3.0 en App Distribution, para los iPhone

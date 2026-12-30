@@ -301,8 +301,8 @@ Esto no es opinión: son motivos de rechazo.
 > Apple se dejan para cuando esté más pulida. Cuando toque, **Android primero**: iOS depende entero
 > de la cuenta de Apple.
 >
-> **Desde el 2026-12-29, en marcha para Google Play** ([spec 034](specs/034-google-play/spec.md)): la 2.3.0 va a la
-> prueba cerrada en cuanto estén el dominio y los testers.
+> **Desde el 2026-12-29, en marcha para Google Play** ([spec 034](specs/034-google-play/spec.md)): la prueba cerrada,
+> con la 2.3.0, se envió a revisión el 2026-12-30.
 
 ---
 

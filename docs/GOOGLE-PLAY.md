@@ -115,9 +115,9 @@ En *Contenido de la aplicación*, salvo que se diga otra cosa.
 *Todas o algunas funciones están restringidas.* Se dan el email y la contraseña de la **cuenta de demostración**,
 y estas instrucciones, en inglés:
 
-> Tap “I already have an account” and sign in with the email and password. The account shares a vehicle with a
-> second test account, so the map, the members and the pending items are not empty. No code or second factor is
-> needed.
+> On the welcome screens, tap “Skip”. Then tap “I already have an account” and sign in with the email and password.
+> The account shares a vehicle with a second test account, so the map, the members and the pending items are not
+> empty. No code or second factor is needed.
 
 La cuenta la crea Alberto desde la app de producción, con dos direcciones suyas ya verificadas, un vehículo
 compartido entre las dos y aparcado. La contraseña solo se escribe en Play Console.
@@ -125,15 +125,22 @@ compartido entre las dos y aparcado. La contraseña solo se escribe en Play Cons
 ### Anuncios, noticias, salud, finanzas, Administración pública
 
 No, en todos. Y **ID de publicidad**: no. El manifest de release no pide `AD_ID`; si algún día aparece, lo habrá
-metido una librería.
+metido una librería. Es una declaración aparte, fácil de saltarse, y sin ella no deja enviar nada a revisión.
 
 ### Clasificación del contenido
 
-Categoría *Utilidades, productividad, comunicación u otras*. Todo que no, salvo dos:
+Categoría *Todos los demás tipos de aplicaciones*. Todo que no, salvo tres:
 
-- **¿Los usuarios pueden interactuar o intercambiar contenido?** Sí: los miembros de un vehículo ven las notas de
-  los demás. Solo entre personas invitadas, sin nada público.
-- **¿Comparte la ubicación con otros usuarios?** Sí: la del vehículo aparcado, con sus miembros.
+- **¿Los usuarios pueden interactuar o intercambiar contenido, por voz, texto, imágenes o audio?** Sí: los miembros
+  de un vehículo ven las notas de los demás.
+- **¿Las interacciones pueden limitarse solo a amigos invitados?** Sí: solo se entra con un código.
+- **¿Comparte la ubicación física y precisa con otros usuarios?** Sí: la del vehículo aparcado, con sus miembros.
+
+Las que hacen dudar, y son que no: si el contenido de los usuarios es el principal (lo es dónde está el coche), si es
+informativa o educativa, y si se puede **bloquear, informar o moderar**. Estas últimas cambiarán si se hace la spec
+de normas de uso, y entonces hay que volver a rellenar el cuestionario.
+
+Resultado del 2026-12-30: PEGI 3, con «Interacción de usuarios» y «Ubicación compartida».
 
 ### Público objetivo
 
@@ -141,8 +148,12 @@ Solo **18 años o más**. No atrae a niños.
 
 ### Seguridad de los datos
 
-- ¿Recoge o comparte datos? **Sí**. ¿Cifrados en tránsito? **Sí**. ¿Se puede pedir que se borren? **Sí**, con
-  `https://aparkapp.es/eliminar-cuenta`.
+- ¿Recoge o comparte datos? **Sí**. ¿Cifrados en tránsito? **Sí**.
+- **Métodos de creación de cuentas**: *Nombre de usuario y contraseña* y *OAuth*.
+- **Eliminar la cuenta**, y **eliminar algunos datos sin eliminarla**: **Sí** a las dos, con
+  `https://aparkapp.es/eliminar-cuenta`. Si a la segunda se contesta que no, la ficha dice que el desarrollador no
+  ofrece ninguna forma de pedir que se borren los datos.
+- Insignias (revisión de seguridad independiente, UPI): ninguna.
 - **¿Se comparten?** No, en ninguno. Google no cuenta como compartir lo que trata un proveedor por nuestra cuenta
   (Firebase) ni lo que la persona envía a propósito a otras (los miembros).
 - Ninguno se trata solo de forma efímera: todos se guardan.
@@ -205,19 +216,25 @@ set-app-locales com.albertomedina.apark.debug --locales es-ES`.
 
 ## 6. La prueba cerrada
 
-1. *Probar y publicar* → *Prueba cerrada* → crear una versión con el mismo archivo de la prueba interna.
+**Enviada a revisión por primera vez el 2026-12-30**, con la 2.3.0 (11).
+
+1. *Probar y publicar* → *Prueba cerrada* → crear una versión con el mismo archivo de la prueba interna, con
+   *Añadir desde la biblioteca* o promocionándola desde la interna. Subirlo otra vez no vale: su código ya está usado.
 2. País: España. Testers: una lista de correos. **Tiene que ser la cuenta de Google que usan en Google Play en ese
    móvil**: Play Store → la foto, arriba a la derecha.
 3. **Apagar antes la exigencia de App Check en Firestore**: consola de Firebase, `apark-617fd` → *App Check* →
    *APIs* → *Cloud Firestore*. La madrugada siguiente a subir la 2.3.0, un Android en la red de Google entró con una
    cuenta y App Check rechazó sus 9 llamadas. Si al móvil de quien revisa le pasa lo mismo, verá la app vacía. Las
    reglas siguen protegiendo los datos.
-4. Enviarla a revisión. Google avisa de hasta 7 días o más. **No hace falta tener ya a los testers**: la lista de
-   correos se puede ampliar después.
+4. **Guardar no la envía**, aunque ya salga un enlace para compartir. Se envía en *Resumen de publicación* → *Enviar
+   cambios a revisión*, y está enviada cuando la lista pasa a «Cambios en revisión». Si falta algún formulario, el
+   botón sale apagado y la página dice cuál. Google avisa de hasta 7 días o más. **No hace falta tener ya a los
+   testers**: la lista de correos se puede ampliar después.
 5. Aprobada, **volver a encender la exigencia en Firestore**, y al día siguiente desplegar las funciones, que
    también la llevan. Vigilar la revisión de la versión siguiente: si sale vacía, hay que apagarla para revisar.
 6. Mandar el enlace, que solo sale con la prueba ya publicada y puede tardar unas horas. Cada tester lo abre, pulsa
-   *Convertirme en tester*, instala y **no se sale en 14 días**. No tiene que hacer nada más, aunque usarla ayuda.
+   *Convertirme en tester*, instala, **no se sale en 14 días** y la usa algún día: Google puede alargar la prueba si
+   ve poco uso. Quien esté en la prueba interna tiene que salirse antes de ella, o no puede entrar en la cerrada.
 7. Hacen falta **12 a la vez, durante 14 días seguidos**. Cuenta el día en que se apunta el duodécimo. Quien se
    sale y vuelve, empieza de cero; por eso conviene tener 15.
 8. Después, *Panel de control* → *Solicitar acceso a producción*. Pregunta por los testers, qué dijeron y qué se
@@ -256,6 +273,9 @@ Llega a `contacto@aparkapp.es`. Hay **30 días**, y la respuesta es de una perso
    con un script: el borrado en bloque no dispara la función.
 5. Responder que está hecho. Si entraba con Apple, decirle que quite también AparK en *Ajustes → su nombre →
    Iniciar sesión con Apple*: desde la consola no se puede revocar.
+
+**Si solo piden borrar algunos datos**, los pasos 1 y 2 son los mismos. Después se borra a mano en Firestore lo que
+digan, y nada más: en un vehículo compartido, lo que han apuntado otros no es suyo.
 
 ## Inventario de datos
 
