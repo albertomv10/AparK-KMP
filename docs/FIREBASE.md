@@ -42,7 +42,7 @@ npx firebase-tools@latest deploy --only hosting -P prod            # las página
 ```
 
 `cleanupDeletedAccount` lleva reintentos, y Firebase pide `--force` la primera vez que se despliega en cada
-proyecto. En `apark-dev` ya está hecho.
+proyecto. Hecho en los dos; en producción, el 2026-12-30.
 
 **Hosting** (spec 034) sirve `web/`: la política de privacidad y la página de eliminar la cuenta. En el mismo sitio
 pone Firebase la página que abren los correos de verificar el email y recuperar la contraseña, `/__/auth/action`.
@@ -272,7 +272,8 @@ válido**, 11 de clientes desactualizados y 0 sin token. En los últimos 7 días
    `"app":"MISSING"`**.
 
 Fechas en que se encendió cada una: **Firestore, el 2026-12-29** (en la primera hora, 237 peticiones y las 237
-verificadas); las *callables*, *pendientes de desplegar*, como pronto el 2026-12-30.
+verificadas); las *callables*, *pendientes*: cuando Google Play apruebe la prueba cerrada. Durante esa revisión se
+apaga también la de Firestore ([`GOOGLE-PLAY.md`](GOOGLE-PLAY.md), apartado 6).
 
 **Para leer los logs de producción, `functions:log` no sirve**: a 2026-12-20 solo enseñaba entradas
 hasta el 17, como si no hubiera llamadas. La herramienta `functions_get_logs` del MCP de Firebase sí
@@ -494,8 +495,7 @@ Auth lo último.
 `cleanupDeletedAccount` (`onUserDeleted`, en `europe-west4`) hace la misma limpieza, con reintentos. Así se atiende
 a quien lo pide por email; los pasos, en [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md). Tres cosas que saber:
 
-- **En producción no está hasta que se despliegue.** Hasta entonces, borrar allí un usuario deja sus datos: su
-  `users/{uid}`, su `uid` en los vehículos, su nombre en `lastLocation.user` y sus invitaciones.
+- **En producción está desde el 2026-12-30.** Borrar allí un usuario antes de esa fecha dejaba sus datos.
 - **De uno en uno.** El borrado en bloque del Admin SDK, `deleteUsers`, no la dispara.
 - También salta después de borrar desde la app, y entonces no encuentra nada que hacer.
 

@@ -905,15 +905,14 @@ graphify path "A" "B" --undirected
 > The full picture and the order to tackle it: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 - **App Check is enforced on Firestore in production since 2026-12-29; on the callables, the code is ready
-  but not deployed there** (`-P prod`, from 2026-12-30). A production build that does not attest gets nothing from
+  but not deployed there** (`-P prod`), waiting for Google Play to approve the closed test: a device on Google's
+  network failed attestation after the first upload, and a reviewer's could too. Firestore's goes off during that review. A production build that does not attest gets nothing from
   Firestore: a release APK on an emulator, or an iPhone app from before spec 032.
   It is **per service, not per platform**. The plan: [`docs/FIREBASE.md`](docs/FIREBASE.md).
 - `ComposeAppCommonTest.kt` is still a placeholder, though real tests now exist beside it
   (`commonTest/.../settings/`) and in `tools/test/`.
 - **The paid-parking notice (spec 035) has not been seen in production yet.** The 2.2.0 is distributed
   since 2026-12-29, with its rules and functions; a notice between two real phones is still to be tried.
-- **Deleting a user from the *production* console still leaves their data behind**: `cleanupDeletedAccount` is
-  only deployed to `apark-dev`. See [`docs/FIREBASE.md`](docs/FIREBASE.md).
 
 **Not a bug**: `AppleSignInButton`'s Android `actual` has an empty body, so the button is not
 composed at all outside iOS. That is deliberate — the platform decides whether the button exists.

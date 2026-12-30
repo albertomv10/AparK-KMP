@@ -53,11 +53,14 @@ Play Console cambia de sitio las cosas y añade preguntas. Si algo no está aqu�
      ```
 
 5. **Las funciones.** `cleanupDeletedAccount` tiene que estar en producción antes de prometer el borrado por
-   email. Como lleva reintentos, el primer despliegue pide `--force`:
+   email. Desplegada el 2026-12-30, ella sola; como lleva reintentos, el primer despliegue pide `--force`:
 
    ```sh
-   npx firebase-tools@latest deploy --only functions -P prod --force
+   npx firebase-tools@latest deploy --only functions:cleanupDeletedAccount -P prod --force
    ```
+
+   Las demás se despliegan **cuando aprueben la prueba cerrada**, porque llevan la exigencia de App Check
+   (apartado 6).
 
 ## 2. Crear la app, y la clave antes que nada
 
@@ -65,17 +68,25 @@ Play Console cambia de sitio las cosas y añade preguntas. Si algo no está aqu�
 2. **La clave de firma, antes de subir nada a una prueba.** Google propone crear una nueva. Con otra clave, los
    móviles que ya tienen AparK por App Distribution no podrían actualizarse, y fallarían Google y el mapa, que
    están registrados con la huella de la nuestra.
-   - En *Probar y publicar* → *Integridad de la app* → *Firma de aplicaciones*, elegir **usar otra clave** →
-     *exportar y subir una clave desde un almacén de Java*.
-   - Play Console da el programa `pepk.jar`, la clave de cifrado y la orden completa. El almacén es el de
-     `RELEASE_STORE_FILE`, y el alias, `RELEASE_KEY_ALIAS`, los dos en `local.properties`. Las contraseñas se
-     escriben cuando las pide, nunca en la orden.
-   - **Comprobarlo**: la huella SHA-256 que enseña Play Console es la misma que la del almacén.
+   - En *Protegida con Play* → *Protección de Play Store* → *Gestiona la firma de aplicaciones de Play* → **Cambiar
+     clave**, y elegir proporcionar una copia de la nuestra, desde un almacén de Java. Si no sale ahí, está al crear
+     la primera versión, en *Firma de aplicaciones*.
+   - Play Console da `pepk.jar`, la clave de cifrado (`encryption_public_key.pem`) y la orden. Con los dos en
+     *Descargas*, esta saca la ruta y el alias de `local.properties` y pide las dos contraseñas, que no se ven al
+     escribirlas:
 
      ```sh
-     keytool -list -v -keystore RUTA_DEL_ALMACÉN -alias ALIAS
+     cd ~/Downloads && java -jar pepk.jar --keystore="$(grep '^RELEASE_STORE_FILE=' ~/AndroidStudioProjects/Apark/local.properties | cut -d= -f2-)" --alias="$(grep '^RELEASE_KEY_ALIAS=' ~/AndroidStudioProjects/Apark/local.properties | cut -d= -f2-)" --output=clave-apark.zip --include-cert --rsa-aes-encryption --encryption-key-path=encryption_public_key.pem
      ```
 
+   - **Antes de subir el zip**, comprobar que lleva la clave buena; y después, que Play Console enseña esa misma
+     huella SHA-256, que empieza por `69:3C:3E:4A` y acaba en `88:9E:7A`:
+
+     ```sh
+     unzip -p ~/Downloads/clave-apark.zip certificate.pem | openssl x509 -noout -fingerprint -sha256
+     ```
+
+   Hecho el 2026-12-29, y la huella coincide.
 3. Guardar una copia del almacén y de sus contraseñas fuera del Mac.
 
 ## 3. Prueba interna: solo Alberto
@@ -83,13 +94,17 @@ Play Console cambia de sitio las cosas y añade preguntas. Si algo no está aqu�
 Está disponible en minutos y no pasa por revisión. A los testers no se les manda: serían dos enlaces en dos
 momentos. Sirve para comprobar lo único que cambia al instalar desde Google Play:
 
-- [ ] entrar con Google;
-- [ ] el mapa, con sus calles;
-- [ ] aparcar, y que el otro móvil reciba el aviso;
-- [ ] la alarma del aparcamiento regulado, con la pantalla bloqueada;
-- [ ] que las peticiones salen verificadas en App Check: en los logs de `getVehicleMembers`, `"app":"VALID"`.
+- entrar con Google;
+- el mapa, con sus calles;
+- aparcar, y que el otro móvil reciba el aviso;
+- la alarma del aparcamiento regulado, con la pantalla bloqueada;
+- que las peticiones salen verificadas en App Check: en los logs de `getVehicleMembers`, `"app":"VALID"`.
 
-Antes hay que **desinstalar** la app de App Distribution, para que cuente como instalada desde Google Play.
+Antes hay que **desinstalar** la app de App Distribution, para que cuente como instalada desde Google Play. Y quien
+está en la prueba interna **no puede entrar en la cerrada**: antes tiene que salirse de la interna.
+
+Hecha con la 2.3.0 el 2026-12-30, en dos móviles, y las peticiones salen verificadas. Que Play Console la marque
+«Sin revisar» es lo normal: esta prueba no pasa por revisión.
 
 ## 4. Los formularios
 
@@ -193,16 +208,20 @@ set-app-locales com.albertomedina.apark.debug --locales es-ES`.
 1. *Probar y publicar* → *Prueba cerrada* → crear una versión con el mismo archivo de la prueba interna.
 2. País: España. Testers: una lista de correos. **Tiene que ser la cuenta de Google que usan en Google Play en ese
    móvil**: Play Store → la foto, arriba a la derecha.
-3. Enviarla a revisión. Google avisa de hasta 7 días o más.
-4. Aprobada, mandar el enlace. Cada tester lo abre, pulsa *Convertirme en tester*, instala y **no se sale en 14
-   días**. No tiene que hacer nada más, aunque usarla ayuda.
-5. Hacen falta **12 a la vez, durante 14 días seguidos**. Cuenta el día en que se apunta el duodécimo. Quien se
+3. **Apagar antes la exigencia de App Check en Firestore**: consola de Firebase, `apark-617fd` → *App Check* →
+   *APIs* → *Cloud Firestore*. La madrugada siguiente a subir la 2.3.0, un Android en la red de Google entró con una
+   cuenta y App Check rechazó sus 9 llamadas. Si al móvil de quien revisa le pasa lo mismo, verá la app vacía. Las
+   reglas siguen protegiendo los datos.
+4. Enviarla a revisión. Google avisa de hasta 7 días o más. **No hace falta tener ya a los testers**: la lista de
+   correos se puede ampliar después.
+5. Aprobada, **volver a encender la exigencia en Firestore**, y al día siguiente desplegar las funciones, que
+   también la llevan. Vigilar la revisión de la versión siguiente: si sale vacía, hay que apagarla para revisar.
+6. Mandar el enlace, que solo sale con la prueba ya publicada y puede tardar unas horas. Cada tester lo abre, pulsa
+   *Convertirme en tester*, instala y **no se sale en 14 días**. No tiene que hacer nada más, aunque usarla ayuda.
+7. Hacen falta **12 a la vez, durante 14 días seguidos**. Cuenta el día en que se apunta el duodécimo. Quien se
    sale y vuelve, empieza de cero; por eso conviene tener 15.
-6. Después, *Panel de control* → *Solicitar acceso a producción*. Pregunta por los testers, qué dijeron y qué se
+8. Después, *Panel de control* → *Solicitar acceso a producción*. Pregunta por los testers, qué dijeron y qué se
    cambió: conviene apuntarlo sobre la marcha.
-
-**Si la revisión se rechaza porque la app sale vacía**, es App Check: el móvil de quien la revisa no pasa la
-verificación. Se apaga la exigencia en *Firestore* mientras dura la revisión, y se enciende después.
 
 ## 7. Subir una versión
 
@@ -217,6 +236,9 @@ verificación. Se apaga la exigencia en *Firestore* mientras dura la revisión, 
 
    Sale en `composeApp/build/outputs/bundle/release/composeApp-release.aab`.
 4. En la prueba que toque, crear una versión, subirlo y escribir las novedades, en los tres idiomas.
+   - **El aviso de los símbolos de depuración del código nativo se ignora.** Ese código son dos librerías de Google
+     de unos 10 KB, `androidx.graphics.path` y la de DataStore; la app no tiene nada nativo suyo. Lo que sirve para
+     leer nuestros fallos, el mapa de R8, ya va dentro del AAB.
 5. Si la versión **guarda un dato nuevo**, antes: el inventario, la política en `web/` y *Seguridad de los datos*.
 
 ## Atender una petición de borrado

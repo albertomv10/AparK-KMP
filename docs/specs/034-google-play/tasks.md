@@ -35,13 +35,15 @@
 
 ## Producción y Play Console *(cuando Alberto lo pida)*
 - [x] El sitio de Hosting con `aparkapp.es` y las páginas (29 de diciembre)
-- [ ] Las funciones, desde el 30 de diciembre, con `--force`
+- [x] `cleanupDeletedAccount` (30 de diciembre)
 - [x] Los correos de Firebase Auth, desde `no-reply@aparkapp.es`. Sus enlaces siguen en `firebaseapp.com`: Firebase
       no deja cambiarlos
-- [ ] Probar en producción verificar el email y recuperar la contraseña
-- [ ] La clave de firma, antes de subir nada
-- [ ] Prueba interna, solo Alberto: la app desde Google Play, verificada en App Check
+- [x] Probar en producción verificar el email y recuperar la contraseña
+- [x] La clave de firma, antes de subir nada
+- [x] Prueba interna, solo Alberto: la app desde Google Play, verificada en App Check
 - [ ] La cuenta de demostración y los formularios
-- [ ] Prueba cerrada enviada, y el enlace a los testers
+- [ ] Prueba cerrada enviada, con la exigencia de App Check apagada en Firestore
+- [ ] Aprobada: la exigencia, encendida otra vez en Firestore, y después el resto de las funciones
+- [ ] El enlace a los testers
 - [ ] La 2.3.0 en App Distribution, para los iPhone
 - [ ] 12 testers durante 14 días, y pedir el acceso a producción
