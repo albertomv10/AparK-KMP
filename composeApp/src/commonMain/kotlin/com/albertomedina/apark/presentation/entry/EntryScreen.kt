@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,8 +31,11 @@ import apark.composeapp.generated.resources.entry_body
 import apark.composeapp.generated.resources.entry_create
 import apark.composeapp.generated.resources.entry_sign_in
 import apark.composeapp.generated.resources.entry_title
+import apark.composeapp.generated.resources.privacy_policy
+import apark.composeapp.generated.resources.privacy_policy_url
 import com.albertomedina.apark.presentation.components.AparkButton
 import com.albertomedina.apark.presentation.components.AparkButtonVariant
+import com.albertomedina.apark.presentation.components.AparkLink
 import com.albertomedina.apark.presentation.components.AparkMark
 import com.albertomedina.apark.presentation.components.AparkWordmark
 import com.albertomedina.apark.presentation.components.MapSketch
@@ -47,6 +51,7 @@ import org.jetbrains.compose.resources.stringResource
 fun EntryScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
     LightStatusBarIcons()
     val c = AparKTheme.colors
+    val uriHandler = LocalUriHandler.current
     // El texto y los botones miden lo que necesiten, y como poco el 41 % de abajo; el azul, lo que
     // quede. Con un reparto fijo, la letra grande dejaba «Ya tengo cuenta» cortado por abajo.
     BoxWithConstraints(Modifier.fillMaxSize().background(c.bgBase)) {
@@ -94,6 +99,13 @@ fun EntryScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
                     onClick = onSignIn,
                     variant = AparkButtonVariant.Tonal,
                     fullWidth = true
+                )
+                // Antes de dar ningún dato: toda cuenta nueva pasa por aquí, también las de Google y Apple.
+                val policyUrl = stringResource(Res.string.privacy_policy_url)
+                AparkLink(
+                    stringResource(Res.string.privacy_policy),
+                    onClick = { runCatching { uriHandler.openUri(policyUrl) } },
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
             }
         }

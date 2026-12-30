@@ -95,6 +95,9 @@ struct iOSApp: App {
             }
         }
 
+        // Los avisos que Google Maps obliga a enseñar, para la pantalla de licencias (spec 034).
+        Licenses_iosKt.iosGoogleMapsNotices = { GMSServices.openSourceLicenseInfo() }
+
         //GoogleMap
         // 1. Proporciona tu API Key
         GMSServices.provideAPIKey(Bundle.main.object(forInfoDictionaryKey: "GoogleMapsAPIKey") as? String ?? "")

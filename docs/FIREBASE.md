@@ -38,7 +38,17 @@ exige nombrarla.
 npx firebase-tools@latest deploy --only firestore:rules            # dev, por el alias default
 npx firebase-tools@latest deploy --only firestore:rules -P prod    # producción, explícito
 npx firebase-tools@latest deploy --only functions -P prod
+npx firebase-tools@latest deploy --only hosting -P prod            # las páginas de web/
 ```
+
+`cleanupDeletedAccount` lleva reintentos, y Firebase pide `--force` la primera vez que se despliega en cada
+proyecto. Hecho en los dos; en producción, el 2026-12-30.
+
+**Hosting** (spec 034) sirve `web/`: la política de privacidad y la página de eliminar la cuenta. En el mismo sitio
+pone Firebase la página que abren los correos de verificar el email y recuperar la contraseña, `/__/auth/action`.
+Nuestra `Content-Security-Policy` la rompería, pero Firebase no se la añade a `/__/auth/`, aunque la regla sea `**`:
+comprobado en `apark-dev` el 2026-12-29, con los dos correos de principio a fin. El dominio y los correos de
+producción, en [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md).
 
 > **La trampa que esto elimina**: con un solo proyecto, `firebase.json` listaba las dos bases y
 > `--only firestore:rules` las desplegaba **a las dos a la vez**. Una regla mal escrita llegaba a
@@ -262,7 +272,8 @@ válido**, 11 de clientes desactualizados y 0 sin token. En los últimos 7 días
    `"app":"MISSING"`**.
 
 Fechas en que se encendió cada una: **Firestore, el 2026-12-29** (en la primera hora, 237 peticiones y las 237
-verificadas); las *callables*, *pendientes de desplegar*, como pronto el 2026-12-30.
+verificadas); las *callables*, *pendientes*: cuando Google Play apruebe la prueba cerrada. Durante esa revisión se
+apaga también la de Firestore ([`GOOGLE-PLAY.md`](GOOGLE-PLAY.md), apartado 6).
 
 **Para leer los logs de producción, `functions:log` no sirve**: a 2026-12-20 solo enseñaba entradas
 hasta el 17, como si no hubiera llamadas. La herramienta `functions_get_logs` del MCP de Firebase sí
@@ -477,25 +488,16 @@ la sesión. Compila sin esa bandera.
 
 ## Borrar una cuenta (spec 012)
 
-**Las cuentas se borran desde la app, no desde la consola.** Lo hace la callable `deleteAccount`:
-limpia todo lo que la cuenta dejó en Firestore y borra la de Auth lo último. Borrar un usuario desde
-*Authentication* en la consola **solo borra la cuenta**, porque no hay ningún trigger de Auth que
-reaccione: el único posible vive en `us-central1`, fuera de la UE (ver
-[el diseño](specs/012-delete-account/design.md)). Lo que se queda:
+Desde la app lo hace la callable `deleteAccount`: limpia todo lo que la cuenta dejó en Firestore y borra la de
+Auth lo último.
 
-- `users/{uid}`.
-- Su `uid` en `memberIds` de los vehículos que compartía, y como `ownerId` de los que eran suyos —
-  incluidos los compartidos, que se quedan con un dueño que ya no existe.
-- Su nombre y su email en `lastLocation.user` de los vehículos que aparcó el último.
-- Las invitaciones que creó, hasta que las borre la política TTL.
+**Desde la consola también vale, desde la spec 034**: al borrar un usuario en *Authentication*,
+`cleanupDeletedAccount` (`onUserDeleted`, en `europe-west4`) hace la misma limpieza, con reintentos. Así se atiende
+a quien lo pide por email; los pasos, en [`GOOGLE-PLAY.md`](GOOGLE-PLAY.md). Tres cosas que saber:
 
-La callable tampoco sirve para arreglarlo después, porque exige el token de la propia persona con un
-login reciente. Si alguna vez hace falta borrar a alguien a mano —que lo pida por email, por
-ejemplo—, lo limpio es **hacer en Firestore lo mismo que `planVehicle`** (en
-`functions/src/account.ts`) para cada vehículo con su `uid` en `memberIds`, `ownerId` o
-`lastLocation.user.uid`; borrar sus `invites` y `users/{uid}`; y solo entonces la cuenta de Auth.
-Los 11 usuarios que se borraron de producción el 2026-11-23 no dejaron nada porque ya no tenían
-documento ni vehículos: se comprobó antes.
+- **En producción está desde el 2026-12-30.** Borrar allí un usuario antes de esa fecha dejaba sus datos.
+- **De uno en uno.** El borrado en bloque del Admin SDK, `deleteUsers`, no la dispara.
+- También salta después de borrar desde la app, y entonces no encuentra nada que hacer.
 
 **Con Apple (spec 032), la app revoca antes de llamar a la callable**, como exige la App Store:
 reautentica con Apple, revoca el token con `Auth.revokeToken(withAuthorizationCode:)` —que usa la

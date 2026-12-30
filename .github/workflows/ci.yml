@@ -62,6 +62,10 @@ jobs:
       - name: Tests
         run: ./gradlew :composeApp:testDebugUnitTest --no-daemon
 
+      # Que la pantalla de licencias nombre todo lo que lleva la app (spec 034).
+      - name: Licencias
+        run: ./gradlew :composeApp:checkLicenses --no-daemon
+
   # ¿Toca el cambio algo que pueda romper la app de iOS? El job de iOS tarda entre 7 y 18 minutos
   # incluso en paralelo, y un PR que solo cambia docs/, functions/ o tools/ no tiene por qué
   # esperarlos. Esto tarda segundos y decide.

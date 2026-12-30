@@ -9,6 +9,14 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ## [Unreleased]
 
 ### Added
+- **AparK, lista para Google Play** ([spec 034](docs/specs/034-google-play/spec.md)), la 2.3.0.
+  - En *Cuenta*, «Acerca de»: la **política de privacidad** y las **licencias** de las librerías y los datos de
+    otros que lleva la app. La política está también en la pantalla de entrada.
+  - Las páginas de la política y de **eliminar la cuenta sin la app**, en español, inglés y francés.
+  - **Los datos de la app ya no pasan de un móvil a otro** con la copia de seguridad: el nuevo heredaba la sesión y
+    el identificador del anterior, y uno de los dos dejaba de recibir avisos.
+  - Si se borra una cuenta desde la consola de Firebase, sus datos se limpian igual que desde la app.
+  - Al verificar el email, la app dice que en la página hay que pulsar «Completar verificación».
 - **Un avatar para cada vehículo, y la app se abre en el último que aparcaste**
   ([spec 036](docs/specs/036-vehicle-avatar/spec.md)), también en la 2.2.0: con dos coches en casa era fácil
   aparcar el que no era.

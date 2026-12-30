@@ -61,6 +61,14 @@ import com.albertomedina.apark.presentation.navigation.TabShellDefaults
 import com.albertomedina.apark.ui.theme.AparKTheme
 import com.albertomedina.apark.ui.theme.AparkRadius
 import com.albertomedina.apark.utils.appVersionName
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.ui.platform.LocalUriHandler
+import apark.composeapp.generated.resources.account_about
+import apark.composeapp.generated.resources.account_licenses
+import apark.composeapp.generated.resources.privacy_policy
+import apark.composeapp.generated.resources.privacy_policy_url
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -84,10 +92,12 @@ fun AccountScreen(
     viewModel: AccountViewModel = koinViewModel(),
     onNavigateToChangeEmail: () -> Unit,
     onNavigateToChangePassword: () -> Unit,
-    onNavigateToDeleteAccount: () -> Unit
+    onNavigateToDeleteAccount: () -> Unit,
+    onNavigateToLicenses: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
     val c = AparKTheme.colors
+    val uriHandler = LocalUriHandler.current
 
     state.appleLinkResult?.let { result ->
         AppleLinkResultDialog(result, onDismiss = { viewModel.onEvent(AccountEvent.AppleLinkResultShown) })
@@ -190,6 +200,26 @@ fun AccountScreen(
 
             // Qué avisos quiere (spec 033).
             NotificationSettingsSection()
+
+            // Qué se hace con sus datos, y lo que la app usa de otros (spec 034). La política va en la web,
+            // en el idioma de la app: Google Play la pide en una dirección pública y enlazada desde aquí.
+            SectionTitle(stringResource(Res.string.account_about), start = 4.dp)
+            RowGroup {
+                val policyUrl = stringResource(Res.string.privacy_policy_url)
+                AparkRow(
+                    title = stringResource(Res.string.privacy_policy),
+                    icon = Icons.Outlined.PrivacyTip,
+                    divider = true,
+                    onClick = { runCatching { uriHandler.openUri(policyUrl) } },
+                    trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = c.textTertiary, modifier = Modifier.size(20.dp)) }
+                )
+                AparkRow(
+                    title = stringResource(Res.string.account_licenses),
+                    icon = Icons.Outlined.Description,
+                    onClick = onNavigateToLicenses,
+                    trailing = { Chevron() }
+                )
+            }
 
             Spacer(Modifier.height(12.dp))
             RowGroup {

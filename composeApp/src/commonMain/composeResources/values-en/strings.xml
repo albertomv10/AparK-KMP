@@ -31,8 +31,8 @@
 
     <!-- Email Verification -->
     <string name="email_verification_title">Check your email</string>
-    <string name="email_verification_description">We've sent a link to %1$s. Open it and come back here to get in.</string>
-    <string name="email_verification_button_check">I've opened it</string>
+    <string name="email_verification_description">We've sent a link to %1$s. Open it, tap “Complete verification” and come back here to get in.</string>
+    <string name="email_verification_button_check">I've verified it</string>
     <string name="email_verification_button_resend">Resend the email</string>
     <string name="email_verification_button_back">Use another email</string>
 
@@ -56,7 +56,7 @@
     <string name="month_dec">Dec</string>
 
     <!-- Common Messages & Errors -->
-    <string name="info_not_verified_yet">You haven't verified your account yet. Click the link in the email.</string>
+    <string name="info_not_verified_yet">Not verified yet: open the link and tap “Complete verification”.</string>
     <string name="success_resend_email">Verification email sent again.</string>
     <string name="error_creating_user_db">Error syncing your profile. Contact support.</string>
     <string name="error_unknown">An unexpected error has occurred.</string>
@@ -602,4 +602,12 @@
     <string name="vehicle_notifications_unmute">Turn on notifications</string>
     <string name="vehicle_notifications_muted">You won't get notifications for this vehicle</string>
     <string name="vehicle_notifications_unmuted">You'll get notifications for this vehicle again</string>
+
+    <!-- Acerca de (spec 034) -->
+    <string name="account_about">About</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_url">https://aparkapp.es/en/privacy</string>
+    <string name="account_licenses">Licences</string>
+    <string name="licenses_intro">AparK uses these projects made by other people. Thanks to all of them.</string>
+    <string name="licenses_open_terms">View the terms</string>
 </resources>

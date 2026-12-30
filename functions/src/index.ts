@@ -15,9 +15,10 @@ import { onTaskDispatched } from "firebase-functions/v2/tasks";
 // dependency npm does not install — which breaks the deploy-time analysis of this codebase.
 import * as logger from "firebase-functions/logger";
 import { onCall } from "firebase-functions/v2/https";
+import { onUserDeleted } from "firebase-functions/v2/identity";
 import { createInviteHandler, joinWithCodeHandler } from "./invites";
 import { propagateUserProfileHandler } from "./profile";
-import { deleteAccountHandler } from "./account";
+import { cleanupDeletedAccountHandler, deleteAccountHandler } from "./account";
 import { getVehicleMembersHandler } from "./members";
 import {
     claimDeviceTokenHandler,
@@ -197,6 +198,15 @@ export const propagateUserProfile = onDocumentUpdated(
 );
 
 export const deleteAccount = onCall(CALLABLE, deleteAccountHandler);
+
+/**
+ * Whatever way an account disappears, its data goes with it (spec 034). Retried, because once the
+ * account is gone nobody can ask for it again. The trigger is global — Auth has no region — but the
+ * function runs with the rest.
+ */
+export const cleanupDeletedAccount = onUserDeleted({ region: REGION, retry: true }, (event) =>
+    cleanupDeletedAccountHandler(event.data.uid)
+);
 
 export const getVehicleMembers = onCall(CALLABLE, getVehicleMembersHandler);
 

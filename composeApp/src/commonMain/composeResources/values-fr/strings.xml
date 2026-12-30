@@ -31,8 +31,8 @@
 
     <!-- Email Verification -->
     <string name="email_verification_title">Vérifiez vos e-mails</string>
-    <string name="email_verification_description">Nous avons envoyé un lien à %1$s. Ouvrez-le et revenez ici pour entrer.</string>
-    <string name="email_verification_button_check">Je l'ai ouvert</string>
+    <string name="email_verification_description">Nous avons envoyé un lien à %1$s. Ouvrez-le, appuyez sur « Terminer la validation » et revenez ici pour entrer.</string>
+    <string name="email_verification_button_check">C'est vérifié</string>
     <string name="email_verification_button_resend">Renvoyer l'e-mail</string>
     <string name="email_verification_button_back">Utiliser un autre e-mail</string>
 
@@ -56,7 +56,7 @@
     <string name="month_dec">déc.</string>
 
     <!-- Common Messages & Errors -->
-    <string name="info_not_verified_yet">Vous n'avez pas encore vérifié votre compte. Cliquez sur le lien dans l'e-mail.</string>
+    <string name="info_not_verified_yet">Pas encore vérifié : ouvrez le lien et appuyez sur « Terminer la validation ».</string>
     <string name="success_resend_email">E-mail de vérification renvoyé.</string>
     <string name="error_creating_user_db">Erreur lors de la synchronisation de votre profil. Contactez le support.</string>
     <string name="error_unknown">Une erreur inattendue s'est produite.</string>
@@ -602,4 +602,12 @@
     <string name="vehicle_notifications_unmute">Activer les notifications</string>
     <string name="vehicle_notifications_muted">Tu ne recevras plus de notifications pour ce véhicule</string>
     <string name="vehicle_notifications_unmuted">Tu recevras à nouveau les notifications de ce véhicule</string>
+
+    <!-- Acerca de (spec 034) -->
+    <string name="account_about">À propos</string>
+    <string name="privacy_policy">Politique de confidentialité</string>
+    <string name="privacy_policy_url">https://aparkapp.es/fr/confidentialite</string>
+    <string name="account_licenses">Licences</string>
+    <string name="licenses_intro">AparK utilise ces projets réalisés par d'autres personnes. Merci à toutes.</string>
+    <string name="licenses_open_terms">Voir les conditions</string>
 </resources>

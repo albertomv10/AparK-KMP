@@ -52,3 +52,6 @@ graphify-out/
 # Logs que dejan los emuladores al ejecutarse
 *-debug.log
 firebase-debug.*.log
+
+# Caché que deja `firebase deploy --only hosting`
+.firebase/

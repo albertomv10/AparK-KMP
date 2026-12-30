@@ -18,6 +18,7 @@ Play, so store requirements are treated as real constraints rather than someday-
 | [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) | Where the schema is **going**, and the method behind it |
 | [`docs/NAVIGATION.md`](docs/NAVIGATION.md) | Where a new **screen** goes, and why the tabs are what they are |
 | [`docs/FIREBASE.md`](docs/FIREBASE.md) | The two projects, and how to stand one up from zero |
+| [`docs/GOOGLE-PLAY.md`](docs/GOOGLE-PLAY.md) | Publishing on Google Play step by step, every form's answer, and the data inventory |
 | [`docs/specs/NNN-*/`](docs/specs/) | One folder per feature: `spec.md`, `design.md`, `tasks.md` |
 | [`CHANGELOG.md`](CHANGELOG.md) | What has actually shipped |
 
@@ -133,7 +134,8 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `domain.usecase` | One `operator fun invoke()` each |
 | `presentation.splash` · `presentation.welcome` · `presentation.entry` · `presentation.auth.*` | Splash and `startDestination`; the welcome carousel, its scenes built from the app's own pieces and `MapSketch`; the entry; login, register, verification and reset, sharing `AuthParts.kt`; Google and Apple in `auth.social.SocialLoginViewModel`, which login and register share |
 | `presentation.home` | Map + vehicle carousel: park, and open the detail. No edit mode since spec 016. Each card (specs 031 and 036): the name, with the vehicle's 3D avatar on its right; `ShortParkedText` with the parker's initial; the regulated chip and «N pendientes»; «Aparcar Tiguan», with the vehicle's name, and the default place (the house alone). «1 de 3» is only announced. Parking turns the card into «Aparcado aquí» with «Deshacer», on the same avatar. `MapSelection` and `vehicleToOpen` decide which vehicle the map opens on |
-| `presentation.vehicles` · `presentation.account` | The vehicle list, with «Pendiente» on top — every vehicle's due dates that warn (spec 025), then its open incidents (spec 020) — and where vehicles are reordered (spec 016), each row with its avatar (spec 036); and the account: name, email, password, «Vincular con Apple» (spec 032), theme, sign out, delete |
+| `presentation.vehicles` · `presentation.account` | The vehicle list, with «Pendiente» on top — every vehicle's due dates that warn (spec 025), then its open incidents (spec 020) — and where vehicles are reordered (spec 016), each row with its avatar (spec 036); and the account: name, email, password, «Vincular con Apple» (spec 032), theme, «Acerca de» with the privacy policy and the licences (spec 034), sign out, delete |
+| `presentation.licenses` | «Licencias» (spec 034): the list and each licence's text, read from `files/licenses/licenses.json`, written by hand; on iPhone also the notices Google Maps requires, which Swift hands over (`iosGoogleMapsNotices`) |
 | `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join (the code in eight cells; after creating, «¿Dónde lo dejas normalmente?»), edit, and the detail (spec 031): the name and plate with the avatar beside them (spec 036), a summary — mini map, plate, who parked, three tiles — and four sections: Estado (due dates and incidents), Historial (maintenance), Datos (default place and data) and Miembros (members, invite, transfer, remove); invite also next to edit |
 | `presentation.maintenance` | «Historial» in the detail (specs 027 and 031): spent this year and the last km, «Añadir intervención», every record by year, the record sheet, the form, and each type's label and icon. There is no separate history screen any more |
 | `presentation.reminders` | The due-dates section of the detail (spec 025): the list, the form sheet, «Hecho» with the proposed next date, and each kind's label, icon and colour |
@@ -226,6 +228,11 @@ pure `planVehicle`, tested in `tools/test/account.test.ts`.
   `functions/node_modules` exists, and the test passes on your machine and fails in CI. That is why
   `planVehicle` and `isRecentLogin` live in `accountPlan.ts`, apart from the handler in `account.ts`.
 
+`cleanupDeletedAccount` (spec 034) is an `onUserDeleted` trigger, 2nd gen, with retries: whoever is deleted from
+the Firebase console gets the same cleanup, because both call `deleteAccountData`. It also fires after
+`deleteAccount`, and finds nothing. **A function with retries needs `--force` on its first deploy** to each
+project, and the Admin SDK's bulk `deleteUsers` does not fire it.
+
 `getVehicleMembers` (spec 014) returns a vehicle's members with **one label each** — their name, or
 their email if they never set one — because nobody can read anybody else's `users/{uid}`: it carries
 `userVehicles`. It is called when the detail opens and again whenever `memberIds` or `ownerId`
@@ -285,6 +292,24 @@ npx firebase-tools@latest functions:log
   emulator Hub while it writes. Production never reuses an id, so this is a seed-only race.
 - **Import narrowly**: `firebase-functions/logger`, *not* the `firebase-functions/v2` barrel, which
   pulls in every provider and breaks deploy-time analysis.
+
+## The web pages — `web/` and `store/`
+
+Firebase Hosting serves `web/` (spec 034): the privacy policy and the account deletion page, in three languages,
+plain HTML and CSS with a strict `Content-Security-Policy` in `firebase.json`. Deployed by hand with
+`--only hosting`; production answers at `aparkapp.es`, and the app opens it there.
+
+- **What the app stores is described in four places**: the policy in its three languages and the inventory in
+  `docs/GOOGLE-PLAY.md`, which is what the Google Play forms were answered from. A new field about a person means
+  touching all of them.
+- **Firebase Auth's emails open `/__/auth/action` on that same site.** Our CSP would break that page, but Firebase
+  does not add it under `/__/auth/`, even with the rule on `**` — checked on `apark-dev`. Check it again if the
+  headers change: `curl -sI …/__/auth/action`. The links use `apark-617fd.firebaseapp.com`, not our domain: Firebase
+  refuses the change with `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`, for no published reason.
+- **That page asks for a tap to verify an email**, «Completar verificación»: opening the link is not enough. The
+  app's texts name the button in each language. Changing the email does not ask for it.
+- `store/google-play/` holds the listing's texts and images. `tools/store/render-listing.swift` draws the images
+  from screenshots taken with the data of `tools/store-demo.ts`.
 
 ## Code graph — graphify
 
@@ -360,8 +385,16 @@ graphify path "A" "B" --undirected
   listing it as a dependency. Without it every callable dies with `Cannot find module '@firebase/app'`
   and the emulator reports only "your function was killed". It is a devDependency of `functions/`
   for that reason alone; deploys never needed it.
-- **`assembleRelease` produces an *unsigned* APK** — there is no `signingConfig`, and Play needs a
-  signed AAB (`bundleRelease`).
+- **Adding a library means adding its licence** (spec 034). `./gradlew :composeApp:checkLicenses`, also in CI,
+  compares the Maven groups of both platforms and the Swift packages with `licenses.json`, and fails if one is
+  missing.
+- **The app's data does not travel to a new phone, on purpose** (spec 034): it took the session and the install id
+  along, so two phones shared one `devices` document and one stopped getting notices. On Android,
+  `allowBackup="false"` alone does not stop a device-to-device transfer since Android 12; `dataExtractionRules`
+  does. On iOS the settings live in `Application Support/settings`, and **the folder** is what is excluded from
+  the backup: DataStore writes a temporary file and renames it, which would lose a mark on the file.
+- **A release is signed only if the keystore's data is in `local.properties`**: without it, `assembleRelease` and
+  `bundleRelease` come out unsigned. Google Play takes the signed AAB from `bundleRelease`.
 - **Kotlin `Boolean` crosses to Swift boxed** as `KotlinBoolean`: read it with `.boolValue`, and
   construct it with `KotlinBoolean(bool:)`. When in doubt, check the generated
   `ComposeApp.framework/Headers/ComposeApp.h`.
@@ -872,15 +905,14 @@ graphify path "A" "B" --undirected
 > The full picture and the order to tackle it: [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 - **App Check is enforced on Firestore in production since 2026-12-29; on the callables, the code is ready
-  but not deployed there** (`-P prod`, from 2026-12-30). A production build that does not attest gets nothing from
+  but not deployed there** (`-P prod`), waiting for Google Play to approve the closed test: a device on Google's
+  network failed attestation after the first upload, and a reviewer's could too. Firestore's goes off during that review. A production build that does not attest gets nothing from
   Firestore: a release APK on an emulator, or an iPhone app from before spec 032.
   It is **per service, not per platform**. The plan: [`docs/FIREBASE.md`](docs/FIREBASE.md).
 - `ComposeAppCommonTest.kt` is still a placeholder, though real tests now exist beside it
   (`commonTest/.../settings/`) and in `tools/test/`.
 - **The paid-parking notice (spec 035) has not been seen in production yet.** The 2.2.0 is distributed
   since 2026-12-29, with its rules and functions; a notice between two real phones is still to be tried.
-- **Deleting a user from the Firebase console leaves their data behind**: there is no Auth trigger,
-  only the callable. See [`docs/FIREBASE.md`](docs/FIREBASE.md).
 
 **Not a bug**: `AppleSignInButton`'s Android `actual` has an empty body, so the button is not
 composed at all outside iOS. That is deliberate — the platform decides whether the button exists.

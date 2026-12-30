@@ -1,6 +1,9 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
 
 // Las credenciales de firma se leen de fuera del repositorio: primero de `local.properties`, que
 // esta gitignorado, y si no de variables de entorno, que es como las recibe CI. Nunca se commitean.
@@ -214,4 +217,69 @@ dependencies {
     // en el source set de KMP porque `debugImplementation` es una configuración de AGP.
     debugImplementation(project.dependencies.platform(libs.firebase.bom))
     debugImplementation(libs.firebase.appcheck.debug)
+}
+
+/**
+ * Falla si la app lleva una librería que la pantalla de licencias no nombra (spec 034). Compara los grupos de
+ * Maven de la release de Android y del framework de iOS, y los paquetes de Swift, con
+ * `files/licenses/licenses.json`; un grupo que acaba en `.*` cubre también los que cuelgan de él.
+ */
+abstract class CheckLicensesTask : DefaultTask() {
+    @get:Input
+    abstract val mavenGroups: SetProperty<String>
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val licenses: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val swiftPackages: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val json = groovy.json.JsonSlurper().parse(licenses.get().asFile) as Map<*, *>
+        val projects = (json["projects"] as List<*>).map { it as Map<*, *> }
+        fun all(field: String) = projects.flatMap { (it[field] as? List<*>).orEmpty().map(Any?::toString) }
+
+        val patterns = all("groups")
+        val missingGroups = mavenGroups.get().filterNot { group ->
+            patterns.any { if (it.endsWith(".*")) group == it.dropLast(2) || group.startsWith(it.dropLast(1)) else group == it }
+        }
+        val pins = (groovy.json.JsonSlurper().parse(swiftPackages.get().asFile) as Map<*, *>)["pins"] as List<*>
+        val knownSwift = all("swift") + (json["swiftNotShipped"] as List<*>).map(Any?::toString)
+        val missingSwift = pins.map { (it as Map<*, *>)["identity"].toString() } - knownSwift.toSet()
+
+        val folder = licenses.get().asFile.parentFile
+        val declared = json["licenses"] as Map<*, *>
+        val broken = projects.map { it["license"] }.toSet() - declared.keys
+        val noFile = declared.values.mapNotNull { (it as Map<*, *>)["file"] as String? }.filterNot { folder.resolve(it).exists() }
+
+        val problems = missingGroups.sorted().map { "grupo de Maven sin licencia: $it" } +
+            missingSwift.sorted().map { "paquete de Swift sin licencia: $it" } +
+            broken.map { "licencia que no existe: $it" } + noFile.map { "falta el texto: $it" }
+        if (problems.isNotEmpty()) {
+            throw GradleException("Revisa ${licenses.get().asFile.name}:\n" + problems.joinToString("\n") { "  - $it" })
+        }
+    }
+}
+
+tasks.register<CheckLicensesTask>("checkLicenses") {
+    group = "verification"
+    description = "Comprueba que la pantalla de licencias nombra todas las librerías de la app."
+    listOf("releaseRuntimeClasspath", "iosArm64CompileKlibraries").forEach { name ->
+        val root = configurations.named(name).flatMap { it.incoming.resolutionResult.rootComponent }
+        mavenGroups.addAll(root.map { component ->
+            val seen = mutableSetOf<ResolvedComponentResult>()
+            val pending = ArrayDeque(listOf(component))
+            while (pending.isNotEmpty()) {
+                val next = pending.removeFirst()
+                if (seen.add(next)) next.dependencies.filterIsInstance<ResolvedDependencyResult>().forEach { pending += it.selected }
+            }
+            seen.mapNotNull { (it.id as? ModuleComponentIdentifier)?.group }
+        })
+    }
+    licenses = layout.projectDirectory.file("src/commonMain/composeResources/files/licenses/licenses.json")
+    swiftPackages = rootProject.layout.projectDirectory
+        .file("iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
 }
