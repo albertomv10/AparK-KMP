@@ -12,7 +12,8 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 - **AparK, lista para Google Play** ([spec 034](docs/specs/034-google-play/spec.md)), la 2.3.0.
   - En *Cuenta*, «Acerca de»: la **política de privacidad** y las **licencias** de las librerías y los datos de
     otros que lleva la app. La política está también en la pantalla de entrada.
-  - Las páginas de la política y de **eliminar la cuenta sin la app**, en español, inglés y francés.
+  - Las páginas de la política y de **eliminar la cuenta sin la app**, en español, inglés y francés. La segunda
+    explica también cómo borrar solo algunos datos.
   - **Los datos de la app ya no pasan de un móvil a otro** con la copia de seguridad: el nuevo heredaba la sesión y
     el identificador del anterior, y uno de los dos dejaba de recibir avisos.
   - Si se borra una cuenta desde la consola de Firebase, sus datos se limpian igual que desde la app.

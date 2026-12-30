@@ -115,7 +115,7 @@ En *Contenido de la aplicación*, salvo que se diga otra cosa.
 *Todas o algunas funciones están restringidas.* Se dan el email y la contraseña de la **cuenta de demostración**,
 y estas instrucciones, en inglés:
 
-> Tap “I already have an account” and sign in with the email and password. The account shares a vehicle with a
+> On the welcome screens, tap “Skip”. Then tap “I already have an account” and sign in with the email and password. The account shares a vehicle with a
 > second test account, so the map, the members and the pending items are not empty. No code or second factor is
 > needed.
 
@@ -129,11 +129,18 @@ metido una librería.
 
 ### Clasificación del contenido
 
-Categoría *Utilidades, productividad, comunicación u otras*. Todo que no, salvo dos:
+Categoría *Todos los demás tipos de aplicaciones*. Todo que no, salvo tres:
 
-- **¿Los usuarios pueden interactuar o intercambiar contenido?** Sí: los miembros de un vehículo ven las notas de
-  los demás. Solo entre personas invitadas, sin nada público.
-- **¿Comparte la ubicación con otros usuarios?** Sí: la del vehículo aparcado, con sus miembros.
+- **¿Los usuarios pueden interactuar o intercambiar contenido, por voz, texto, imágenes o audio?** Sí: los miembros
+  de un vehículo ven las notas de los demás.
+- **¿Las interacciones pueden limitarse solo a amigos invitados?** Sí: solo se entra con un código.
+- **¿Comparte la ubicación física y precisa con otros usuarios?** Sí: la del vehículo aparcado, con sus miembros.
+
+Las que hacen dudar, y son que no: si el contenido de los usuarios es el principal (lo es dónde está el coche), si es
+informativa o educativa, y si se puede **bloquear, informar o moderar**. Estas últimas cambiarán si se hace la spec
+de normas de uso, y entonces hay que volver a rellenar el cuestionario.
+
+Resultado del 2026-12-30: PEGI 3, con «Interacción de usuarios» y «Ubicación compartida».
 
 ### Público objetivo
 
@@ -141,8 +148,12 @@ Solo **18 años o más**. No atrae a niños.
 
 ### Seguridad de los datos
 
-- ¿Recoge o comparte datos? **Sí**. ¿Cifrados en tránsito? **Sí**. ¿Se puede pedir que se borren? **Sí**, con
-  `https://aparkapp.es/eliminar-cuenta`.
+- ¿Recoge o comparte datos? **Sí**. ¿Cifrados en tránsito? **Sí**.
+- **Métodos de creación de cuentas**: *Nombre de usuario y contraseña* y *OAuth*.
+- **Eliminar la cuenta**, y **eliminar algunos datos sin eliminarla**: **Sí** a las dos, con
+  `https://aparkapp.es/eliminar-cuenta`. Si a la segunda se contesta que no, la ficha dice que el desarrollador no
+  ofrece ninguna forma de pedir que se borren los datos.
+- Insignias (revisión de seguridad independiente, UPI): ninguna.
 - **¿Se comparten?** No, en ninguno. Google no cuenta como compartir lo que trata un proveedor por nuestra cuenta
   (Firebase) ni lo que la persona envía a propósito a otras (los miembros).
 - Ninguno se trata solo de forma efímera: todos se guardan.
@@ -256,6 +267,9 @@ Llega a `contacto@aparkapp.es`. Hay **30 días**, y la respuesta es de una perso
    con un script: el borrado en bloque no dispara la función.
 5. Responder que está hecho. Si entraba con Apple, decirle que quite también AparK en *Ajustes → su nombre →
    Iniciar sesión con Apple*: desde la consola no se puede revocar.
+
+**Si solo piden borrar algunos datos**, los pasos 1 y 2 son los mismos. Después se borra a mano en Firestore lo que
+digan, y nada más: en un vehículo compartido, lo que han apuntado otros no es suyo.
 
 ## Inventario de datos
 
