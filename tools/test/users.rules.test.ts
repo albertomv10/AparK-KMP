@@ -12,7 +12,17 @@ import {
     type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
-import { arrayRemove, arrayUnion, deleteDoc, doc, getDoc, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import {
+    arrayRemove,
+    arrayUnion,
+    deleteDoc,
+    doc,
+    getDoc,
+    serverTimestamp,
+    setDoc,
+    Timestamp,
+    updateDoc,
+} from "firebase/firestore";
 
 const ME = "uid_me";
 const OTHER = "uid_other";
@@ -181,5 +191,55 @@ describe("el registro de avisos enviados (spec 033)", () => {
     it("NO lo lee ni lo escribe ningún cliente", async () => {
         await assertFails(getDoc(doc(as(ME), "notificationLog", "x")));
         await assertFails(setDoc(doc(as(ME), "notificationLog", "x"), { expiresAt: 1 }));
+    });
+});
+
+describe("las normas de uso (spec 037)", () => {
+    const accept = (terms: unknown, uid = ME) => setDoc(doc(as(ME), "users", uid), { terms }, { merge: true });
+
+    it("se aceptan, y se vuelven a aceptar cuando cambian", async () => {
+        await assertSucceeds(accept({ version: 1, acceptedAt: serverTimestamp() }));
+        await assertSucceeds(accept({ version: 2, acceptedAt: serverTimestamp() }));
+    });
+
+    it("aunque falte el documento", async () => {
+        const db = as("uid_new");
+        await assertSucceeds(
+            setDoc(doc(db, "users", "uid_new"), { terms: { version: 1, acceptedAt: serverTimestamp() } }, { merge: true })
+        );
+    });
+
+    it("NO con una versión que no lo es, ni con una hora puesta a mano", async () => {
+        await assertFails(accept({ version: 0, acceptedAt: serverTimestamp() }));
+        await assertFails(accept({ version: "1", acceptedAt: serverTimestamp() }));
+        await assertFails(accept({ version: 1, acceptedAt: Timestamp.fromMillis(1) }));
+        await assertFails(accept({ version: 1 }));
+        await assertFails(accept({ version: 1, acceptedAt: serverTimestamp(), extra: true }));
+        await assertFails(accept(true));
+    });
+
+    it("NO por otro", async () => {
+        await assertFails(accept({ version: 1, acceptedAt: serverTimestamp() }, OTHER));
+    });
+
+    it("sin aceptarlas se sigue pudiendo todo lo demás: la 2.3.0 no las conoce", async () => {
+        await assertSucceeds(updateDoc(doc(as(ME), "users", ME), { name: "Edu", userVehicles: ["b", "a"] }));
+    });
+
+    it("y aceptadas no estorban al resto", async () => {
+        await assertSucceeds(accept({ version: 1, acceptedAt: serverTimestamp() }));
+        await assertSucceeds(updateDoc(doc(as(ME), "users", ME), { name: "Edu" }));
+    });
+});
+
+describe("las denuncias (spec 037)", () => {
+    it("NO las lee ni las escribe ningún cliente, tampoco quien la puso", async () => {
+        await env.withSecurityRulesDisabled(async (context) => {
+            await setDoc(doc(context.firestore(), "reports", "r1"), { reporterId: ME, reportedId: OTHER });
+        });
+        await assertFails(getDoc(doc(as(ME), "reports", "r1")));
+        await assertFails(getDoc(doc(as(OTHER), "reports", "r1")));
+        await assertFails(setDoc(doc(as(ME), "reports", "r2"), { reporterId: ME, reportedId: OTHER }));
+        await assertFails(deleteDoc(doc(as(ME), "reports", "r1")));
     });
 });

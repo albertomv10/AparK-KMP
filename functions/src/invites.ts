@@ -1,6 +1,9 @@
 import { randomInt } from "crypto";
 import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
+import * as logger from "firebase-functions/logger";
+import type { Change, FirestoreEvent, QueryDocumentSnapshot } from "firebase-functions/v2/firestore";
 import { CallableRequest, HttpsError } from "firebase-functions/v2/https";
+import { invitesToRevoke, someoneLeft } from "./invitePlan";
 import { requireUid } from "./requireUid";
 
 const INVITES_COLLECTION = "invites";
@@ -164,4 +167,41 @@ export async function joinWithCodeHandler(request: CallableRequest<{ code?: stri
     });
 
     return { status: "ok" as const, vehicleName: vehicle.name ?? "" };
+}
+
+/**
+ * Revokes a vehicle's unused codes when someone stops being a member (spec 037). Without this, whoever
+ * was removed could walk back in with a code handed out earlier, for up to 24 hours — while the app
+ * tells the owner that they would need a new one.
+ *
+ * A trigger and not part of removing someone: that is a client write, clients cannot touch `invites`,
+ * and this way it also covers older versions of the app and `deleteAccount`.
+ *
+ * `leftAtMs` is the moment of that write, not of this run, which comes seconds later: a code created
+ * in between is for somebody else. Safe to run more than once.
+ */
+export async function revokeInvitesOnLeaveHandler(
+    event: FirestoreEvent<Change<QueryDocumentSnapshot> | undefined, { vehicleId: string }>
+): Promise<void> {
+    const change = event.data;
+    if (!change || !someoneLeft(change.before.data().memberIds, change.after.data().memberIds)) return;
+
+    const vehicleId = event.params.vehicleId;
+    const leftAtMs = change.after.updateTime.toMillis();
+    const firestore = getFirestore();
+    const invites = await firestore.collection(INVITES_COLLECTION).where("vehicleId", "==", vehicleId).get();
+    const revoked = invitesToRevoke(
+        invites.docs.map((doc) => ({
+            ref: doc.ref,
+            usedBy: doc.data().usedBy,
+            createdAtMs: (doc.data().createdAt as Timestamp | undefined)?.toMillis() ?? null,
+        })),
+        leftAtMs
+    );
+    if (revoked.length === 0) return;
+
+    const batch = firestore.batch();
+    revoked.forEach((invite) => batch.delete(invite.ref));
+    await batch.commit();
+    logger.info("Revoked unused invitations after a member left", { vehicleId, revoked: revoked.length });
 }

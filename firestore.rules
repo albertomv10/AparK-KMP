@@ -29,7 +29,20 @@ service cloud.firestore {
                       !request.resource.data.diff(resource.data).affectedKeys().hasAny(['mutedVehicles'])
                       || (request.resource.data.mutedVehicles is list
                           && request.resource.data.mutedVehicles.size() <= 100)
+                    )
+                    && (
+                      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['terms'])
+                      || termsOk(request.resource.data.terms)
                     );
+
+      // Qué versión de las normas de uso ha aceptado y cuándo (spec 037). La hora es la del servidor. Las
+      // reglas no exigen tenerlas aceptadas para nada: la 2.3.0 no las conoce y dejaría de funcionar.
+      function termsOk(t) {
+        return t is map
+            && t.keys().hasOnly(['version', 'acceptedAt'])
+            && t.version is int && t.version > 0
+            && t.acceptedAt == request.time;
+      }
 
       // Qué avisos quiere (specs 033 y 035): los cinco interruptores de *Cuenta*, todos booleanos. La app
       // cambia uno cada vez con una ruta (`notifications.parking`), así que el mapa puede tener solo
@@ -66,6 +79,12 @@ service cloud.firestore {
 
     // Los avisos ya enviados (spec 033), para no repetirlos. Solo los escribe el servidor.
     match /notificationLog/{key} {
+      allow read, write: if false;
+    }
+
+    // Las denuncias a otros miembros (spec 037). Las guarda `reportMember`, y no las lee ninguna app, ni la
+    // de quien la puso: solo Alberto, desde la consola.
+    match /reports/{reportId} {
       allow read, write: if false;
     }
 
