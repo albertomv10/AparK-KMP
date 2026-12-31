@@ -32,10 +32,12 @@
 ## Verificación
 - [x] Tests de reglas y de funciones; tests de la app; Android, Kotlin de iOS y Swift compilan
 - [x] El recorrido con los emuladores, en Android y en iPhone
+- [x] Las dos casillas de la entrada: enlaces, letra a 2.0, modo oscuro y tres idiomas
 - [ ] Alberto: los textos, y cómo se ve en sus móviles
 
 ## Con permiso aparte
-- [ ] `apark-dev`: reglas, índices, funciones, páginas y su alerta
+- [x] `apark-dev`: reglas, índices, funciones y páginas (2026-12-31)
+- [ ] Alberto: la alerta de `apark-dev`, en la consola
 - [ ] La fecha de las normas y de la política, en los tres idiomas: la del día en que se publiquen
 - [ ] Alberto: llega el correo; el procedimiento entero, midiendo cuánto tarda en salir la cuenta suspendida
 - [ ] PR
