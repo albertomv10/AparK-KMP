@@ -8,9 +8,7 @@
  * compara. Uno nuevo se despliega antes en el servidor, que rechaza los que no conoce.
  */
 export const REPORT_REASONS = [
-    "harassment",
-    "hate",
-    "sexual",
+    "offensive",
     "private_data",
     "surveillance",
     "impersonation",

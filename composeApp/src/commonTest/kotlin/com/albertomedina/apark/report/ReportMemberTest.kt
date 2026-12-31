@@ -18,7 +18,7 @@ class ReportMemberTest {
     @Test
     fun `hace falta un motivo`() {
         assertFalse(canSendReport(null, "algo"))
-        assertTrue(canSendReport(ReportReason.HATE, ""))
+        assertTrue(canSendReport(ReportReason.OFFENSIVE, ""))
     }
 
     @Test
@@ -29,7 +29,7 @@ class ReportMemberTest {
 
     @Test
     fun `mientras se envía no se puede enviar otra vez`() {
-        val ready = ReportUiState(reason = ReportReason.HATE)
+        val ready = ReportUiState(reason = ReportReason.OFFENSIVE)
         assertTrue(ready.canSend)
         assertFalse(ready.copy(isSending = true).canSend)
     }

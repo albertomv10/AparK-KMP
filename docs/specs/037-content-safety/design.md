@@ -61,7 +61,7 @@ disparador que anula códigos, y páginas y documentos. Nada de lo nuevo es obli
 
 > **Antes de empezar** — En AparK, lo que escribes lo ven los demás miembros del vehículo. Para usarla, acepta las normas:
 > · Es para mayores de 18 años.
-> · Nada de amenazas, insultos, odio, contenido sexual o ilegal, ni datos privados de otros.
+> · No escribas nada ofensivo o ilegal, ni datos privados de otras personas.
 > · No la uses para vigilar a una persona.
 > · Si alguien no cumple, denúncialo en *Miembros*. Respondemos en 72 horas como máximo.
 >
@@ -79,14 +79,14 @@ En inglés, «Terms of use», y en francés, «Conditions d'utilisation»: son l
   lo escrito y lo dice.
 - **Enviada**, la misma hoja cambia de contenido y ofrece «Quitar a Edu del vehículo» o «Salir del vehículo», que lanzan el
   `ActionRequested` de hoy, con sus diálogos.
-- **`ReportReason`** (`domain/model/`), con código en texto: `harassment`, `hate`, `sexual`, `private_data`,
-  `surveillance`, `impersonation`, `other`. `MemberRepository.reportMember` y `ReportMemberUseCase`.
+- **`ReportReason`** (`domain/model/`), con código en texto: `offensive`, `private_data`, `surveillance`,
+  `impersonation`, `other`. `MemberRepository.reportMember` y `ReportMemberUseCase`.
 
 **El texto de la hoja:**
 
 > **Denunciar a Edu** · Tiguan — Por algo que ha escrito o por cómo usa AparK.
-> Motivo: *los siete chips* · Comentario (opcional): «Si es por un texto, di dónde está»
-> La leerá Alberto Medina, que hace AparK. A la otra persona no se le avisa. — **Enviar denuncia**
+> Motivo: *los cinco chips* · Comentario (opcional): «Si es por un texto, di dónde está»
+> La leerá el equipo de AparK. A la otra persona no se le avisa. — **Enviar denuncia**
 >
 > **Denuncia enviada** — Te responderemos en 72 horas como máximo, en el email de tu cuenta.
 

@@ -617,7 +617,7 @@
     <string name="terms_title">Before you start</string>
     <string name="terms_intro">In AparK, the other members of a vehicle can see what you write. To use it, accept the terms of use:</string>
     <string name="terms_point_adults">It's for people aged 18 or over.</string>
-    <string name="terms_point_content">No threats, insults, hate, sexual or illegal content, or other people's private details.</string>
+    <string name="terms_point_content">Don't write anything offensive or illegal, or other people's private details.</string>
     <string name="terms_point_surveillance">Don't use it to keep watch on a person.</string>
     <string name="terms_point_report">If someone breaks them, report that person in the vehicle's members. We answer within 72 hours.</string>
     <string name="terms_read">Read the full terms</string>
@@ -629,9 +629,7 @@
     <string name="report_title">Report %1$s</string>
     <string name="report_intro">For something they wrote or for how they use AparK.</string>
     <string name="report_reason">Reason</string>
-    <string name="report_reason_harassment">Harassment or threats</string>
-    <string name="report_reason_hate">Insults or hate</string>
-    <string name="report_reason_sexual">Sexual content</string>
+    <string name="report_reason_offensive">Offensive content</string>
     <string name="report_reason_private_data">Someone's private details</string>
     <string name="report_reason_surveillance">Keeping watch on someone</string>
     <string name="report_reason_impersonation">Pretending to be someone else</string>
@@ -639,7 +637,7 @@
     <string name="report_comment_optional">Comment (optional)</string>
     <string name="report_comment_required">Tell us what's wrong</string>
     <string name="report_comment_hint">If it's about a text, say where it is.</string>
-    <string name="report_who_reads">Alberto Medina, who makes AparK, will read it. The other person won't be told.</string>
+    <string name="report_who_reads">The AparK team will read it. The other person won't be told.</string>
     <string name="report_send">Send report</string>
     <string name="report_sending">Sending…</string>
     <string name="report_error">It wasn't sent. Check your connection and try again.</string>

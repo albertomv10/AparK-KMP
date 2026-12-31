@@ -617,7 +617,7 @@
     <string name="terms_title">Antes de empezar</string>
     <string name="terms_intro">En AparK, lo que escribes lo ven los demás miembros del vehículo. Para usarla, acepta las normas de uso:</string>
     <string name="terms_point_adults">Es para mayores de 18 años.</string>
-    <string name="terms_point_content">Nada de amenazas, insultos, odio, contenido sexual o ilegal, ni datos privados de otros.</string>
+    <string name="terms_point_content">No escribas nada ofensivo o ilegal, ni datos privados de otras personas.</string>
     <string name="terms_point_surveillance">No la uses para vigilar a una persona.</string>
     <string name="terms_point_report">Si alguien no las cumple, denúncialo en los miembros del vehículo. Respondemos en 72 horas como máximo.</string>
     <string name="terms_read">Leer las normas completas</string>
@@ -629,9 +629,7 @@
     <string name="report_title">Denunciar a %1$s</string>
     <string name="report_intro">Por algo que ha escrito o por cómo usa AparK.</string>
     <string name="report_reason">Motivo</string>
-    <string name="report_reason_harassment">Acoso o amenazas</string>
-    <string name="report_reason_hate">Insultos u odio</string>
-    <string name="report_reason_sexual">Contenido sexual</string>
+    <string name="report_reason_offensive">Contenido ofensivo</string>
     <string name="report_reason_private_data">Datos privados de alguien</string>
     <string name="report_reason_surveillance">Vigila a alguien</string>
     <string name="report_reason_impersonation">Se hace pasar por otra persona</string>
@@ -639,7 +637,7 @@
     <string name="report_comment_optional">Comentario (opcional)</string>
     <string name="report_comment_required">Cuéntanos qué pasa</string>
     <string name="report_comment_hint">Si es por un texto, di dónde está.</string>
-    <string name="report_who_reads">La leerá Alberto Medina, que hace AparK. A la otra persona no se le avisa.</string>
+    <string name="report_who_reads">La leerá el equipo de AparK. A la otra persona no se le avisa.</string>
     <string name="report_send">Enviar denuncia</string>
     <string name="report_sending">Enviando…</string>
     <string name="report_error">No se ha enviado. Comprueba la conexión y vuelve a intentarlo.</string>

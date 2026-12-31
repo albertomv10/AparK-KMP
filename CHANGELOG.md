@@ -13,7 +13,7 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   - **Las normas**, en español, inglés y francés, en una página propia. Se aceptan una vez por cuenta, en una pantalla
     al entrar, también en las cuentas de antes. Sin conexión no dejan a nadie sin ver su coche. Se leen desde la
     pantalla de entrada y en *Cuenta* → «Acerca de».
-  - **Denunciar a otro miembro**, en *Miembros* → «⋯», por lo que escribe o por cómo usa AparK. La lee una persona y se
+  - **Denunciar a otro miembro**, en *Miembros* → «⋯», por lo que escribe o por cómo usa AparK. La lee el equipo de AparK y se
     responde en 72 horas como máximo; a la otra persona no se le avisa. Después, la app ofrece salir del vehículo o
     quitar a esa persona. Una denuncia se borra a los 90 días.
   - **Los códigos de invitación sin usar dejan de valer** cuando alguien sale de un vehículo o lo quitan. Antes servían

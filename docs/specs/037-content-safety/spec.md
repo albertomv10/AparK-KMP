@@ -99,11 +99,10 @@ vehículo solo se entra escribiendo un código, que solo puede crear su dueño.
    solo encuentra eso. Es el único sitio.
 7. **Dado** «Denunciar», **cuando** se abre la hoja, **entonces** dice a quién se denuncia, que puede ser **por algo que ha
    escrito o por cómo usa AparK**, y pide un motivo:
-   - acoso o amenazas; insultos u odio; contenido sexual; datos privados de alguien; vigila a alguien; se hace pasar
-     por otra persona;
+   - contenido ofensivo; datos privados de alguien; vigila a alguien; se hace pasar por otra persona;
    - u «Otra cosa», que obliga a contarlo. Con los demás, el comentario es opcional, de hasta 280 caracteres, y
      sugiere decir dónde está el texto, si es por uno.
-8. **Dada** la hoja, **entonces** dice antes de enviar que la leerá Alberto y que a la otra persona no se le avisa.
+8. **Dada** la hoja, **entonces** dice antes de enviar que la leerá el equipo de AparK y que a la otra persona no se le avisa.
    **Cuando** se envía, dice que ha llegado y que habrá respuesta en 72 horas, en el email de la cuenta.
 9. **Dada** una denuncia recién enviada, **entonces** la app ofrece **dejar de compartir**, como paso aparte y opcional: al
    dueño, quitar a esa persona; a los demás, salir del vehículo. Son los diálogos que ya hay.
@@ -179,6 +178,14 @@ qué. Si aun así lo pidieran, lo más pequeño sería una lista de personas cuy
 - **No se guarda** quién escribe los vencimientos ni quién edita el historial.
 - **Una denuncia** se conserva 90 días.
 - **El aviso** es una alerta de Google Cloud que manda un correo, la opción A de abajo.
+
+### Decidido al ver la app hecha (Alberto, 2026-12-31)
+
+- **AparK habla como equipo**: la app y las páginas dicen «el equipo de AparK», no un nombre. La política de privacidad
+  sí nombra al responsable, porque el RGPD lo pide (art. 13.1.a).
+- **Los motivos pasan de siete a cinco**: «Contenido ofensivo» sustituye a acoso, insultos y contenido sexual, que para
+  unas notas sobre un coche era exagerado. La pantalla de entrada también lo resume. El detalle se queda en la
+  página de las normas, porque ahí Google exige definirlo y prohibirlo; una lista de motivos no la pide.
 
 ### Cómo se entera Alberto de una denuncia
 

@@ -160,7 +160,7 @@ invites/{code}                        # el cliente no lo toca: solo Cloud Functi
                                       # los no usados se borran cuando alguien deja el vehículo (spec 037)
 
 reports/{reportId}                    # CONSTRUIDO en la spec 037: solo lo escribe la función reportMember
-  reason, comment                     # uno de 7 códigos; "" o hasta 280
+  reason, comment                     # uno de 5 códigos; "" o hasta 280
   reporterId, reporterEmail           # quién denuncia, y dónde contestarle
   reportedId, reportedName            # a quién
   vehicleId, vehicleName, placeName   # los nombres, los de ese momento

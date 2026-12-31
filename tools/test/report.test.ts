@@ -11,7 +11,7 @@ import {
     reportDocument,
 } from "../../functions/src/reportPlan";
 
-const valid = { vehicleId: "v1", memberId: "edu", reason: "hate", comment: "  La nota de ayer  " };
+const valid = { vehicleId: "v1", memberId: "edu", reason: "offensive", comment: "  La nota de ayer  " };
 
 describe("parseReport", () => {
     it("recorta el comentario, y sin él vale", () => {
@@ -39,7 +39,7 @@ describe("parseReport", () => {
         expect(parseReport({ ...valid, vehicleId: "v1/incidents/i1" })).toBeNull();
         expect(parseReport({ ...valid, memberId: "a/b" })).toBeNull();
         expect(parseReport(null)).toBeNull();
-        expect(parseReport("hate")).toBeNull();
+        expect(parseReport("offensive")).toBeNull();
     });
 });
 
@@ -67,7 +67,7 @@ describe("reportDocument", () => {
 
     it("copia los nombres, y ni la matrícula ni dónde está", () => {
         expect(reportDocument(input, { uid: "ana", email: "ana@test" }, "Edu", vehicle)).toEqual({
-            reason: "hate",
+            reason: "offensive",
             comment: "La nota de ayer",
             reporterId: "ana",
             reporterEmail: "ana@test",

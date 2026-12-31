@@ -7,9 +7,8 @@ package com.albertomedina.apark.domain.model
  * rechaza los que no conoce: **uno nuevo se despliega allí antes de que salga en la app**.
  */
 enum class ReportReason(val code: String) {
-    HARASSMENT("harassment"),
-    HATE("hate"),
-    SEXUAL("sexual"),
+    /** Insultos, amenazas, odio o contenido sexual: qué es exactamente se define en las normas. */
+    OFFENSIVE("offensive"),
     PRIVATE_DATA("private_data"),
     SURVEILLANCE("surveillance"),
     IMPERSONATION("impersonation"),

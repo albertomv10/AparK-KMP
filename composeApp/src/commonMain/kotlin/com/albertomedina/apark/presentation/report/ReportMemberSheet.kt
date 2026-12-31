@@ -26,12 +26,10 @@ import apark.composeapp.generated.resources.report_error
 import apark.composeapp.generated.resources.report_error_not_member
 import apark.composeapp.generated.resources.report_intro
 import apark.composeapp.generated.resources.report_reason
-import apark.composeapp.generated.resources.report_reason_harassment
-import apark.composeapp.generated.resources.report_reason_hate
 import apark.composeapp.generated.resources.report_reason_impersonation
+import apark.composeapp.generated.resources.report_reason_offensive
 import apark.composeapp.generated.resources.report_reason_other
 import apark.composeapp.generated.resources.report_reason_private_data
-import apark.composeapp.generated.resources.report_reason_sexual
 import apark.composeapp.generated.resources.report_reason_surveillance
 import apark.composeapp.generated.resources.report_remove_member
 import apark.composeapp.generated.resources.report_send
@@ -190,9 +188,7 @@ private fun Sent(
 
 private val ReportReason.label: StringResource
     get() = when (this) {
-        ReportReason.HARASSMENT -> Res.string.report_reason_harassment
-        ReportReason.HATE -> Res.string.report_reason_hate
-        ReportReason.SEXUAL -> Res.string.report_reason_sexual
+        ReportReason.OFFENSIVE -> Res.string.report_reason_offensive
         ReportReason.PRIVATE_DATA -> Res.string.report_reason_private_data
         ReportReason.SURVEILLANCE -> Res.string.report_reason_surveillance
         ReportReason.IMPERSONATION -> Res.string.report_reason_impersonation
