@@ -98,13 +98,13 @@
     <string name="vehicles_move_up">Monter</string>
     <string name="vehicles_move_down">Descendre</string>
     <string name="delete_vehicle_action">Supprimer le véhicule</string>
-    <string name="remove_vehicle_action">Retirer de ma liste</string>
+    <string name="remove_vehicle_action">Quitter le véhicule</string>
     <string name="delete_vehicle_confirm_title">Supprimer %1$s ?</string>
     <string name="delete_vehicle_confirm_message">Cette action supprime le véhicule entièrement et pour tous ses membres, et elle est irréversible. Si vous souhaitez que le véhicule subsiste, transférez d'abord la propriété à un autre membre.</string>
     <string name="delete_vehicle_confirm_action">Supprimer</string>
-    <string name="remove_vehicle_confirm_title">Retirer %1$s de votre liste ?</string>
-    <string name="remove_vehicle_confirm_message">Le véhicule n'apparaîtra plus dans votre liste, mais il continuera d'exister pour les autres membres.</string>
-    <string name="remove_vehicle_confirm_action">Retirer</string>
+    <string name="remove_vehicle_confirm_title">Quitter %1$s ?</string>
+    <string name="remove_vehicle_confirm_message">Tu ne verras plus le véhicule et tu ne le partageras plus avec les autres membres, qui le garderont. Pour revenir, il te faudra un nouveau code.</string>
+    <string name="remove_vehicle_confirm_action">Quitter</string>
     <string name="cancel">Annuler</string>
     <string name="delete_vehicle_error">Impossible de terminer l'action. Veuillez réessayer</string>
     <string name="reorder_error">Impossible de modifier l'ordre. Veuillez réessayer</string>
@@ -610,4 +610,38 @@
     <string name="account_licenses">Licences</string>
     <string name="licenses_intro">AparK utilise ces projets réalisés par d'autres personnes. Merci à toutes.</string>
     <string name="licenses_open_terms">Voir les conditions</string>
+
+    <!-- Las normas de uso (spec 037) -->
+    <string name="terms">Conditions d'utilisation</string>
+    <string name="terms_url">https://aparkapp.es/fr/conditions</string>
+    <string name="terms_title">Avant de commencer</string>
+    <string name="terms_check_accept">J'ai 18 ans ou plus et j'accepte les</string>
+    <string name="terms_check_accept_link">conditions d'utilisation</string>
+    <string name="terms_check_policy">J'ai lu la</string>
+    <string name="terms_check_policy_link">politique de confidentialité</string>
+    <string name="terms_continue">Continuer</string>
+
+    <!-- Denunciar a un miembro (spec 037) -->
+    <string name="report_member_action">Signaler cette personne</string>
+    <string name="report_title">Signaler %1$s</string>
+    <string name="report_intro">Pour ce que cette personne a écrit ou pour sa façon d'utiliser AparK.</string>
+    <string name="report_reason">Motif</string>
+    <string name="report_reason_offensive">Contenu offensant</string>
+    <string name="report_reason_private_data">Données privées de quelqu'un</string>
+    <string name="report_reason_surveillance">Surveille quelqu'un</string>
+    <string name="report_reason_impersonation">Se fait passer pour quelqu'un d'autre</string>
+    <string name="report_reason_other">Autre chose</string>
+    <string name="report_comment_optional">Commentaire (facultatif)</string>
+    <string name="report_comment_required">Dis-nous ce qui se passe</string>
+    <string name="report_comment_hint">S'il s'agit d'un texte, dis où il se trouve.</string>
+    <string name="report_who_reads">L'équipe d'AparK le lira. L'autre personne n'en sera pas informée.</string>
+    <string name="report_send">Envoyer le signalement</string>
+    <string name="report_sending">Envoi…</string>
+    <string name="report_error">Le signalement n'a pas été envoyé. Vérifie ta connexion et réessaie.</string>
+    <string name="report_error_not_member">Le signalement n'a pas été envoyé : cette personne n'est plus dans ce véhicule. Écris-nous à contacto@aparkapp.es.</string>
+    <string name="report_sent_title">Signalement envoyé</string>
+    <string name="report_sent_body">Nous te répondrons sous 72 heures, à l'e-mail de ton compte.</string>
+    <string name="report_sent_remove">Si tu veux, tu peux déjà arrêter de partager %2$s avec %1$s.</string>
+    <string name="report_sent_leave">Si tu veux, tu peux déjà arrêter de partager %1$s.</string>
+    <string name="report_remove_member">Retirer %1$s du véhicule</string>
 </resources>

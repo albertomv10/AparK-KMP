@@ -104,7 +104,8 @@ users/{uid}/devices/{deviceId}        # CONSTRUIDO en la spec 033, así:
   token, platform, language           # deviceId = la instalación (UUID en DataStore): idempotente
   updatedAt, expiresAt                # TTL a 60 días; la app lo renueva cada 7
                                       # y en users/{uid}: notifications {parking, regulated (spec 035), incidentOpened,
-                                      # incidentResolved, dueDates} y mutedVehicles, sin el mapa settings
+                                      # incidentResolved, dueDates} y mutedVehicles, sin el mapa settings;
+                                      # y terms {version, acceptedAt}, las normas aceptadas (spec 037)
 
 vehicles/{vehicleId}
   name, licensePlate
@@ -156,6 +157,14 @@ vehicles/{vehicleId}/places/{placeId}   # APLAZADA: la spec 024 guarda una sola,
 
 invites/{code}                        # el cliente no lo toca: solo Cloud Functions
   vehicleId, createdBy, createdAt, expiresAt, usedBy?, usedAt?
+                                      # los no usados se borran cuando alguien deja el vehículo (spec 037)
+
+reports/{reportId}                    # CONSTRUIDO en la spec 037: solo lo escribe la función reportMember
+  reason, comment                     # uno de 5 códigos; "" o hasta 280
+  reporterId, reporterEmail           # quién denuncia, y dónde contestarle
+  reportedId, reportedName            # a quién
+  vehicleId, vehicleName, placeName   # los nombres, los de ese momento
+  createdAt, expiresAt                # TTL a 90 días
 ```
 
 ---
@@ -176,6 +185,12 @@ invites/{code}                        # el cliente no lo toca: solo Cloud Functi
 > cada uno guarda los suyos. Desde la **spec 035** va con `lastLocation.regulatedBy`, el uid de quien puso
 > la hora, que puede no ser quien aparcó: el servidor avisa 5 minutos antes a los demás, y a esa persona no.
 > Se escribe y se borra junto con la hora, y las reglas solo dejan poner el uid propio.
+
+> **Estado, 2026-12-31 — las denuncias (spec 037)**: `reports` es una colección raíz y no cuelga del vehículo ni de la
+> persona, porque tiene que sobrevivir a los dos: borrar un vehículo borra sus subcolecciones, y eliminar una cuenta,
+> sus datos. Nadie la lee desde la app, ni quien denuncia. Lleva **copias** de los nombres, al revés que las
+> incidencias, porque aquí importa cómo se llamaban entonces; y no copia las notas, la ubicación ni la matrícula.
+> `users.terms` se valida solo cuando cambia, y las reglas no exigen tenerlo: la 2.3.0 no lo escribe.
 
 ## 5. Las decisiones, y por qué
 
@@ -293,7 +308,7 @@ cuando duela, no antes (decisión 4).
 | R4 ~~`collectionGroup(incidents) …`~~ | **ninguno**: la spec 020 abre una escucha de la subcolección entera por vehículo, la misma que el detalle, y no usa `count()`. El SDK comparte las escuchas de una misma consulta |
 
 Todos van versionados en `firestore.indexes.json`. Desde la spec 025 están ahí el de `reminders` y
-las políticas TTL (`invites` e `incidents`, con `"ttl": true`; y desde la spec 033 `devices` y `notificationLog`): antes vivían solo en la consola, y un
+las políticas TTL (`invites` e `incidents`, con `"ttl": true`; y desde la spec 033 `devices` y `notificationLog`, y desde la 037 `reports`): antes vivían solo en la consola, y un
 `deploy --force` con el fichero vacío las habría borrado.
 
 ---

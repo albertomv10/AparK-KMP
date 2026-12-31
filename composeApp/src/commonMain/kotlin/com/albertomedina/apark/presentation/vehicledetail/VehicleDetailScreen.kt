@@ -1,5 +1,7 @@
 package com.albertomedina.apark.presentation.vehicledetail
 
+import androidx.compose.ui.graphics.Color
+import com.albertomedina.apark.presentation.report.ReportMemberSheet
 import com.albertomedina.apark.presentation.components.StandardAparKTextButton
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -404,6 +406,26 @@ fun VehicleDetailScreen(
     }
 
     state.pendingAction?.let { action -> ConfirmAction(action, state.vehicleName, viewModel::onEvent) }
+    val reporting = state.reporting
+    val reportedVehicle = state.vehicle
+    if (reporting != null && reportedVehicle != null) {
+        ReportMemberSheet(
+            vehicleId = reportedVehicle.id,
+            vehicleName = reportedVehicle.name,
+            memberId = reporting.uid,
+            memberName = reporting.displayName.ifBlank { stringResource(Res.string.vehicle_detail_member_unnamed) },
+            isOwner = state.isOwner,
+            onDismiss = { viewModel.onEvent(VehicleDetailEvent.ReportDismissed) },
+            onStopSharing = {
+                viewModel.onEvent(VehicleDetailEvent.ReportDismissed)
+                viewModel.onEvent(
+                    VehicleDetailEvent.ActionRequested(
+                        if (state.isOwner) DetailAction.RemoveMember(reporting) else DetailAction.Leave
+                    )
+                )
+            }
+        )
+    }
     state.invite?.let { invite -> InviteSheet(invite.code, state.vehicleName, viewModel::onEvent) }
 }
 
@@ -717,7 +739,7 @@ private fun ColumnScope.MembersSection(state: VehicleDetailUiState, onEvent: (Ve
                     MemberItem(
                         row,
                         slot = personSlot(row.member.uid, memberIds),
-                        canManage = state.isOwner && !row.isMe && !state.isWorking,
+                        actions = if (state.isWorking) emptyList() else memberActions(row, state.isOwner),
                         divider = index < rows.lastIndex,
                         onEvent = onEvent
                     )
@@ -750,7 +772,7 @@ private fun ColumnScope.MembersSection(state: VehicleDetailUiState, onEvent: (Ve
 private fun MemberItem(
     row: MemberRow,
     slot: Int?,
-    canManage: Boolean,
+    actions: List<MemberAction>,
     divider: Boolean,
     onEvent: (VehicleDetailEvent) -> Unit
 ) {
@@ -775,7 +797,7 @@ private fun MemberItem(
                     Text(badges.joinToString(" · "), style = AparKTheme.type.rowSub, color = colors.textSecondary)
                 }
             }
-            if (canManage) {
+            if (actions.isNotEmpty()) {
                 Box {
                     RoundIconButton(
                         Icons.Outlined.MoreHoriz,
@@ -783,20 +805,28 @@ private fun MemberItem(
                         onClick = { menuOpen = true }
                     )
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(Res.string.vehicle_detail_make_owner)) },
-                            onClick = {
-                                menuOpen = false
-                                onEvent(VehicleDetailEvent.ActionRequested(DetailAction.TransferTo(row.member)))
+                        actions.forEach { action ->
+                            val (label, event) = when (action) {
+                                MemberAction.MAKE_OWNER -> Res.string.vehicle_detail_make_owner to
+                                    VehicleDetailEvent.ActionRequested(DetailAction.TransferTo(row.member))
+                                MemberAction.REMOVE -> Res.string.vehicle_detail_remove_member to
+                                    VehicleDetailEvent.ActionRequested(DetailAction.RemoveMember(row.member))
+                                MemberAction.REPORT -> Res.string.report_member_action to
+                                    VehicleDetailEvent.ReportRequested(row.member)
                             }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(Res.string.vehicle_detail_remove_member), color = colors.danger) },
-                            onClick = {
-                                menuOpen = false
-                                onEvent(VehicleDetailEvent.ActionRequested(DetailAction.RemoveMember(row.member)))
-                            }
-                        )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        stringResource(label),
+                                        color = if (action == MemberAction.MAKE_OWNER) Color.Unspecified else colors.danger
+                                    )
+                                },
+                                onClick = {
+                                    menuOpen = false
+                                    onEvent(event)
+                                }
+                            )
+                        }
                     }
                 }
             }

@@ -61,7 +61,10 @@ import com.albertomedina.apark.ui.theme.AparkRadius
  */
 enum class ChipTone { Neutral, Brand, Warn, Danger, Selected, Outline }
 
-/** Un chip: un dato corto con su icono, o una opción de un grupo si tiene [onClick]. */
+/**
+ * Un chip: un dato corto con su icono, o una opción de un grupo si tiene [onClick]. En una línea, porque
+ * los de la tarjeta del mapa no pueden crecer; [maxLines] es para los que sí.
+ */
 @Composable
 fun AparkChip(
     text: String,
@@ -69,6 +72,7 @@ fun AparkChip(
     tone: ChipTone = ChipTone.Neutral,
     icon: ImageVector? = null,
     large: Boolean = false,
+    maxLines: Int = 1,
     onClick: (() -> Unit)? = null,
 ) {
     val c = AparKTheme.colors
@@ -99,7 +103,7 @@ fun AparkChip(
                 text,
                 style = if (large) AparKTheme.type.chip.copy(fontSize = 15.sp) else AparKTheme.type.chip,
                 color = fg,
-                maxLines = 1
+                maxLines = maxLines
             )
         }
     }
@@ -140,6 +144,8 @@ fun AparkChoiceChip(
         tone = tone,
         icon = icon ?: if (selected) Icons.Outlined.Check else null,
         large = large,
+        // Con la letra grande, una opción larga no cabe en una línea y se cortaba.
+        maxLines = 2,
     )
 }
 

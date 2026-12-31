@@ -1,5 +1,6 @@
 package com.albertomedina.apark.domain.repository
 
+import com.albertomedina.apark.domain.model.ReportReason
 import com.albertomedina.apark.domain.model.VehicleMember
 
 /**
@@ -12,4 +13,11 @@ interface MemberRepository {
      * [com.albertomedina.apark.domain.model.NotAVehicleMemberException] si quien pide ya no es miembro.
      */
     suspend fun getMembers(vehicleId: String): Result<List<VehicleMember>>
+
+    /**
+     * Denuncia a [memberId] (spec 037). Falla con
+     * [com.albertomedina.apark.domain.model.NotAVehicleMemberException] si uno de los dos ya no está en
+     * el vehículo.
+     */
+    suspend fun reportMember(vehicleId: String, memberId: String, reason: ReportReason, comment: String): Result<Unit>
 }

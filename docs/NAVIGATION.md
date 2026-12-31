@@ -32,7 +32,7 @@ Vehículos ────── cómo están · gestionar
   PENDIENTE de todos, arriba               chapita: pendientes totales
   lista con el ESTADO de cada uno · ordenar
   └── Detalle del vehículo
-       ├── Datos · Miembros · Compartir
+       ├── Datos · Miembros (⋯ → Denunciar, spec 037) · Compartir
        ├── Incidencias
        ├── Vencimientos  (spec 025)
        ├── Mantenimiento  (spec 027): las 3 últimas
@@ -42,7 +42,7 @@ Vehículos ────── cómo están · gestionar
 Cuenta ───────── quién eres · cómo se comporta
   foto · nombre · email
   Notificaciones · Tema · Idioma
-  Acerca de: política de privacidad (en el navegador) · Licencias  (spec 034)
+  Acerca de: normas de uso y política de privacidad (en el navegador) · Licencias  (specs 034 y 037)
   Cerrar sesión · Eliminar cuenta
 ```
 
@@ -240,6 +240,10 @@ Splash ─┬─ con sesión y el email verificado ─────────�
   —del móvil, no de la cuenta— y llevan a la entrada.
 - **Entry** queda sola en la pila de fuera: al salir del carrusel y al cerrar sesión (`goToEntry`).
   Desde ella se apila Login o Register, y pasar de uno a otro sustituye, no apila.
+- **Las normas de uso** ([spec 037](specs/037-content-safety/spec.md)) no son un destino: son una puerta dentro de
+  `Tabs`, que es el único sitio por el que pasan todas las formas de entrar y quien ya tenía la sesión abierta.
+  Mientras la cuenta no las acepta, ocupan la pantalla en lugar de las pestañas, y las pilas ya existen debajo: el
+  vehículo de un aviso tocado espera ahí y se abre al aceptar.
 - **«Usar otro email»** en la verificación cierra la sesión y deja Entry → Login, para que atrás no
   vuelva a la verificación.
 

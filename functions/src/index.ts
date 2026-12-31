@@ -16,10 +16,11 @@ import { onTaskDispatched } from "firebase-functions/v2/tasks";
 import * as logger from "firebase-functions/logger";
 import { onCall } from "firebase-functions/v2/https";
 import { onUserDeleted } from "firebase-functions/v2/identity";
-import { createInviteHandler, joinWithCodeHandler } from "./invites";
+import { createInviteHandler, joinWithCodeHandler, revokeInvitesOnLeaveHandler } from "./invites";
 import { propagateUserProfileHandler } from "./profile";
 import { cleanupDeletedAccountHandler, deleteAccountHandler } from "./account";
 import { getVehicleMembersHandler } from "./members";
+import { reportMemberHandler } from "./report";
 import {
     claimDeviceTokenHandler,
     DUE_TIME_ZONE,
@@ -209,6 +210,15 @@ export const cleanupDeletedAccount = onUserDeleted({ region: REGION, retry: true
 );
 
 export const getVehicleMembers = onCall(CALLABLE, getVehicleMembersHandler);
+
+// ---- Denunciar y dejar de compartir (spec 037) ----
+
+export const reportMember = onCall(CALLABLE, reportMemberHandler);
+
+export const revokeInvitesOnLeave = onDocumentUpdated(
+    { document: "vehicles/{vehicleId}", region: REGION },
+    revokeInvitesOnLeaveHandler
+);
 
 // ---- Notificaciones (spec 033) ----
 

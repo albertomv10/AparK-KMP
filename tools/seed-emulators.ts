@@ -24,6 +24,9 @@ import { getFirestore, Timestamp, type Firestore } from "firebase-admin/firestor
 
 const PROJECT = "apark-dev";
 const USERS = "users";
+
+/** La de `domain/terms/Terms.kt`. Si sube y esta no, a Alberto también le sale la pantalla de las normas. */
+export const TERMS_VERSION = 1;
 const VEHICLES = "vehicles";
 const INCIDENTS = "incidents";
 const REMINDERS = "reminders";
@@ -545,6 +548,8 @@ async function seedData(): Promise<void> {
             userVehicles: vehicles.filter((v) => v.memberIds.includes(u.uid)).map((v) => v.id),
             createdAt: T0,
             updatedAt: T0,
+            // Las normas de uso (spec 037): Alberto ya las aceptó y Edu no, para ver los dos casos al entrar.
+            ...(u.uid === ALBERTO.uid ? { terms: { version: TERMS_VERSION, acceptedAt: new Date(T0) } } : {}),
         });
     }
 
@@ -572,7 +577,7 @@ async function seedData(): Promise<void> {
     );
     console.log(`Entra con cualquiera de estos y la contraseña ${PASSWORD}:`);
     for (const u of users) console.log(`  · ${u.email}`);
-    console.log("\nEl email ya está verificado, así que la app va directa al mapa.");
+    console.log("\nEl email ya está verificado. Alberto va directo al mapa; Edu tiene que aceptar antes las normas.");
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

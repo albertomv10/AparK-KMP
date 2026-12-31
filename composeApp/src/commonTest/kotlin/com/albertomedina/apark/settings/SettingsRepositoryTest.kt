@@ -105,4 +105,13 @@ class SettingsRepositoryTest {
         assertEquals(null, repository.lastParkedVehicle("uno"))
         assertEquals("tiguan", repository.lastParkedVehicle("otra"))
     }
+
+    @Test
+    fun `las normas aceptadas son de cada cuenta - y sin nada guardado es cero`() = runTest {
+        val repository = repository()
+        assertEquals(0, repository.acceptedTerms("alberto"))
+        repository.setAcceptedTerms("alberto", 1)
+        assertEquals(1, repository.acceptedTerms("alberto"))
+        assertEquals(0, repository.acceptedTerms("edu"))
+    }
 }

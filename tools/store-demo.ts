@@ -9,7 +9,7 @@
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { ALBERTO, EDU } from "./seed-emulators";
+import { ALBERTO, EDU, TERMS_VERSION } from "./seed-emulators";
 
 const TEXTS = {
     es: { car: "Coche familiar", van: "Furgoneta", bike: "Moto", garage: "Garaje", workshop: "Taller Centro", notes: ["Queda para unos 50 km", "Rayón en la puerta"], extra: "Escobillas" },
@@ -35,7 +35,8 @@ async function main(): Promise<void> {
     const people = [{ ...ALBERTO, name: "Laura" }, { ...EDU, name: "Dani" }];
     for (const p of people) {
         await getAuth().updateUser(p.uid, { displayName: p.name });
-        await db.doc(`users/${p.uid}`).update({ name: p.name });
+        // Con las normas aceptadas: en las capturas no sale su pantalla (spec 037).
+        await db.doc(`users/${p.uid}`).update({ name: p.name, terms: { version: TERMS_VERSION, acceptedAt: new Date() } });
     }
     const [laura, dani] = people.map(({ uid, name, email }) => ({ uid, name, email }));
     const now = Date.now();
