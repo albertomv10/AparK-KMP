@@ -129,12 +129,14 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 | `data.location` | Platform location source |
 | `data.util` | Firestore constants |
 | `data.catalog` · `domain.catalog` | The make and model list: loading and merging the bundled JSON, and the accent-blind search |
-| `domain.model` | `User`, `Vehicle` (with nested `LocationModel`), `VehicleAttributes` (the closed lists, and `avatarFor`), `VehicleDetails` (what can be edited), `VehicleMember`, `VehicleInvite`, `JoinResult`, `Incident`, `Reminder`, `MaintenanceRecord` (with `latestKm` and `parseEuroCents`); `ItvRules`, the ITV deadlines of RD 920/2017 |
+| `domain.model` | `User`, `Vehicle` (with nested `LocationModel`), `VehicleAttributes` (the closed lists, and `avatarFor`), `VehicleDetails` (what can be edited), `VehicleMember`, `VehicleInvite`, `JoinResult`, `Incident`, `Reminder`, `MaintenanceRecord` (with `latestKm` and `parseEuroCents`), `ReportReason`; `ItvRules`, the ITV deadlines of RD 920/2017 |
+| `domain.terms` · `presentation.terms` | The terms of use (spec 037): `TERMS_VERSION`, `termsStatus`, and the gate in front of the tabs with its ViewModel |
+| `presentation.report` | «Denunciar» a member (spec 037): the sheet, opened from «⋯» in *Miembros*, and what it offers afterwards |
 | `domain.repository` | Repository interfaces |
 | `domain.usecase` | One `operator fun invoke()` each |
 | `presentation.splash` · `presentation.welcome` · `presentation.entry` · `presentation.auth.*` | Splash and `startDestination`; the welcome carousel, its scenes built from the app's own pieces and `MapSketch`; the entry; login, register, verification and reset, sharing `AuthParts.kt`; Google and Apple in `auth.social.SocialLoginViewModel`, which login and register share |
 | `presentation.home` | Map + vehicle carousel: park, and open the detail. No edit mode since spec 016. Each card (specs 031 and 036): the name, with the vehicle's 3D avatar on its right; `ShortParkedText` with the parker's initial; the regulated chip and «N pendientes»; «Aparcar Tiguan», with the vehicle's name, and the default place (the house alone). «1 de 3» is only announced. Parking turns the card into «Aparcado aquí» with «Deshacer», on the same avatar. `MapSelection` and `vehicleToOpen` decide which vehicle the map opens on |
-| `presentation.vehicles` · `presentation.account` | The vehicle list, with «Pendiente» on top — every vehicle's due dates that warn (spec 025), then its open incidents (spec 020) — and where vehicles are reordered (spec 016), each row with its avatar (spec 036); and the account: name, email, password, «Vincular con Apple» (spec 032), theme, «Acerca de» with the privacy policy and the licences (spec 034), sign out, delete |
+| `presentation.vehicles` · `presentation.account` | The vehicle list, with «Pendiente» on top — every vehicle's due dates that warn (spec 025), then its open incidents (spec 020) — and where vehicles are reordered (spec 016), each row with its avatar (spec 036); and the account: name, email, password, «Vincular con Apple» (spec 032), theme, «Acerca de» with the terms, the privacy policy and the licences (specs 034 and 037), sign out, delete |
 | `presentation.licenses` | «Licencias» (spec 034): the list and each licence's text, read from `files/licenses/licenses.json`, written by hand; on iPhone also the notices Google Maps requires, which Swift hands over (`iosGoogleMapsNotices`) |
 | `presentation.addvehicle` · `presentation.editvehicle` · `presentation.vehicledetail` | Create/join (the code in eight cells; after creating, «¿Dónde lo dejas normalmente?»), edit, and the detail (spec 031): the name and plate with the avatar beside them (spec 036), a summary — mini map, plate, who parked, three tiles — and four sections: Estado (due dates and incidents), Historial (maintenance), Datos (default place and data) and Miembros (members, invite, transfer, remove); invite also next to edit |
 | `presentation.maintenance` | «Historial» in the detail (specs 027 and 031): spent this year and the last km, «Añadir intervención», every record by year, the record sheet, the form, and each type's label and icon. There is no separate history screen any more |
@@ -151,11 +153,12 @@ permissions (`LocationPermissionHandler`) and the settings deep link (`OpenAppSe
 
 | Collection | Document ID | Key fields |
 |------------|-------------|------------|
-| `users` | `FirebaseAuth.uid` | `email`, `name` — **the only copy the client writes**; `userVehicles: List<String>` — **an ordering hint only**, never the source of the list; spec 033's `notifications: {parking, regulated, incidentOpened, incidentResolved, dueDates}` (booleans, a missing one means on) and `mutedVehicles` (≤ 100 ids), both written with `update()` paths only |
+| `users` | `FirebaseAuth.uid` | `email`, `name` — **the only copy the client writes**; `userVehicles: List<String>` — **an ordering hint only**, never the source of the list; spec 033's `notifications: {parking, regulated, incidentOpened, incidentResolved, dueDates}` (booleans, a missing one means on) and `mutedVehicles` (≤ 100 ids), both written with `update()` paths only; spec 037's `terms: {version, acceptedAt}`, the terms accepted, server time |
 | `users/{uid}/devices` | The install id, a UUID in DataStore | `token` (FCM), `platform` (`android` · `ios`), `language` (`es` · `en` · `fr`), `updatedAt` (epoch ms), `expiresAt` (timestamp, +60 days, TTL) — its owner writes it; spec 033 |
 | `notificationLog` | The trigger's `event.id`, or `due_{vehicle}_{reminder}_{kind}_{date}` | `expiresAt` (+30 days, TTL) — server only, clients are denied all access; it is what stops a notice going out twice |
 | `vehicles` | Auto-generated | `name`, `licensePlate`, `ownerId`, `memberIds: List<String>` (owner included), `lastLocation`, `createdAt`, `updatedAt`; and spec 015's `type`, `powertrain`, `fuel`, `make`, `model`, `color`, `emissionsLabel` — codes or text, `""` meaning no data; spec 024's `defaultPlace: {name, latitude, longitude}` (absent or `null` if none) and `lastLocation.atDefaultPlace`; spec 025's `registrationDate` (`AAAA-MM-DD` or `""`, owner only); spec 030's `lastLocation.regulatedUntil` (epoch milliseconds, absent or `null` if none — any member sets it) and spec 035's `lastLocation.regulatedBy` (the uid of whoever set it, written and removed with it); spec 036's `avatar` (one of 7 codes, or `""` for the type's own; owner only) |
 | `invites` | The 8-character code | `vehicleId`, `createdBy`, `expiresAt`, `usedBy` — clients are denied all access |
+| `reports` | Auto-generated | `reason` (one of 7 codes), `comment` (≤ 280), `reporterId`, `reporterEmail`, `reportedId`, `reportedName`, `vehicleId`, `vehicleName`, `placeName`, `createdAt`, `expiresAt` (+90 days, TTL) — server only, clients are denied all access, the reporter's too — spec 037 |
 | `vehicles/{id}/incidents` | Auto-generated | `type` (one of 16 codes, or `custom`), `title` (a custom one's name, 1–40; `""` otherwise, always present), `note` (≤ 280), `status` (`open` · `resolved`), `reportedBy` (uid only), `createdAt`; once resolved, `resolvedBy`, `resolvedAt` and `expiresAt` — spec 019 |
 | `vehicles/{id}/reminders` | **The kind** for `itv`, `service`, `insurance`, `tax` — one of each per vehicle, by construction; auto-generated for `custom` | `kind`, `title` (a custom one's name, 1–40; `""` otherwise), `dueDate` (`AAAA-MM-DD`), `dueKm` (service only, absent if none), `note` (≤ 280), `lastDoneDate` (`""` or a date), `createdAt`, `updatedAt` — no author; any member writes them — spec 025 |
 | `vehicles/{id}/maintenance` | Auto-generated | `type` (8 codes or `custom`), `title` (a custom one's name, 1–40; `""` otherwise), `date` (`AAAA-MM-DD`), `km` and `costCents` (integers, absent if none), `workshop` (≤ 60), `note` (≤ 280), `createdBy` (a uid or `""`), `createdAt`, `updatedAt` — any member writes them — spec 027 |
@@ -252,6 +255,16 @@ above.
   failing. `getVehicleById` was removed for that reason, and nothing should bring a by-id read back
   without handling it.
 
+**Reporting a member** (spec 037) is `reportMember`, a callable: it checks that both people are members, copies the
+names from the documents and stores the report. Its log line, `Member reported`, is what a Google Cloud alert turns
+into an email to Alberto. **That text is part of the alert's filter**, and the alert lives only in each project's
+console: change it in both, or nobody hears about a report. It carries the reason and the id, never who. How a report
+is handled is in [`docs/GOOGLE-PLAY.md`](docs/GOOGLE-PLAY.md).
+
+`revokeInvitesOnLeave` (spec 037), `onDocumentUpdated` on `vehicles`, deletes the unused invites when someone leaves
+`memberIds`, whichever app version did it. **Only those created before that write**: it runs a few seconds later, and
+would otherwise kill the code an owner creates right after removing someone.
+
 **Every callable is declared with `CALLABLE`**, the shared options in `index.ts`: the region and
 `enforceAppCheck`, read from `ENFORCE_APP_CHECK`. Only `functions/.env.apark-617fd` sets it — versioned, no
 secrets in it, loaded only when deploying to production — so `apark-dev` and the emulators take calls
@@ -295,7 +308,7 @@ npx firebase-tools@latest functions:log
 
 ## The web pages — `web/` and `store/`
 
-Firebase Hosting serves `web/` (spec 034): the privacy policy and the account deletion page, in three languages,
+Firebase Hosting serves `web/`: the privacy policy and the account deletion page (spec 034) and the terms of use (spec 037), in three languages,
 plain HTML and CSS with a strict `Content-Security-Policy` in `firebase.json`. Deployed by hand with
 `--only hosting`; production answers at `aparkapp.es`, and the app opens it there.
 
@@ -452,6 +465,16 @@ graphify path "A" "B" --undirected
   app, when the link is opened — and before this the app stayed on tabs where everything failed. When
   an operation on the current user comes back as a dead session, `FirebaseAuthRepository` signs out
   itself, which is what triggers the exit.
+- **The terms of use are a gate inside `TabShell`, not a destination** (spec 037): it is the one place every sign-in, and
+  every session already open, goes through. It sits after the three stacks are created, so a tapped notice waits behind
+  it and opens on accepting. What the phone remembers (`terms_accepted_{uid}`) opens it without the network; otherwise it
+  asks the **server**, never the cache, for 10 seconds at most. **No answer lets the person in**, and it asks again when the
+  app comes back to the foreground: nobody is left without seeing their car. Accepting does not wait for the write.
+  An important change means raising `TERMS_VERSION`, so a new app version; fixing a typo on the web does not. The rules do not
+  require it, on purpose: 2.3.0 knows nothing about it.
+- **There is no «Bloquear», on purpose** (spec 037): people only meet inside a vehicle and only get in with a code, so
+  leaving or removing someone is the block. «Denunciar» names the person in every language, because *Report* and
+  *Signaler* are already the incident buttons.
 - **Incidents (spec 019) store only who reported and resolved, by uid**; the name comes from the
   members list the detail already loads (`getVehicleMembers`), through `whoIs`. Someone who left, or
   deleted their account, simply shows no name — there are no copies to keep in sync.

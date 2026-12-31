@@ -73,7 +73,8 @@ política TTL (ver [spec 007](specs/007-invite-cleanup/spec.md)).
 | 9 | Crear la **política TTL** de `invites` sobre `expiresAt` | **Consola** — `firebase-tools` no tiene comando de TTL. Sin ella, las invitaciones se acumulan para siempre |
 | 10 | Crear la **política TTL** del grupo de colecciones `incidents` sobre `expiresAt` | **Consola**, igual que el paso 9. Solo llevan `expiresAt` las incidencias resueltas: se borran 30 días después de resolverlas (spec 019). Sin ella se acumulan, aunque la app ya no las enseña |
 | 11 | Subir la **clave de APNs** («AparK», `.p8`) en *Configuración del proyecto → Cloud Messaging*, en la app de iOS | **Consola**. Sin ella FCM no llega a los iPhone (spec 033); ya está en los dos proyectos |
-| 12 | Desplegar los **índices**, que traen las políticas TTL de `devices` y `notificationLog` y el índice de `devices.token` | `firebase deploy --only firestore:indexes`. La primera función programada, `notifyDueDates`, crea su job de Cloud Scheduler al desplegar funciones y habilita la API sola. `notifyRegulatedEnd` crea su cola de Cloud Tasks igual, en `europe-west1` |
+| 12 | Desplegar los **índices**, que traen las políticas TTL de `devices`, `notificationLog` y `reports` y el índice de `devices.token` | `firebase deploy --only firestore:indexes`. La primera función programada, `notifyDueDates`, crea su job de Cloud Scheduler al desplegar funciones y habilita la API sola. `notifyRegulatedEnd` crea su cola de Cloud Tasks igual, en `europe-west1` |
+| 13 | Crear la **alerta de las denuncias** | **Consola**, con los pasos de [Las denuncias](#las-denuncias-spec-037). Sin ella nadie se entera de que ha llegado una |
 
 La huella SHA del paso 5 se saca del keystore de debug:
 
@@ -408,6 +409,68 @@ porque las reglas antiguas rechazan `regulatedBy`. La 2.1.0 sigue funcionando co
 En este orden: `deploy --only firestore:rules,firestore:indexes -P prod`,
 después `deploy --only functions -P prod`, y *Push Notifications* en el App ID de release antes de la
 primera IPA con la 2.1.0.
+
+## Las denuncias (spec 037)
+
+`reportMember` guarda cada denuncia en `reports`, que ninguna app puede leer, y escribe una línea en su registro:
+`Member reported`, con el motivo y el id. **Una alerta de Google Cloud** busca esa línea y manda un correo. Cómo se
+atiende está en [GOOGLE-PLAY.md](GOOGLE-PLAY.md#atender-una-denuncia).
+
+**El texto de esa línea es parte del filtro**: si cambia en `report.ts`, se cambia en las dos alertas.
+
+### Crear la alerta
+
+Una por proyecto, a mano, y **después de desplegar las funciones**. En la
+[consola de Google Cloud](https://console.cloud.google.com/logs/query), con el proyecto elegido arriba:
+
+1. *Explorador de registros*, y pegar esta consulta. Todavía no saldrá nada:
+
+   ```
+   resource.type="cloud_run_revision"
+   jsonPayload.message="Member reported"
+   ```
+
+2. En la barra de los resultados, *Acciones* → **Crear alerta de registro**.
+3. Nombre: `AparK: denuncia nueva`; en desarrollo, `AparK (desarrollo): denuncia nueva`. En la documentación:
+
+   ```
+   Motivo: ${log.extracted_label.reason}
+
+   Mirarla: https://console.firebase.google.com/project/${project}/firestore/databases/-default-/data/~2Freports~2F${log.extracted_label.reportId}
+
+   Puede haber más de una: mira toda la colección. Qué hacer: docs/GOOGLE-PLAY.md, «Atender una denuncia».
+   ```
+
+4. La consulta ya está puesta. Extraer dos etiquetas: `reason`, del campo `jsonPayload.reason`, y `reportId`, de
+   `jsonPayload.reportId`.
+5. Tiempo entre notificaciones: **5 minutos**, el mínimo. El cierre automático, como viene.
+6. Canal: un email, que se crea ahí mismo la primera vez con *Gestionar canales de notificación*. **La dirección no se
+   escribe en este repositorio.**
+7. **Probarla con una denuncia de verdad**, entre dos cuentas de prueba: llega el correo, dice el motivo y el enlace
+   abre el documento. Repetirlo con cada versión que toque las funciones: si dejara de funcionar, no avisaría.
+
+Límites: un correo cada 5 minutos y 20 al día. Es gratis al menos hasta el 2027-09-01; después, 0,35 $ al mes.
+
+### Anular los códigos sin usar
+
+`revokeInvitesOnLeave` borra los códigos sin usar de un vehículo cuando alguien deja de ser miembro: lo quitan, sale o
+elimina su cuenta. Tarda unos segundos, y respeta los creados después. En los logs sale
+`Revoked unused invitations after a member left`, con cuántos.
+
+### A producción, en este orden
+
+1. `deploy --only firestore:rules,firestore:indexes -P prod`. Sin las reglas nuevas, aceptar las normas falla.
+2. `deploy --only functions -P prod`. Sin ellas, denunciar falla.
+3. `deploy --only hosting -P prod`, con la **fecha de ese día** en las normas y en la política, en los tres idiomas.
+   La app enlaza a esas páginas.
+4. La alerta de `apark-617fd`, con su prueba.
+5. Las apps, 2.4.0. La 2.3.0 sigue funcionando con todo lo anterior.
+
+**El paso 2 enciende App Check en todas las funciones que llama la app**, no solo en `reportMember`, si no se había
+hecho ya ([GOOGLE-PLAY.md](GOOGLE-PLAY.md#6-la-prueba-cerrada), apartado 6). Si al móvil de quien revisa le falla,
+como ya pasó con Firestore, no verá los nombres de los miembros y denunciar le dirá «No se ha enviado». Antes de
+desplegarlas y de enviar la 2.4.0 hay que decidir si se deja apagado mientras tanto: `ENFORCE_APP_CHECK=false` en
+`functions/.env.apark-617fd`.
 
 ## Tests de reglas
 

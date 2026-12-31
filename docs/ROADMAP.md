@@ -295,6 +295,10 @@ Esto no es opinión: son motivos de rechazo.
    interrupción durante 14 días** ([ayuda de Play Console](https://support.google.com/googleplay/android-developer/answer/14151465)).
    Son dos semanas de calendario que no se pueden acelerar, así que hay que empezarlas antes de
    necesitarlas.
+7. **Normas de uso y denunciar**, porque los miembros de un vehículo ven lo que escriben los demás. **Hecho en la
+   [spec 037](specs/037-content-safety/spec.md)**, la 2.4.0. No hay «Bloquear»: en un vehículo solo se entra con un
+   código, y salir o quitar a alguien ya separa. **Apple pide además un filtro previo** y sí nombra el bloqueo: se
+   decide en la spec de la App Store.
 
 > **Decisión del 2026-11-24: las tiendas esperan.** La app tiene que completar más fases antes de
 > abrirla a más gente, así que la política de privacidad, la prueba cerrada y la cuenta de pago de

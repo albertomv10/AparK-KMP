@@ -10,32 +10,33 @@
 - [x] Tests en `tools/`, y las semillas
 
 ## 2. Las normas en la app
-- [ ] La versión, lo apuntado en el móvil, y leer y aceptar en `users`
-- [ ] `TermsViewModel` y la puerta en `TabShell`
-- [ ] La pantalla, en los tres idiomas
-- [ ] Los enlaces en la entrada y en «Acerca de»
+- [x] La versión, lo apuntado en el móvil, y leer y aceptar en `users`
+- [x] `TermsViewModel` y la puerta en `TabShell`
+- [x] La pantalla, en los tres idiomas
+- [x] Los enlaces en la entrada y en «Acerca de»
 
 ## 3. Denunciar
-- [ ] `ReportReason`, el repositorio y el caso de uso
-- [ ] El menú de cada miembro
-- [ ] La hoja, y dejar de compartir después
-- [ ] «Salir del vehículo», también en su diálogo
+- [x] `ReportReason`, el repositorio y el caso de uso
+- [x] El menú de cada miembro
+- [x] La hoja, y dejar de compartir después
+- [x] «Salir del vehículo», también en su diálogo
 
 ## 4. Páginas y documentos
-- [ ] Las normas, en tres idiomas, enlazadas desde todas las páginas
-- [ ] La política de privacidad y «eliminar la cuenta»
-- [ ] `GOOGLE-PLAY.md`: inventario, formularios, instrucciones de acceso y «Atender una denuncia»
-- [ ] `FIREBASE.md`: la alerta
-- [ ] `AGENTS.md`, `DATA-MODEL.md`, `NAVIGATION.md`, `ROADMAP.md` y `CHANGELOG.md`
-- [ ] La versión, 2.4.0 (12)
+- [x] Las normas, en tres idiomas, enlazadas desde todas las páginas
+- [x] La política de privacidad y «eliminar la cuenta»
+- [x] `GOOGLE-PLAY.md`: inventario, formularios, instrucciones de acceso y «Atender una denuncia»
+- [x] `FIREBASE.md`: la alerta
+- [x] `AGENTS.md`, `DATA-MODEL.md`, `NAVIGATION.md`, `ROADMAP.md` y `CHANGELOG.md`
+- [x] La versión, 2.4.0 (12)
 
 ## Verificación
-- [ ] Tests de reglas y de funciones; tests de la app; Android, Kotlin de iOS y Swift compilan
-- [ ] El recorrido con los emuladores, en Android y en iPhone
+- [x] Tests de reglas y de funciones; tests de la app; Android, Kotlin de iOS y Swift compilan
+- [x] El recorrido con los emuladores, en Android y en iPhone
 - [ ] Alberto: los textos, y cómo se ve en sus móviles
 
 ## Con permiso aparte
 - [ ] `apark-dev`: reglas, índices, funciones, páginas y su alerta
+- [ ] La fecha de las normas y de la política, en los tres idiomas: la del día en que se publiquen
 - [ ] Alberto: llega el correo; el procedimiento entero, midiendo cuánto tarda en salir la cuenta suspendida
 - [ ] PR
 - [ ] Producción: reglas e índices, funciones, páginas, alerta y, al final, las apps

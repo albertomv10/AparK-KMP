@@ -9,6 +9,16 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
 ## [Unreleased]
 
 ### Added
+- **Normas de uso y denunciar** ([spec 037](docs/specs/037-content-safety/spec.md)), la 2.4.0.
+  - **Las normas**, en español, inglés y francés, en una página propia. Se aceptan una vez por cuenta, en una pantalla
+    al entrar, también en las cuentas de antes. Sin conexión no dejan a nadie sin ver su coche. Se leen desde la
+    pantalla de entrada y en *Cuenta* → «Acerca de».
+  - **Denunciar a otro miembro**, en *Miembros* → «⋯», por lo que escribe o por cómo usa AparK. La lee una persona y se
+    responde en 72 horas como máximo; a la otra persona no se le avisa. Después, la app ofrece salir del vehículo o
+    quitar a esa persona. Una denuncia se borra a los 90 días.
+  - **Los códigos de invitación sin usar dejan de valer** cuando alguien sale de un vehículo o lo quitan. Antes servían
+    hasta 24 horas, y podía volver a entrar.
+  - La política de privacidad y la página de eliminar la cuenta cuentan qué se guarda de una denuncia.
 - **AparK, lista para Google Play** ([spec 034](docs/specs/034-google-play/spec.md)), la 2.3.0.
   - En *Cuenta*, «Acerca de»: la **política de privacidad** y las **licencias** de las librerías y los datos de
     otros que lleva la app. La política está también en la pantalla de entrada.
@@ -244,6 +254,8 @@ Este proyecto usa [Spec-Driven Development](docs/PROCESS.md); las specs viven en
   `docs/specs/_template/` y este `CHANGELOG.md`.
 
 ### Changed
+- **«Salir del vehículo»** donde ponía «Quitar de mi lista», en *Miembros*: dice lo que hace, que es dejar de
+  compartirlo ([spec 037](docs/specs/037-content-safety/spec.md)).
 - **El detalle de un vehículo es una pantalla completa, sin la barra de pestañas**, y se sale siempre
   con atrás. Antes el mapa y *Vehículos* podían tener cada uno su detalle abierto, y cambiar de
   pestaña saltaba de uno a otro. Tocar el aviso del aparcamiento regulado devuelve además cada pestaña

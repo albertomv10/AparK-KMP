@@ -115,12 +115,17 @@ En *Contenido de la aplicación*, salvo que se diga otra cosa.
 *Todas o algunas funciones están restringidas.* Se dan el email y la contraseña de la **cuenta de demostración**,
 y estas instrucciones, en inglés:
 
-> On the welcome screens, tap “Skip”. Then tap “I already have an account” and sign in with the email and password.
-> The account shares a vehicle with a second test account, so the map, the members and the pending items are not
-> empty. No code or second factor is needed.
+> On the welcome screens, tap “Skip”, then “I already have an account”, and sign in. Accept the terms of use. The
+> account shares a vehicle with a second test account. To report a person: Vehicles > the vehicle > Members > ⋯ >
+> Report this person. To stop sharing: Remove from vehicle, or Leave vehicle. There is no separate Block: people
+> only meet inside a vehicle, and only join with a code from its owner. No second factor is needed.
 
 La cuenta la crea Alberto desde la app de producción, con dos direcciones suyas ya verificadas, un vehículo
 compartido entre las dos y aparcado. La contraseña solo se escribe en Play Console.
+
+**Antes de cada envío, quitarle las normas aceptadas**, o quien revisa no las verá: en Firestore, `apark-617fd` →
+`users` → el documento de esa cuenta → borrar el campo `terms`. Un móvil donde ya se aceptaron con esa cuenta no
+vuelve a preguntar, porque lo recuerda él; el de quien revisa es otro.
 
 ### Anuncios, noticias, salud, finanzas, Administración pública
 
@@ -129,7 +134,7 @@ metido una librería. Es una declaración aparte, fácil de saltarse, y sin ella
 
 ### Clasificación del contenido
 
-Categoría *Todos los demás tipos de aplicaciones*. Todo que no, salvo tres:
+Categoría *Todos los demás tipos de aplicaciones*. Con la 2.3.0, todo que no, salvo tres:
 
 - **¿Los usuarios pueden interactuar o intercambiar contenido, por voz, texto, imágenes o audio?** Sí: los miembros
   de un vehículo ven las notas de los demás.
@@ -137,8 +142,14 @@ Categoría *Todos los demás tipos de aplicaciones*. Todo que no, salvo tres:
 - **¿Comparte la ubicación física y precisa con otros usuarios?** Sí: la del vehículo aparcado, con sus miembros.
 
 Las que hacen dudar, y son que no: si el contenido de los usuarios es el principal (lo es dónde está el coche), si es
-informativa o educativa, y si se puede **bloquear, informar o moderar**. Estas últimas cambiarán si se hace la spec
-de normas de uso, y entonces hay que volver a rellenar el cuestionario.
+informativa o educativa, y si se puede **bloquear, informar o moderar**.
+
+**Con la 2.4.0 en la prueba, y no antes, se contesta otra vez** ([spec 037](specs/037-content-safety/spec.md)):
+
+- **Denunciar a personas o contenido, y moderar**: sí.
+- **Bloquear**: no, salvo que la pregunta incluya quitar a alguien o salir del grupo. Las instrucciones de acceso
+  explican por qué no hace falta.
+- Lo demás, igual.
 
 Resultado del 2026-12-30: PEGI 3, con «Interacción de usuarios» y «Ubicación compartida».
 
@@ -161,16 +172,19 @@ Solo **18 años o más**. No atrae a niños.
 | Dato, con el nombre de Google | Obligatorio | Para qué |
 |---|---|---|
 | Ubicación aproximada y precisa | No | Funciones de la app |
-| Nombre | No | Funciones de la app · Gestión de la cuenta |
-| Dirección de correo electrónico | Sí | Funciones de la app · Gestión de la cuenta |
-| IDs de usuario | Sí | Funciones de la app · Gestión de la cuenta · Análisis |
+| Nombre | No | Funciones de la app · Gestión de la cuenta · Prevención del fraude y seguridad |
+| Dirección de correo electrónico | Sí | Funciones de la app · Gestión de la cuenta · Prevención del fraude y seguridad |
+| IDs de usuario | Sí | Funciones de la app · Gestión de la cuenta · Análisis · Prevención del fraude y seguridad |
 | Otra información personal: la matrícula | Sí | Funciones de la app |
-| Otro contenido generado por el usuario: vehículos, incidencias, vencimientos, mantenimiento | No | Funciones de la app |
+| Otro contenido generado por el usuario: vehículos, incidencias, vencimientos, mantenimiento, denuncias | No | Funciones de la app · Prevención del fraude y seguridad |
 | Registros de fallos | Sí | Análisis |
 | Diagnóstico | Sí | Análisis |
 | IDs de dispositivo u otros: la instalación y los avisos | Sí | Funciones de la app · Prevención del fraude y seguridad |
 
 «Análisis» es la palabra de Google para diagnosticar fallos también. La app no mide el uso.
+
+La **seguridad** en el nombre, el email, el ID y el contenido es por las denuncias, desde la 2.4.0. Con la 2.3.0 solo
+estaba en los IDs de dispositivo: hay que cambiarlo en Play Console al subirla.
 
 ### Servicio en primer plano
 
@@ -257,6 +271,7 @@ set-app-locales com.albertomedina.apark.debug --locales es-ES`.
      de unos 10 KB, `androidx.graphics.path` y la de DataStore; la app no tiene nada nativo suyo. Lo que sirve para
      leer nuestros fallos, el mapa de R8, ya va dentro del AAB.
 5. Si la versión **guarda un dato nuevo**, antes: el inventario, la política en `web/` y *Seguridad de los datos*.
+6. Quitarle a la cuenta de demostración las normas aceptadas ([Acceso a la aplicación](#acceso-a-la-aplicación)).
 
 ## Atender una petición de borrado
 
@@ -277,6 +292,46 @@ Llega a `contacto@aparkapp.es`. Hay **30 días**, y la respuesta es de una perso
 **Si solo piden borrar algunos datos**, los pasos 1 y 2 son los mismos. Después se borra a mano en Firestore lo que
 digan, y nada más: en un vehículo compartido, lo que han apuntado otros no es suyo.
 
+## Atender una denuncia
+
+Se responde en **72 horas** como máximo, que es lo que dicen las normas y la app, y se intenta en 24. Todo se escribe
+desde `contacto@aparkapp.es`, y **a la persona denunciada nunca se le dice quién ha sido**, ni con pistas.
+
+1. **Llega un correo de Google Cloud** con el motivo y el enlace a la denuncia. Dos en menos de 5 minutos dan un solo
+   correo, así que hay que mirar **toda** la colección `reports` de `apark-617fd`. Quien no tiene cuenta, o ya no
+   comparte el vehículo, escribe a `contacto@aparkapp.es`.
+2. **Confirmar que ha llegado**, a `reporterEmail`. Si cuenta un peligro para alguien, decirle que llame al 112; y si
+   parece haber riesgo para la vida de una persona, avisar también nosotros a la policía.
+3. **Buscar lo que ha escrito** la persona denunciada (`reportedId`), mirando solo lo que haga falta:
+
+   | Dónde | Qué | ¿Dice de quién es? |
+   |---|---|---|
+   | `users/{reportedId}` | `name` | Sí |
+   | `vehicles/{vehicleId}` | `name`, `make`, `model`, `licensePlate` | Sí, si es `ownerId` |
+   | `vehicles/{vehicleId}` | `defaultPlace.name` | No |
+   | `…/incidents` | `title`, `note` | Sí: `reportedBy` |
+   | `…/maintenance` | `title`, `workshop`, `note` | Quién lo apuntó, `createdBy`; no quién lo editó después |
+   | `…/reminders` | `title`, `note` | No |
+
+4. **Quitarlo.** Si sobra la nota, se deja en `""`; si sobra todo, se borra el documento. No avisa a nadie. El nombre
+   se cambia en `users`, y la función `propagateUserProfile` lo copia donde haga falta.
+5. **Decidir**: nada, avisar, suspender o eliminar la cuenta. No se media en de quién es un vehículo.
+   - **Suspender**: consola de Firebase → *Authentication* → la persona → *Inhabilitar cuenta*. **No la echa al
+     momento**: el pase que ya tiene vale hasta una hora. Después, borrar los documentos de `users/{uid}/devices`, o
+     seguirá recibiendo avisos.
+   - **Si corre prisa**, además, quitar su uid de `memberIds` en cada vehículo. Si es la dueña y hay más miembros,
+     antes se pone a otro en `ownerId`.
+   - **Eliminar**: borrar el usuario en *Authentication*, como en una petición de borrado. La denuncia se queda.
+6. **Contar la decisión a los dos**, cada uno en su email. A quien denunció, qué se ha hecho. A la otra persona, si le
+   afecta, qué texto o qué uso, qué norma incumple, qué se ha hecho y que puede responder si no está de acuerdo. Su
+   email está en *Authentication*.
+7. La denuncia **se borra sola a los 90 días**. No se copia a ningún otro sitio.
+
+**Los emails de Apple.** Quien entra con «Ocultar mi email» tiene uno de `privaterelay.appleid.com`, y Apple solo
+entrega lo que mandan los remitentes registrados: `contacto@aparkapp.es` se da de alta en Apple Developer, en
+*Certificates, Identifiers & Profiles → Services → Sign in with Apple for Email Communication*. Vale también para
+las peticiones de borrado.
+
 ## Inventario de datos
 
 De aquí salen la política de privacidad y *Seguridad de los datos*. **Si cambia, cambian las tres cosas.**
@@ -291,11 +346,13 @@ De aquí salen la política de privacidad y *Seguridad de los datos*. **Si cambi
 | Invitaciones | `invites` | Nadie: solo el servidor | 24 horas de validez, y unos 7 días más |
 | Móviles: token de avisos, plataforma, idioma | `users/{uid}/devices` | La persona | 60 días sin abrir la app |
 | Qué avisos quiere y qué vehículos silencia | `users` | La persona | Hasta borrar la cuenta |
+| Qué versión de las normas aceptó y cuándo | `users` | La persona | Hasta borrar la cuenta |
+| Denuncias: motivo, comentario, quién, su email, a quién, y los nombres de esa persona, el vehículo y su plaza | `reports` | Alberto | 90 días, aunque se elimine una de las cuentas |
 | Avisos enviados: una clave, sin contenido | `notificationLog` | Nadie | 30 días |
 | Fallos, con el uid, el modelo y la versión | Crashlytics | Alberto | 90 días |
 | Identificador de instalación de Firebase | Google | Google | Hasta 180 días tras borrarse |
 | IP y registros técnicos, con el uid | Firebase Auth, Cloud Functions | Alberto y Google | Unas semanas · 30 días |
-| La hora de fin y el aviso, el tema, el último vehículo | Solo en el móvil | La persona | Hasta desinstalar |
+| La hora de fin y el aviso, el tema, el último vehículo, las normas aceptadas | Solo en el móvil | La persona | Hasta desinstalar |
 
 - **Dónde**: Firestore, en `eur3`; las funciones, en `europe-west4` y `europe-west1`. Auth, los avisos, Crashlytics
   y el evento que dispara `cleanupDeletedAccount` son globales: salen de la UE.
