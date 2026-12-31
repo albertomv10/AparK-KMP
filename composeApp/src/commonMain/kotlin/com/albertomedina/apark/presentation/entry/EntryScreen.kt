@@ -9,6 +9,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +35,8 @@ import apark.composeapp.generated.resources.entry_sign_in
 import apark.composeapp.generated.resources.entry_title
 import apark.composeapp.generated.resources.privacy_policy
 import apark.composeapp.generated.resources.privacy_policy_url
+import apark.composeapp.generated.resources.terms
+import apark.composeapp.generated.resources.terms_url
 import com.albertomedina.apark.presentation.components.AparkButton
 import com.albertomedina.apark.presentation.components.AparkButtonVariant
 import com.albertomedina.apark.presentation.components.AparkLink
@@ -47,6 +51,7 @@ import org.jetbrains.compose.resources.stringResource
  * La entrada (spec 031): la marca sobre el azul, con unas calles al 9 % detrás, y las dos puertas,
  * crear cuenta o entrar con la que ya se tiene. Aquí se llega tras el carrusel y al cerrar sesión.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EntryScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
     LightStatusBarIcons()
@@ -101,12 +106,12 @@ fun EntryScreen(onCreateAccount: () -> Unit, onSignIn: () -> Unit) {
                     fullWidth = true
                 )
                 // Antes de dar ningún dato: toda cuenta nueva pasa por aquí, también las de Google y Apple.
+                val termsUrl = stringResource(Res.string.terms_url)
                 val policyUrl = stringResource(Res.string.privacy_policy_url)
-                AparkLink(
-                    stringResource(Res.string.privacy_policy),
-                    onClick = { runCatching { uriHandler.openUri(policyUrl) } },
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
+                FlowRow(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.Center) {
+                    AparkLink(stringResource(Res.string.terms), onClick = { runCatching { uriHandler.openUri(termsUrl) } })
+                    AparkLink(stringResource(Res.string.privacy_policy), onClick = { runCatching { uriHandler.openUri(policyUrl) } })
+                }
             }
         }
     }

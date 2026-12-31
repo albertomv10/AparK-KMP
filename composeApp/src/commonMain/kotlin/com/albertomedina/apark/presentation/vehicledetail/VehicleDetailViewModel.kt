@@ -66,6 +66,8 @@ class VehicleDetailViewModel(
             is VehicleDetailEvent.ActionRequested -> _uiState.update { it.copy(pendingAction = event.action) }
             VehicleDetailEvent.ActionDismissed -> _uiState.update { it.copy(pendingAction = null) }
             VehicleDetailEvent.ActionConfirmed -> confirmPending()
+            is VehicleDetailEvent.ReportRequested -> _uiState.update { it.copy(reporting = event.member) }
+            VehicleDetailEvent.ReportDismissed -> _uiState.update { it.copy(reporting = null) }
             VehicleDetailEvent.ShareClicked -> createInvite()
             VehicleDetailEvent.InviteDismissed -> _uiState.update { it.copy(invite = null) }
             VehicleDetailEvent.SnackBarDismissed -> _uiState.update { it.copy(snackbarMessage = null) }
@@ -110,7 +112,7 @@ class VehicleDetailViewModel(
         if (vehicle == null) {
             if (leavingBySelf) return
             membersJob?.cancel()
-            _uiState.update { it.copy(isLoading = false, isGone = true, vehicle = null, pendingAction = null) }
+            _uiState.update { it.copy(isLoading = false, isGone = true, vehicle = null, pendingAction = null, reporting = null) }
             return
         }
 
@@ -223,6 +225,18 @@ internal fun memberRows(members: List<VehicleMember>, ownerId: String, currentUs
     return rows.filter { it.isOwner } + rows.filterNot { it.isOwner }
 }
 
+enum class MemberAction { MAKE_OWNER, REMOVE, REPORT }
+
+/**
+ * Lo que se puede hacer con un miembro, en el orden del menú. A uno mismo, nada: salir está debajo de la
+ * lista. Denunciar puede cualquiera a cualquiera, también al dueño (spec 037); lo demás es del dueño.
+ */
+internal fun memberActions(row: MemberRow, isOwner: Boolean): List<MemberAction> = when {
+    row.isMe -> emptyList()
+    isOwner -> listOf(MemberAction.MAKE_OWNER, MemberAction.REMOVE, MemberAction.REPORT)
+    else -> listOf(MemberAction.REPORT)
+}
+
 sealed interface MembersState {
     data object Loading : MembersState
     data object Error : MembersState
@@ -247,6 +261,8 @@ data class VehicleDetailUiState(
     val loadFailed: Boolean = false,
     val members: MembersState = MembersState.Loading,
     val pendingAction: DetailAction? = null,
+    /** A quién se está denunciando: la hoja está abierta (spec 037). */
+    val reporting: VehicleMember? = null,
     val isWorking: Boolean = false,
     /** Lo has borrado o te has salido desde aquí, y ha salido bien: la pantalla se cierra. */
     val closeRequested: Boolean = false,
@@ -264,6 +280,8 @@ sealed class VehicleDetailEvent {
     data class ActionRequested(val action: DetailAction) : VehicleDetailEvent()
     data object ActionDismissed : VehicleDetailEvent()
     data object ActionConfirmed : VehicleDetailEvent()
+    data class ReportRequested(val member: VehicleMember) : VehicleDetailEvent()
+    data object ReportDismissed : VehicleDetailEvent()
     data object ShareClicked : VehicleDetailEvent()
     data object InviteDismissed : VehicleDetailEvent()
     data object SnackBarDismissed : VehicleDetailEvent()

@@ -69,6 +69,9 @@ import apark.composeapp.generated.resources.account_about
 import apark.composeapp.generated.resources.account_licenses
 import apark.composeapp.generated.resources.privacy_policy
 import apark.composeapp.generated.resources.privacy_policy_url
+import apark.composeapp.generated.resources.terms
+import apark.composeapp.generated.resources.terms_url
+import androidx.compose.material.icons.outlined.Gavel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -205,7 +208,15 @@ fun AccountScreen(
             // en el idioma de la app: Google Play la pide en una dirección pública y enlazada desde aquí.
             SectionTitle(stringResource(Res.string.account_about), start = 4.dp)
             RowGroup {
+                val termsUrl = stringResource(Res.string.terms_url)
                 val policyUrl = stringResource(Res.string.privacy_policy_url)
+                AparkRow(
+                    title = stringResource(Res.string.terms),
+                    icon = Icons.Outlined.Gavel,
+                    divider = true,
+                    onClick = { runCatching { uriHandler.openUri(termsUrl) } },
+                    trailing = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = c.textTertiary, modifier = Modifier.size(20.dp)) }
+                )
                 AparkRow(
                     title = stringResource(Res.string.privacy_policy),
                     icon = Icons.Outlined.PrivacyTip,

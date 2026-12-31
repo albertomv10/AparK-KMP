@@ -30,4 +30,13 @@ interface UserRepository {
      * it already matches, or if the document does not exist yet.
      */
     suspend fun syncEmail(userId: String, email: String): Result<Unit>
+
+    /**
+     * Qué versión de las normas de uso aceptó esta persona (spec 037), 0 si ninguna. Lo pregunta **al
+     * servidor**: la caché puede no saber que las aceptó en otro móvil. Sin conexión falla.
+     */
+    suspend fun acceptedTermsVersion(userId: String): Result<Int>
+
+    /** Apunta que las acepta, con la hora del servidor. **Sin conexión no termina**, como [setVehicleOrder]. */
+    suspend fun acceptTerms(userId: String, version: Int): Result<Unit>
 }

@@ -68,6 +68,11 @@ import com.albertomedina.apark.domain.usecase.RegisterUseCase
 import com.albertomedina.apark.domain.usecase.SetVehicleOrderUseCase
 import com.albertomedina.apark.domain.usecase.RemoveUserFromVehicleUseCase
 import com.albertomedina.apark.domain.usecase.GetVehicleMembersUseCase
+import com.albertomedina.apark.presentation.report.ReportMemberViewModel
+import com.albertomedina.apark.presentation.terms.TermsViewModel
+import com.albertomedina.apark.domain.usecase.AcceptTermsUseCase
+import com.albertomedina.apark.domain.usecase.CheckTermsUseCase
+import com.albertomedina.apark.domain.usecase.ReportMemberUseCase
 import com.albertomedina.apark.domain.usecase.RemoveVehicleMemberUseCase
 import com.albertomedina.apark.domain.usecase.TransferVehicleOwnershipUseCase
 import com.albertomedina.apark.domain.usecase.SignOutUseCase
@@ -195,6 +200,7 @@ val sharedModule = module {
     factory { SetRegulatedUntilUseCase(authRepository = get(), repository = get()) }
     factory { RemoveDefaultPlaceUseCase(repository = get()) }
     factory { GetVehicleMembersUseCase(memberRepository = get()) }
+    factory { ReportMemberUseCase(memberRepository = get()) }
     factory { GetLastVehicleLocationUseCase(repository = get()) }
     factory { UpdateVehicleLocationUseCase(
         vehicleRepository = get(),
@@ -222,6 +228,8 @@ val sharedModule = module {
     // User
     factory { GetUserUseCase(repository = get()) }
     factory { UpdateUserNameUseCase(authRepository = get(), userRepository = get()) }
+    factory { CheckTermsUseCase(userRepository = get(), settingsRepository = get()) }
+    factory { AcceptTermsUseCase(userRepository = get(), settingsRepository = get()) }
     factory { SyncUserProfileUseCase(authRepository = get(), userRepository = get()) }
     factory { ChangeEmailUseCase(authRepository = get()) }
     factory { ChangePasswordUseCase(authRepository = get()) }
@@ -332,6 +340,18 @@ val sharedModule = module {
             crashReporter = get()
         )
     }
+
+    viewModel {
+        TermsViewModel(
+            authRepository = get(),
+            checkTerms = get(),
+            acceptTerms = get(),
+            signOutUseCase = get(),
+            crashReporter = get()
+        )
+    }
+
+    viewModel { ReportMemberViewModel(reportMember = get(), crashReporter = get()) }
 
     viewModel {
         RegulatedParkingViewModel(setRegulatedUntil = get(), store = get(), reminders = get())

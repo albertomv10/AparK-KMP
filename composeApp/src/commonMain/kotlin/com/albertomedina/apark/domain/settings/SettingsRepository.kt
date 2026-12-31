@@ -43,4 +43,11 @@ interface SettingsRepository {
      */
     suspend fun lastParkedVehicle(userId: String): String?
     suspend fun setLastParkedVehicle(userId: String, vehicleId: String?)
+
+    /**
+     * Qué versión de las normas de uso sabe **este móvil** que aceptó [userId] (spec 037), 0 si no lo sabe.
+     * Lo que cuenta es lo guardado en su cuenta; esto es para no preguntarlo en cada arranque.
+     */
+    suspend fun acceptedTerms(userId: String): Int
+    suspend fun setAcceptedTerms(userId: String, version: Int)
 }

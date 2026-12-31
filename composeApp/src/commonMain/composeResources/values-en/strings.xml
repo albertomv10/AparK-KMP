@@ -98,13 +98,13 @@
     <string name="vehicles_move_up">Move up</string>
     <string name="vehicles_move_down">Move down</string>
     <string name="delete_vehicle_action">Delete vehicle</string>
-    <string name="remove_vehicle_action">Remove from my list</string>
+    <string name="remove_vehicle_action">Leave vehicle</string>
     <string name="delete_vehicle_confirm_title">Delete %1$s?</string>
     <string name="delete_vehicle_confirm_message">This deletes the vehicle completely and for all of its members, and cannot be undone. If you want the vehicle to remain, transfer ownership to another member first.</string>
     <string name="delete_vehicle_confirm_action">Delete</string>
-    <string name="remove_vehicle_confirm_title">Remove %1$s from your list?</string>
-    <string name="remove_vehicle_confirm_message">The vehicle will no longer appear in your list, but it will still exist for the other members.</string>
-    <string name="remove_vehicle_confirm_action">Remove</string>
+    <string name="remove_vehicle_confirm_title">Leave %1$s?</string>
+    <string name="remove_vehicle_confirm_message">You will no longer see the vehicle or share it with the other members, who will keep it. You will need a new code to come back.</string>
+    <string name="remove_vehicle_confirm_action">Leave</string>
     <string name="cancel">Cancel</string>
     <string name="delete_vehicle_error">Could not complete the action. Please try again</string>
     <string name="reorder_error">Could not change the order. Please try again</string>
@@ -610,4 +610,43 @@
     <string name="account_licenses">Licences</string>
     <string name="licenses_intro">AparK uses these projects made by other people. Thanks to all of them.</string>
     <string name="licenses_open_terms">View the terms</string>
+
+    <!-- Las normas de uso (spec 037) -->
+    <string name="terms">Terms of use</string>
+    <string name="terms_url">https://aparkapp.es/en/terms</string>
+    <string name="terms_title">Before you start</string>
+    <string name="terms_intro">In AparK, the other members of a vehicle can see what you write. To use it, accept the terms of use:</string>
+    <string name="terms_point_adults">It's for people aged 18 or over.</string>
+    <string name="terms_point_content">No threats, insults, hate, sexual or illegal content, or other people's private details.</string>
+    <string name="terms_point_surveillance">Don't use it to keep watch on a person.</string>
+    <string name="terms_point_report">If someone breaks them, report that person in the vehicle's members. We answer within 72 hours.</string>
+    <string name="terms_read">Read the full terms</string>
+    <string name="terms_privacy_updated">We have also updated the privacy policy: it now explains what we keep from a report.</string>
+    <string name="terms_accept">Accept and continue</string>
+
+    <!-- Denunciar a un miembro (spec 037) -->
+    <string name="report_member_action">Report this person</string>
+    <string name="report_title">Report %1$s</string>
+    <string name="report_intro">For something they wrote or for how they use AparK.</string>
+    <string name="report_reason">Reason</string>
+    <string name="report_reason_harassment">Harassment or threats</string>
+    <string name="report_reason_hate">Insults or hate</string>
+    <string name="report_reason_sexual">Sexual content</string>
+    <string name="report_reason_private_data">Someone's private details</string>
+    <string name="report_reason_surveillance">Keeping watch on someone</string>
+    <string name="report_reason_impersonation">Pretending to be someone else</string>
+    <string name="report_reason_other">Something else</string>
+    <string name="report_comment_optional">Comment (optional)</string>
+    <string name="report_comment_required">Tell us what's wrong</string>
+    <string name="report_comment_hint">If it's about a text, say where it is.</string>
+    <string name="report_who_reads">Alberto, who makes AparK, will read it. %1$s won't be told.</string>
+    <string name="report_send">Send report</string>
+    <string name="report_sending">Sending…</string>
+    <string name="report_error">It wasn't sent. Check your connection and try again.</string>
+    <string name="report_error_not_member">It wasn't sent: that person is no longer in this vehicle. Write to us at contacto@aparkapp.es.</string>
+    <string name="report_sent_title">Report sent</string>
+    <string name="report_sent_body">We'll reply within 72 hours, to your account's email.</string>
+    <string name="report_sent_remove">If you want, you can stop sharing %2$s with %1$s now.</string>
+    <string name="report_sent_leave">If you want, you can stop sharing %1$s now.</string>
+    <string name="report_remove_member">Remove %1$s from the vehicle</string>
 </resources>

@@ -11,6 +11,10 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import com.albertomedina.apark.presentation.notifications.NotificationPrompt
 import com.albertomedina.apark.presentation.regulated.ParkingRemindersViewModel
+import com.albertomedina.apark.presentation.terms.TermsChecking
+import com.albertomedina.apark.presentation.terms.TermsGate
+import com.albertomedina.apark.presentation.terms.TermsScreen
+import com.albertomedina.apark.presentation.terms.TermsViewModel
 import com.albertomedina.apark.utils.PendingVehicleOpen
 import com.albertomedina.apark.utils.VehicleOpenTarget
 import androidx.compose.runtime.LaunchedEffect
@@ -74,6 +78,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun TabShell(
     onSignedOut: () -> Unit,
     session: SessionViewModel = koinViewModel(),
+    terms: TermsViewModel = koinViewModel(),
     pendingCount: PendingCountViewModel = koinViewModel(),
     mapSelection: MapSelection = koinInject(),
     /** Cancela los avisos del aparcamiento regulado que ya no valen (spec 030). Solo hace falta crearlo. */
@@ -90,6 +95,7 @@ fun TabShell(
     // (spec 036). Va aquí, y no en el mapa, porque cuenta también si se estaba en otra pestaña.
     LifecycleStartEffect(mapSelection) {
         mapSelection.onAppShown()
+        terms.onAppShown()
         onStopOrDispose { mapSelection.onAppHidden() }
     }
 
@@ -154,6 +160,16 @@ fun TabShell(
             }
             PendingVehicleOpen.handled()
         }
+    }
+
+    // Las normas de uso (spec 037), antes que nada de lo que se ve. Van aquí y no como un destino porque por
+    // `TabShell` pasan todas las formas de entrar, y **después** de las pilas y del aviso de arriba: si se
+    // venía de tocar uno, su vehículo ya está puesto y sale al aceptar.
+    val termsState by terms.uiState.collectAsState()
+    when (termsState.gate) {
+        TermsGate.CHECKING -> return TermsChecking()
+        TermsGate.REQUIRED -> return TermsScreen(termsState, onAccept = terms::accept, onSignOut = terms::signOut)
+        TermsGate.OPEN -> Unit
     }
 
     val stack = when (currentTab) {

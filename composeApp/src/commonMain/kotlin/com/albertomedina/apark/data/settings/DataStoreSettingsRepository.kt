@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.albertomedina.apark.domain.settings.SettingsRepository
 import com.albertomedina.apark.domain.settings.ThemeMode
@@ -75,6 +76,15 @@ class DataStoreSettingsRepository(
             if (vehicleId == null) prefs.remove(lastParkedKey(userId)) else prefs[lastParkedKey(userId)] = vehicleId
         }
     }
+
+    override suspend fun acceptedTerms(userId: String): Int =
+        dataStore.data.catch { emit(emptyPreferences()) }.first()[acceptedTermsKey(userId)] ?: 0
+
+    override suspend fun setAcceptedTerms(userId: String, version: Int) {
+        dataStore.edit { it[acceptedTermsKey(userId)] = version }
+    }
+
+    private fun acceptedTermsKey(userId: String) = intPreferencesKey("terms_accepted_$userId")
 
     private fun lastParkedKey(userId: String) = stringPreferencesKey("last_parked_$userId")
 
