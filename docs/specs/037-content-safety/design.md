@@ -46,7 +46,8 @@ disparador que anula códigos, y páginas y documentos. Nada de lo nuevo es obli
   aceptar, sin código para eso.
 - **`TermsViewModel`** (`presentation/terms/`), con tres estados: comprobando, abierta y pendiente.
   1. Si el móvil ya sabe que esa cuenta aceptó esta versión, abre. Sin red y sin parpadeo: es el caso de cada arranque.
-  2. Si no lo sabe, pregunta **al servidor** (`get(Source.SERVER)`), con 3 segundos como máximo, sobre el fondo liso.
+  2. Si no lo sabe, pregunta **al servidor** (`get(Source.SERVER)`), con 10 segundos como máximo, sobre el fondo liso.
+     Eran 3 en el plan: probándolo, un móvil lento recién encendido no llegaba y entraba sin verlas.
      No vale la caché: puede no saber que se aceptó en otro móvil.
   3. Aceptadas: lo apunta y abre. Sin aceptar: enseña la pantalla. **Sin respuesta: deja pasar**, y vuelve a preguntar
      cuando la app vuelve a primer plano (`LifecycleStartEffect`, que ya está ahí).
@@ -85,7 +86,7 @@ En inglés, «Terms of use», y en francés, «Conditions d'utilisation»: son l
 
 > **Denunciar a Edu** · Tiguan — Por algo que ha escrito o por cómo usa AparK.
 > Motivo: *los siete chips* · Comentario (opcional): «Si es por un texto, di dónde está»
-> La leerá Alberto, que hace AparK. A Edu no se le avisa. — **Enviar denuncia**
+> La leerá Alberto Medina, que hace AparK. A la otra persona no se le avisa. — **Enviar denuncia**
 >
 > **Denuncia enviada** — Te responderemos en 72 horas como máximo, en el email de tu cuenta.
 

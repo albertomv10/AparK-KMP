@@ -639,7 +639,7 @@
     <string name="report_comment_optional">Comment (optional)</string>
     <string name="report_comment_required">Tell us what's wrong</string>
     <string name="report_comment_hint">If it's about a text, say where it is.</string>
-    <string name="report_who_reads">Alberto, who makes AparK, will read it. %1$s won't be told.</string>
+    <string name="report_who_reads">Alberto Medina, who makes AparK, will read it. The other person won't be told.</string>
     <string name="report_send">Send report</string>
     <string name="report_sending">Sending…</string>
     <string name="report_error">It wasn't sent. Check your connection and try again.</string>

@@ -26,7 +26,11 @@ class CheckTermsUseCase(
     }
 
     companion object {
-        val ANSWER_TIMEOUT = 3.seconds
+        /**
+         * Lo mismo que tarda Firestore en darse por desconectado. Con 3 segundos, un móvil lento recién
+         * encendido entraba sin ver las normas. Sin red no se llega a esperar: el fallo es inmediato.
+         */
+        val ANSWER_TIMEOUT = 10.seconds
     }
 }
 

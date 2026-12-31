@@ -84,7 +84,7 @@ fun ReportMemberSheet(
                 onStopSharing()
             }
         } else {
-            Form(state, memberName, sheet, viewModel::onEvent) {
+            Form(state, sheet, viewModel::onEvent) {
                 viewModel.onEvent(ReportEvent.SendClicked(vehicleId, memberId))
             }
         }
@@ -95,7 +95,6 @@ fun ReportMemberSheet(
 @Composable
 private fun Form(
     state: ReportUiState,
-    memberName: String,
     sheet: FormSheetScope,
     onEvent: (ReportEvent) -> Unit,
     onSend: () -> Unit
@@ -136,7 +135,7 @@ private fun Form(
         keyboardActions = sheet.closeKeyboard,
         modifier = Modifier.fillMaxWidth()
     )
-    Text(stringResource(Res.string.report_who_reads, memberName), style = AparKTheme.type.bodyS, color = c.textSecondary)
+    Text(stringResource(Res.string.report_who_reads), style = AparKTheme.type.bodyS, color = c.textSecondary)
     state.error?.let { error ->
         Text(
             stringResource(if (error == ReportError.NOT_MEMBER) Res.string.report_error_not_member else Res.string.report_error),
