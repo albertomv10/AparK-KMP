@@ -615,14 +615,11 @@
     <string name="terms">Terms of use</string>
     <string name="terms_url">https://aparkapp.es/en/terms</string>
     <string name="terms_title">Before you start</string>
-    <string name="terms_intro">In AparK, the other members of a vehicle can see what you write. To use it, accept the terms of use:</string>
-    <string name="terms_point_adults">It's for people aged 18 or over.</string>
-    <string name="terms_point_content">Don't write anything offensive or illegal, or other people's private details.</string>
-    <string name="terms_point_surveillance">Don't use it to keep watch on a person.</string>
-    <string name="terms_point_report">If someone breaks them, report that person in the vehicle's members. We answer within 72 hours.</string>
-    <string name="terms_read">Read the full terms</string>
-    <string name="terms_privacy_updated">We have also updated the privacy policy: it now explains what we keep from a report.</string>
-    <string name="terms_accept">Accept and continue</string>
+    <string name="terms_check_accept">I'm 18 or over and I accept the</string>
+    <string name="terms_check_accept_link">terms of use</string>
+    <string name="terms_check_policy">I've read the</string>
+    <string name="terms_check_policy_link">privacy policy</string>
+    <string name="terms_continue">Continue</string>
 
     <!-- Denunciar a un miembro (spec 037) -->
     <string name="report_member_action">Report this person</string>

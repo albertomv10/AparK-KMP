@@ -615,14 +615,11 @@
     <string name="terms">Conditions d'utilisation</string>
     <string name="terms_url">https://aparkapp.es/fr/conditions</string>
     <string name="terms_title">Avant de commencer</string>
-    <string name="terms_intro">Dans AparK, les autres membres du véhicule voient ce que tu écris. Pour l'utiliser, accepte les conditions d'utilisation :</string>
-    <string name="terms_point_adults">L'app est réservée aux plus de 18 ans.</string>
-    <string name="terms_point_content">N'écris rien d'offensant ou d'illégal, ni de données privées d'autrui.</string>
-    <string name="terms_point_surveillance">Ne l'utilise pas pour surveiller une personne.</string>
-    <string name="terms_point_report">Si quelqu'un ne les respecte pas, signale cette personne dans les membres du véhicule. Nous répondons sous 72 heures.</string>
-    <string name="terms_read">Lire les conditions complètes</string>
-    <string name="terms_privacy_updated">Nous avons aussi mis à jour la politique de confidentialité : elle explique ce qui est conservé d'un signalement.</string>
-    <string name="terms_accept">Accepter et continuer</string>
+    <string name="terms_check_accept">J'ai 18 ans ou plus et j'accepte les</string>
+    <string name="terms_check_accept_link">conditions d'utilisation</string>
+    <string name="terms_check_policy">J'ai lu la</string>
+    <string name="terms_check_policy_link">politique de confidentialité</string>
+    <string name="terms_continue">Continuer</string>
 
     <!-- Denunciar a un miembro (spec 037) -->
     <string name="report_member_action">Signaler cette personne</string>

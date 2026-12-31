@@ -59,14 +59,14 @@ disparador que anula códigos, y páginas y documentos. Nada de lo nuevo es obli
 
 **El texto de la pantalla** (se desplaza; los botones quedan fijos abajo):
 
-> **Antes de empezar** — En AparK, lo que escribes lo ven los demás miembros del vehículo. Para usarla, acepta las normas:
-> · Es para mayores de 18 años.
-> · No escribas nada ofensivo o ilegal, ni datos privados de otras personas.
-> · No la uses para vigilar a una persona.
-> · Si alguien no cumple, denúncialo en *Miembros*. Respondemos en 72 horas como máximo.
+> **Antes de empezar**
+> ☐ Tengo 18 años o más y acepto las [normas de uso]
+> ☐ He leído la [política de privacidad]
 >
-> [Leer las normas completas] · También hemos actualizado la [política de privacidad].
-> **Aceptar y continuar** / Cerrar sesión
+> **Continuar** (apagado hasta marcar las dos) / Cerrar sesión
+
+Tocar el enlace abre la página; tocar el resto de la línea marca la casilla. Las casillas sobreviven a salir a leerlas. No
+se guarda nada más que antes: `terms`, con la versión y la hora.
 
 En inglés, «Terms of use», y en francés, «Conditions d'utilisation»: son las palabras que busca quien revisa.
 

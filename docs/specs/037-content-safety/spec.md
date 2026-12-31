@@ -83,8 +83,9 @@ vehículo solo se entra escribiendo un código, que solo puede crear su dueño.
    - cómo se deja de compartir con alguien: salir del vehículo o, si es tuyo, quitar a esa persona;
    - el contacto, también para quien no tiene cuenta, y que ante un peligro hay que llamar al 112.
 2. **Dada** una cuenta que no las ha aceptado, nueva o de antes, y entre con email, Google o Apple, **cuando** entra
-   en la app, **entonces** ve una pantalla con lo esencial, el enlace a la página y dos salidas: aceptar o cerrar
-   sesión. No llega al mapa sin aceptar.
+   en la app, **entonces** ve una pantalla con dos casillas, «Tengo 18 años o más y acepto las normas de uso» y «He leído
+   la política de privacidad», cada una con el enlace a su página, y dos salidas: continuar, que pide las dos, o cerrar
+   sesión. No llega al mapa sin marcarlas.
 3. **Dada** esa pantalla, **cuando** se acepta, **entonces** queda guardado en la cuenta qué versión y cuándo, y no
    vuelve a salir en ningún móvil hasta que las normas cambien de forma importante. Si se venía de tocar un aviso,
    se abre ese vehículo.
@@ -187,6 +188,10 @@ qué. Si aun así lo pidieran, lo más pequeño sería una lista de personas cuy
   unas notas sobre un coche era exagerado. La pantalla de entrada también lo resume. El detalle se queda en la
   página de las normas, porque ahí Google exige definirlo y prohibirlo; una lista de motivos no la pide.
 
+- **La pantalla de entrada son dos casillas**, normas y política, con los enlaces, en vez de un resumen de las normas. La
+  política se **lee**, no se acepta: informa, y aceptarla parecería un consentimiento, que el RGPD trata aparte. El coste:
+  lo que las normas prohíben solo se ve al abrir el enlace.
+
 ### Cómo se entera Alberto de una denuncia
 
 La denuncia se guarda siempre en Firestore. Esto es solo el aviso:
@@ -215,9 +220,9 @@ mandaba correos no es opción: [cierra el 2027-03-31][extensiones].
 ## Qué habrá que actualizar
 
 - **`web/`, en los tres idiomas**: la página nueva de las normas; la **política de privacidad** (qué se guarda, que
-  Alberto lee lo que se denuncia, con qué base legal y cuánto dura) y la de **eliminar la cuenta** (qué se conserva).
-  La política promete avisar de los cambios importantes: la pantalla de las normas lo dirá, sin pedir que se
-  acepte, porque son cosas distintas.
+  el equipo de AparK lee lo que se denuncia, con qué base legal y cuánto dura) y la de **eliminar la cuenta** (qué se conserva).
+  La política promete avisar de los cambios importantes: por eso la pantalla de las normas pide también haberla
+  leído, sin pedir que se acepte, porque son cosas distintas.
 - **[`docs/GOOGLE-PLAY.md`](../../GOOGLE-PLAY.md)**: el inventario; *Seguridad de los datos*, donde el contenido de los
   usuarios suma el fin de seguridad; las instrucciones de acceso; y «Atender una denuncia», junto a la petición de
   borrado.

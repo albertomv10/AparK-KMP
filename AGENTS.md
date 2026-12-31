@@ -472,6 +472,11 @@ graphify path "A" "B" --undirected
   app comes back to the foreground: nobody is left without seeing their car. Accepting does not wait for the write.
   An important change means raising `TERMS_VERSION`, so a new app version; fixing a typo on the web does not. The rules do not
   require it, on purpose: 2.3.0 knows nothing about it.
+  The screen is two checkboxes: the terms are **accepted**, the privacy policy only **read**, because accepting it would
+  look like a consent, which the GDPR treats apart.
+- **A `LinkAnnotation` that wraps onto two lines catches taps in the whole rectangle around them** (spec 037): tapping
+  the start of the sentence opened the page instead of ticking the box. In `TermsScreen` the link is its own `Text` in a
+  `FlowRow`, without Compose's 48 dp touch margin, which would cover half of the line above.
 - **There is no «Bloquear», on purpose** (spec 037): people only meet inside a vehicle and only get in with a code, so
   leaving or removing someone is the block. «Denunciar» names the person in every language, because *Report* and
   *Signaler* are already the incident buttons.
